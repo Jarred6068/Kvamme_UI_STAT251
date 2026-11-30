@@ -462,6 +462,9 @@ div.tocify {
         <li>
           <a href="lecturemenu13.html">Week 13</a>
         </li>
+        <li>
+          <a href="lecturemenu15.html">Week 15</a>
+        </li>
       </ul>
     </li>
     <li>
@@ -632,6 +635,9 @@ div.tocify {
         <li>
           <a href="./misc/Fisher-Exact-Test.html">Fisher's Exact Test</a>
         </li>
+        <li>
+          <a href="./misc/Pearson-Correlation-Test.html">The Pearson Correlation Test</a>
+        </li>
       </ul>
     </li>
     <li>
@@ -689,6 +695,11 @@ div.tocify {
   categorical data?". The correlation material is adapted from the 2024 Week 15 notes (lecturemenu15.Rmd,
   "Measures of association"), with the 2010 National League teams (Data/NL_team_statistics.csv) in place of the
   Cars93 / housing / SOCR data.
+  UPDATE (Nov 29 2026). Lecture 32 stopped after slide 16 (the 2010 NL scatterplots) and was trimmed to slides
+  1-16. Covariance and correlation moved to Mon Nov 30 (Lecture 33) and to the Week 15 page (lecturemenu15.Rmd),
+  simplified to r = s_xy / (s_x s_y). The Pearson correlation test was dropped from the lectures (Jarred's choice)
+  and moved to Resources -> Extras (misc/Pearson-Correlation-Test.Rmd); it is not on any exam. This page now
+  ends with the Scatterplots section.
   House rules for this page: topic sections only (no lecture numbers or class days in the prose), every book
   example quoted in full with a link, every number asserted in the setup chunk, decisions compare the P-value
   with alpha.
@@ -704,17 +715,16 @@ subjects</strong>. All three compare observed counts with the counts a
 null hypothesis predicts, and all three end in a chi-square P-value.
 <strong>Cramér’s V</strong> then measures how <em>strong</em> an
 association in a two-way table is.</p>
-<p>The second half turns to two <strong>quantitative</strong> variables:
-the scatterplot, covariance, the <strong>correlation
-coefficient</strong> <span class="math inline">\(r\)</span>, and the
-<strong>Pearson correlation test</strong> of whether a population
-correlation is zero.</p>
+<p>The chapter ends with the first picture of two
+<strong>quantitative</strong> variables, the scatterplot. Measuring the
+strength of that kind of relationship with a number (covariance and the
+correlation coefficient) and fitting a line to it are in the <a
+href="lecturemenu15.html">Week 15 notes</a>.</p>
 <p>The textbook sections are <a
 href="https://openstax.org/books/introductory-statistics-2e/pages/11-3-test-of-independence">OpenStax
 11.3–11.5</a> and <a
 href="https://openstax.org/books/introductory-statistics-2e/pages/12-2-scatter-plots">OpenStax
-12.2–12.4</a>. McNemar’s test and Cramér’s V are not in the
-textbook.</p>
+12.2</a>. McNemar’s test and Cramér’s V are not in the textbook.</p>
 <p>The tools carry over from the Week 12 chapter on <a
 href="lecturemenu12.html#the-chi-square-statistic">the chi-square
 statistic</a> and the <a
@@ -3359,641 +3369,17 @@ relationship: teams that score more runs tend to win more games, with a
 fair amount of scatter. ERA and wins have a <strong>negative, linear,
 strong</strong> relationship: teams whose pitchers allow fewer runs tend
 to win more.</p>
-</div>
-</div>
-<div id="covariance-and-correlation" class="section level1">
-<h1>Covariance and correlation</h1>
-<div id="our-eyes-are-poor-judges" class="section level2">
-<h2>Our eyes are poor judges</h2>
-<p><img src="assets/l32_axes.png" alt="Two scatterplots of team ERA against wins for the same 16 teams. Plot 1 is zoomed in on the data (ERA 3.4 to 5, wins 57 to 97) and the points look widely spread. Plot 2 uses wide axes (ERA 0 to 10, wins 0 to 162) and the same points form a small, tight, downward cluster." width="100%" style="display: block; margin: auto;" /></p>
-<p>Which plot shows the stronger relationship? Most people say Plot 2.
-But the two plots show <strong>exactly the same 16 teams</strong>. Only
-the axes changed: Plot 2 squeezes the points into a small corner, which
-makes them look tightly packed. How strong a relationship <em>looks</em>
-depends on how it is drawn, so, as with every graph in this course, we
-follow the picture with a number.</p>
-</div>
-<div id="covariance" class="section level2">
-<h2>Covariance</h2>
-<p>The <strong>covariance</strong> of <span
-class="math inline">\(x\)</span> and <span
-class="math inline">\(y\)</span> is the average product of their
-deviations from their means: <span class="math display">\[\text{Cov}(X,
-Y) = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{n - 1}.\]</span> When
-the association is positive, points above average in <span
-class="math inline">\(x\)</span> tend to be above average in <span
-class="math inline">\(y\)</span> (both deviations positive), and points
-below average in <span class="math inline">\(x\)</span> tend to be below
-average in <span class="math inline">\(y\)</span> (both negative).
-Either way the product is positive, so the covariance is positive. When
-the association is negative, the deviations tend to have opposite signs,
-and the covariance is negative.</p>
-<p><strong>The problem with covariance: it depends on the
-units.</strong> For the 2010 teams, <span
-class="math display">\[\text{Cov}(\text{runs}, \text{wins}) = 392.7,
-\qquad \text{Cov}(\text{runs per game}, \text{wins}) = 2.42.\]</span>
-These are the same teams and the same relationship. Runs per game is
-runs divided by 162, so the covariance is 162 times smaller (<span
-class="math inline">\(392.7/162 = 2.42\)</span>). Measured in runs, the
-covariance looks large; measured in runs per game, it looks small. Its
-units (“runs times wins”) are not meaningful either. A measure of
-strength should not change when we change units.</p>
-</div>
-<div id="the-correlation-coefficient" class="section level2">
-<h2>The correlation coefficient</h2>
-<p>The fix is to <strong>standardize</strong> each variable before
-multiplying. The <strong>correlation coefficient</strong> is the
-covariance of the <span class="math inline">\(z\)</span>-scores: <span
-class="math display">\[r = \frac{1}{n - 1} \sum \left(\frac{x_i -
-\bar{x}}{s_x}\right)\left(\frac{y_i - \bar{y}}{s_y}\right)
-    = \frac{\text{Cov}(X, Y)}{s_x \, s_y}.\]</span> It is often called
-<strong>Pearson’s correlation</strong>, after Karl Pearson, who
-developed it around 1900. Its properties:</p>
-<ul>
-<li><strong><span class="math inline">\(-1 \leq r \leq
-1\)</span>.</strong> A positive <span class="math inline">\(r\)</span>
-means a positive association, and a negative <span
-class="math inline">\(r\)</span> a negative one.</li>
-<li><strong><span class="math inline">\(r = 1\)</span> or <span
-class="math inline">\(r = -1\)</span></strong> only when every point
-lies exactly on a straight line. The closer <span
-class="math inline">\(r\)</span> is to <span class="math inline">\(\pm
-1\)</span>, the stronger the linear relationship.</li>
-<li><strong><span class="math inline">\(r\)</span> near 0</strong> means
-little or no <strong>linear</strong> association.</li>
-<li><strong><span class="math inline">\(r\)</span> has no
-units</strong>, so changing units does not change it. Runs and wins have
-<span class="math inline">\(r = 0.624\)</span>, and so do runs per game
-and wins.</li>
-<li><strong><span class="math inline">\(r\)</span> does not care which
-variable is <span class="math inline">\(x\)</span>.</strong> The
-correlation of <span class="math inline">\(x\)</span> with <span
-class="math inline">\(y\)</span> is the correlation of <span
-class="math inline">\(y\)</span> with <span
-class="math inline">\(x\)</span>.</li>
-</ul>
-<p>For the 2010 teams, <span class="math inline">\(r = 0.624\)</span>
-for runs and wins (moderate, positive) and <span class="math inline">\(r
-= -0.850\)</span> for ERA and wins (strong, negative), matching the
-descriptions of the two scatterplots.</p>
-</div>
-<div id="computing-r-by-hand" class="section level2">
-<h2>Computing r by hand</h2>
-<p>Software computes <span class="math inline">\(r\)</span> for real
-data sets, but working a tiny example shows what the formula does. Take
-four of the 2010 teams:</p>
-<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
-<thead>
-<tr>
-<th style="text-align:left;">
-Team
-</th>
-<th style="text-align:left;">
-Runs <span class="math inline">\(x\)</span>
-</th>
-<th style="text-align:left;">
-Wins <span class="math inline">\(y\)</span>
-</th>
-<th style="text-align:left;">
-<span class="math inline">\(z_x = (x - \bar{x})/s_x\)</span>
-</th>
-<th style="text-align:left;">
-<span class="math inline">\(z_y = (y - \bar{y})/s_y\)</span>
-</th>
-<th style="text-align:left;">
-<span class="math inline">\(z_x \, z_y\)</span>
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left;">
-Philadelphia
-</td>
-<td style="text-align:left;">
-772
-</td>
-<td style="text-align:left;">
-97
-</td>
-<td style="text-align:left;">
-1.033
-</td>
-<td style="text-align:left;">
-0.976
-</td>
-<td style="text-align:left;">
-1.008
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Arizona
-</td>
-<td style="text-align:left;">
-713
-</td>
-<td style="text-align:left;">
-65
-</td>
-<td style="text-align:left;">
-0.269
-</td>
-<td style="text-align:left;">
-−0.647
-</td>
-<td style="text-align:left;">
-−0.174
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-San Francisco
-</td>
-<td style="text-align:left;">
-697
-</td>
-<td style="text-align:left;">
-92
-</td>
-<td style="text-align:left;">
-0.062
-</td>
-<td style="text-align:left;">
-0.723
-</td>
-<td style="text-align:left;">
-0.044
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Pittsburgh
-</td>
-<td style="text-align:left;">
-587
-</td>
-<td style="text-align:left;">
-57
-</td>
-<td style="text-align:left;">
-−1.363
-</td>
-<td style="text-align:left;">
-−1.052
-</td>
-<td style="text-align:left;">
-1.434
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-<strong>Mean</strong>
-</td>
-<td style="text-align:left;">
-692.25
-</td>
-<td style="text-align:left;">
-77.75
-</td>
-<td style="text-align:left;">
-</td>
-<td style="text-align:left;">
-</td>
-<td style="text-align:left;">
-<strong>Sum: 2.312</strong>
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-<strong>SD</strong>
-</td>
-<td style="text-align:left;">
-77.22
-</td>
-<td style="text-align:left;">
-19.72
-</td>
-<td style="text-align:left;">
-</td>
-<td style="text-align:left;">
-</td>
-<td style="text-align:left;">
-</td>
-</tr>
-</tbody>
-</table>
-<p>For Philadelphia, <span class="math inline">\(z_x = (772 -
-692.25)/77.22 = 1.033\)</span> and <span class="math inline">\(z_y = (97
-- 77.75)/19.72 = 0.976\)</span>, so the product is <span
-class="math inline">\(1.008\)</span>. Philadelphia is above both means
-and Pittsburgh is below both, so their products are large and positive.
-Arizona scored above-average runs but won below-average games, so its
-product is negative. Then <span class="math display">\[r =
-\frac{2.312}{4 - 1} = 0.77.\]</span></p>
-</div>
-<div id="guess-the-correlation" class="section level2">
-<h2>Guess the correlation</h2>
-<p><img src="assets/l32_guess.png" alt="Six simulated scatterplots of 50 points each, labelled A to F. A: a tight upward band. B: a loose downward band. C: a round cloud. D: a moderately tight upward band. E: a very tight downward band. F: a loose cloud tilted slightly upward." width="100%" style="display: block; margin: auto;" /></p>
-<p>Guess <span class="math inline">\(r\)</span> for each plot before
-reading on.</p>
-<p><strong>Answers.</strong> A: 0.93. B: <span
-class="math inline">\(-0.55\)</span>. C: <span
-class="math inline">\(-0.14\)</span>. D: 0.71. E: <span
-class="math inline">\(-0.94\)</span>. F: 0.40.</p>
-</div>
-<div id="cautions" class="section level2">
-<h2>Cautions</h2>
-<p><img src="assets/l32_cautions.png" alt="Two scatterplots. Left, titled a strong curve: 30 points rise and then fall in a smooth upside-down U. Right, titled one unusual point: 15 points in a shapeless cluster at the lower left and a single point far away at the upper right." width="100%" style="display: block; margin: auto;" /></p>
-<ul>
-<li><strong>Correlation measures linear association only.</strong> The
-left plot shows a very strong relationship, but it is a curve, and <span
-class="math inline">\(r = 0.00\)</span>. A correlation near zero does
-not mean “no relationship”; always look at the scatterplot.</li>
-<li><strong>Correlation is not resistant.</strong> In the right plot,
-the 15 points in the cluster have <span class="math inline">\(r =
-0.22\)</span>. Adding the one point far to the upper right raises it to
-<span class="math inline">\(r = 0.90\)</span>. Like the mean and the
-standard deviation, <span class="math inline">\(r\)</span> can be pulled
-around by a single unusual point.</li>
-<li><strong>Correlation does not imply causation.</strong> A strong
-correlation between <span class="math inline">\(x\)</span> and <span
-class="math inline">\(y\)</span> does not show that <span
-class="math inline">\(x\)</span> causes <span
-class="math inline">\(y\)</span>. Both may be driven by a third, lurking
-variable, as in an observational study. For example, fires where more
-firefighters show up do more damage, because bigger fires bring more
-firefighters.</li>
-</ul>
-</div>
-</div>
-<div id="the-pearson-correlation-test" class="section level1">
-<h1>The Pearson correlation test</h1>
-<div id="the-setup-2" class="section level2">
-<h2>The setup</h2>
-<p>The correlation <span class="math inline">\(r\)</span> describes a
-<strong>sample</strong>. Is the linear relationship we see in the sample
-strong enough to conclude that there is one in the
-<strong>population</strong>, or could <span
-class="math inline">\(r\)</span> be this far from 0 by chance? The
-textbook calls this testing the <a
-href="https://openstax.org/books/introductory-statistics-2e/pages/12-4-testing-the-significance-of-the-correlation-coefficient">significance
-of the correlation coefficient</a>.</p>
-<ul>
-<li><strong>The parameter.</strong> <span
-class="math inline">\(\rho\)</span> (the Greek letter rho) is the
-<strong>population correlation coefficient</strong>. The sample
-correlation <span class="math inline">\(r\)</span> estimates it.</li>
-<li><strong>The hypotheses.</strong> <span class="math display">\[H_0:
-\rho = 0 \quad \text{(no linear association between } x \text{ and } y
-\text{ in the population)}\]</span> against one of <span
-class="math display">\[H_A: \rho \neq 0 \text{ (two-sided)}, \qquad H_A:
-\rho &gt; 0 \text{ (upper-tailed)}, \qquad
-  H_A: \rho &lt; 0 \text{ (lower-tailed)}.\]</span> The textbook uses
-only the two-sided alternative. A one-sided alternative is chosen, as
-always, from the suspicion stated <em>before</em> looking at the
-data.</li>
-<li><strong>The test statistic.</strong> <span
-class="math inline">\(r\)</span> is standardized into a <span
-class="math inline">\(t\)</span> statistic: <span
-class="math display">\[t_{obs} = \frac{r\sqrt{n - 2}}{\sqrt{1 -
-r^2}}.\]</span> It has the same sign as <span
-class="math inline">\(r\)</span>. It is large when <span
-class="math inline">\(r\)</span> is far from 0, when <span
-class="math inline">\(n\)</span> is large, or both.</li>
-<li><strong>The null distribution.</strong> If <span
-class="math inline">\(H_0\)</span> is true, <span
-class="math inline">\(t_{obs}\)</span> approximately follows a <span
-class="math inline">\(t\)</span> distribution with <span
-class="math display">\[df = n - 2.\]</span> We lose two degrees of
-freedom, not one, because <span class="math inline">\(r\)</span> uses
-both <span class="math inline">\(\bar{x}\)</span> and <span
-class="math inline">\(\bar{y}\)</span>. (If the data come from a
-bivariate normal population, the <span class="math inline">\(t(n -
-2)\)</span> distribution is exact.)</li>
-<li><strong>The P-value.</strong> Found in the <a
-href="misc/t_table.html">course t table</a> in the direction of <span
-class="math inline">\(H_A\)</span>, as for a one-sample <span
-class="math inline">\(t\)</span> test. For <span
-class="math inline">\(H_A: \rho \neq 0\)</span>, <span
-class="math inline">\(P(|T| \geq |t_{obs}| \mid H_0 \text{
-true})\)</span> is both tails; the table’s “two tail” row gives the
-bracket directly.</li>
-<li><strong>The conditions.</strong> The individuals are a random sample
-(or the data come from a randomized experiment); the scatterplot looks
-<strong>linear</strong>; there are <strong>no extreme outliers</strong>;
-and the points scatter roughly evenly and normally about a straight
-line. A correlation test on a curved scatterplot answers the wrong
-question.</li>
-</ul>
-<div id="the-five-steps-1" class="section level3">
-<h3>The five steps</h3>
-<ol style="list-style-type: decimal">
-<li><strong>Assumptions.</strong> Random sample; a linear scatterplot
-with no extreme outliers.</li>
-<li><strong>Hypotheses.</strong> <span class="math inline">\(H_0: \rho =
-0\)</span> and the <span class="math inline">\(H_A\)</span> that matches
-the suspicion, with <span class="math inline">\(\rho\)</span> defined in
-words.</li>
-<li><strong>Test statistic.</strong> <span class="math inline">\(t_{obs}
-= r\sqrt{n - 2}/\sqrt{1 - r^2}\)</span> with <span
-class="math inline">\(df = n - 2\)</span>.</li>
-<li><strong>P-value.</strong> Bracket it in the <span
-class="math inline">\(df = n - 2\)</span> row of the <span
-class="math inline">\(t\)</span> table.</li>
-<li><strong>Decision.</strong> Compare the P-value with <span
-class="math inline">\(\alpha\)</span>, and state the conclusion in
-context.</li>
-</ol>
-</div>
-</div>
-<div id="example-third-exam-and-final-exam" class="section level2">
-<h2>Example: third exam and final exam</h2>
-<p><em>From <a
-href="https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation">OpenStax
-Introductory Statistics 2e, Section 12.3, Example 12.6</a> and <a
-href="https://openstax.org/books/introductory-statistics-2e/pages/12-4-testing-the-significance-of-the-correlation-coefficient">Section
-12.4</a>:</em></p>
-<blockquote>
-<p>A random sample of 11 statistics students produced the following
-data, where <span class="math inline">\(x\)</span> is the third exam
-score out of 80, and <span class="math inline">\(y\)</span> is the final
-exam score out of 200. Can you predict the final exam score of a random
-student if you know the third exam score?</p>
-</blockquote>
-<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
-<thead>
-<tr>
-<th style="text-align:left;">
-Student
-</th>
-<th style="text-align:left;">
-1
-</th>
-<th style="text-align:left;">
-2
-</th>
-<th style="text-align:left;">
-3
-</th>
-<th style="text-align:left;">
-4
-</th>
-<th style="text-align:left;">
-5
-</th>
-<th style="text-align:left;">
-6
-</th>
-<th style="text-align:left;">
-7
-</th>
-<th style="text-align:left;">
-8
-</th>
-<th style="text-align:left;">
-9
-</th>
-<th style="text-align:left;">
-10
-</th>
-<th style="text-align:left;">
-11
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left;">
-Third exam <span class="math inline">\(x\)</span>
-</td>
-<td style="text-align:left;">
-65
-</td>
-<td style="text-align:left;">
-67
-</td>
-<td style="text-align:left;">
-71
-</td>
-<td style="text-align:left;">
-71
-</td>
-<td style="text-align:left;">
-66
-</td>
-<td style="text-align:left;">
-75
-</td>
-<td style="text-align:left;">
-67
-</td>
-<td style="text-align:left;">
-70
-</td>
-<td style="text-align:left;">
-71
-</td>
-<td style="text-align:left;">
-69
-</td>
-<td style="text-align:left;">
-69
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Final exam <span class="math inline">\(y\)</span>
-</td>
-<td style="text-align:left;">
-175
-</td>
-<td style="text-align:left;">
-133
-</td>
-<td style="text-align:left;">
-185
-</td>
-<td style="text-align:left;">
-163
-</td>
-<td style="text-align:left;">
-126
-</td>
-<td style="text-align:left;">
-198
-</td>
-<td style="text-align:left;">
-153
-</td>
-<td style="text-align:left;">
-163
-</td>
-<td style="text-align:left;">
-159
-</td>
-<td style="text-align:left;">
-151
-</td>
-<td style="text-align:left;">
-159
-</td>
-</tr>
-</tbody>
-</table>
-<blockquote>
-<p>The line of best fit is: <span class="math inline">\(\hat{y} =
--173.51 + 4.83x\)</span> with <span class="math inline">\(r =
-0.6631\)</span> and there are <span class="math inline">\(n =
-11\)</span> data points. Can the regression line be used for prediction?
-Given a third exam score (<span class="math inline">\(x\)</span> value),
-can we use the line to predict the final exam score (predicted <span
-class="math inline">\(y\)</span> value)?</p>
-<p><span class="math inline">\(H_0: \rho = 0\)</span></p>
-<p><span class="math inline">\(H_a: \rho \neq 0\)</span></p>
-<p><span class="math inline">\(\alpha = 0.05\)</span></p>
-</blockquote>
-<p>The regression line comes later in the course. Here the question is
-whether the correlation is significantly different from zero. The book
-finds the P-value with a calculator; the table-based solution below is
-ours.</p>
-<p><img src="lecturemenu13_files/figure-html/unnamed-chunk-31-1.png" alt="Scatterplot of the 11 students' third exam scores (65 to 75) against final exam scores (126 to 198). The points rise from lower left to upper right with moderate scatter; the student with 65 on the third exam and 175 on the final sits above the rest." width="70%" style="display: block; margin: auto;" /></p>
-<ol style="list-style-type: decimal">
-<li><strong>Assumptions.</strong> The 11 students are a random sample,
-and the scatterplot shows a roughly linear, positive pattern with no
-extreme outliers.</li>
-<li><strong>Hypotheses.</strong> Let <span
-class="math inline">\(\rho\)</span> be the correlation between
-third-exam and final-exam scores for all such students. <span
-class="math display">\[H_0: \rho = 0 \qquad H_A: \rho \neq
-0\]</span></li>
-<li><strong>Test statistic.</strong> With <span class="math inline">\(r
-= 0.663\)</span> and <span class="math inline">\(n = 11\)</span>: <span
-class="math display">\[t_{obs} = \frac{0.663\sqrt{11 - 2}}{\sqrt{1 -
-0.663^2}} = \frac{0.663 \times 3}{\sqrt{0.5604}}
-  = \frac{1.989}{0.7486} = 2.66, \qquad df = 11 - 2 = 9.\]</span></li>
-<li><strong>P-value.</strong> In the <span class="math inline">\(df =
-9\)</span> row of the <span class="math inline">\(t\)</span> table,
-2.262 has a two-tail area of 0.05 and 3.250 has a two-tail area of 0.01.
-Since <span class="math inline">\(2.262 &lt; 2.66 &lt; 3.250\)</span>,
-<span class="math display">\[0.01 &lt; P(|T| \geq 2.66 \mid H_0 \text{
-true}) &lt; 0.05.\]</span> Software gives 0.026, the value in the
-book.</li>
-<li><strong>Decision.</strong> <span class="math inline">\(0.01 &lt;
-\text{P-value} &lt; \alpha = 0.05\)</span>: <strong>reject <span
-class="math inline">\(H_0\)</span></strong>. There is convincing
-evidence of a linear relationship between third-exam and final-exam
-scores. Higher third-exam scores go with higher final scores.</li>
-</ol>
-<p><img src="assets/l32_exam_t.png" alt="A t distribution with 9 degrees of freedom, labelled if H0: rho = 0 is true, t follows t of 9. Both tails beyond minus 2.66 and plus 2.66 are shaded red. Labels: P-value = sum of both red tails; between 0.01 and 0.05 (software: 0.026)." width="100%" style="display: block; margin: auto;" /></p>
-<p><strong>The book’s other method.</strong> Section 12.4 also gives a
-table of <strong>critical values of <span
-class="math inline">\(r\)</span></strong>: for <span
-class="math inline">\(df = 9\)</span>, a sample correlation beyond <span
-class="math inline">\(\pm 0.602\)</span> is significant at <span
-class="math inline">\(\alpha = 0.05\)</span>. Since <span
-class="math inline">\(0.6631 &gt; 0.602\)</span>, it reaches the same
-decision. That table is just the <span class="math inline">\(t\)</span>
-test solved for <span class="math inline">\(r\)</span>, so in this
-course we use <span class="math inline">\(t_{obs}\)</span> and the <span
-class="math inline">\(t\)</span> table.</p>
-</div>
-<div id="example-do-runs-win-games" class="section level2">
-<h2>Example: do runs win games?</h2>
-<p>Baseball analysts say that scoring runs is how teams win. For the 16
-National League teams in 2010, runs scored and games won have <span
-class="math inline">\(r = 0.624\)</span>. Test at <span
-class="math inline">\(\alpha = 0.05\)</span> whether runs and wins are
-linearly related.</p>
-<ol style="list-style-type: decimal">
-<li><strong>Assumptions.</strong> The scatterplot of runs against wins
-is roughly linear with no extreme outliers. The 16 teams are a whole
-league in one season rather than a random sample, so we treat them as a
-sample of seasons that could have been played.</li>
-<li><strong>Hypotheses.</strong> With <span
-class="math inline">\(\rho\)</span> the correlation between runs and
-wins, <span class="math display">\[H_0: \rho = 0 \qquad H_A: \rho \neq
-0\]</span></li>
-<li><strong>Test statistic.</strong> <span
-class="math display">\[t_{obs} = \frac{0.624\sqrt{16 - 2}}{\sqrt{1 -
-0.624^2}} = \frac{0.624 \times 3.742}{\sqrt{0.6106}}
-  = \frac{2.335}{0.7814} = 2.99, \qquad df = 14.\]</span></li>
-<li><strong>P-value.</strong> In the <span class="math inline">\(df =
-14\)</span> row, 2.977 has a two-tail area of 0.01 and 3.326 has a
-two-tail area of 0.005. Since <span class="math inline">\(2.977 &lt;
-2.99 &lt; 3.326\)</span>, <span class="math inline">\(0.005 &lt;
-\text{P-value} &lt; 0.01\)</span>. Software gives 0.0098.</li>
-<li><strong>Decision.</strong> <span class="math inline">\(0.005 &lt;
-\text{P-value} &lt; 0.01 &lt; \alpha = 0.05\)</span>: <strong>reject
-<span class="math inline">\(H_0\)</span></strong>. Runs scored and games
-won are linearly related: teams that score more runs tend to win more
-games.</li>
-</ol>
-</div>
-<div id="practice-does-a-lower-era-mean-more-wins"
-class="section level2">
-<h2>Practice: does a lower ERA mean more wins?</h2>
-<p>A team’s ERA is the number of runs its pitchers allow per nine
-innings, so a lower ERA is better. A manager claims that teams with
-lower ERAs win more games. For the 16 National League teams in 2010, ERA
-and wins have <span class="math inline">\(r = -0.850\)</span>. Test the
-manager’s claim at <span class="math inline">\(\alpha =
-0.05\)</span>.</p>
-<p><strong>Solution.</strong></p>
-<ol style="list-style-type: decimal">
-<li><strong>Assumptions.</strong> The ERA-vs-wins scatterplot is linear
-with no extreme outliers; the teams are treated as in the runs
-example.</li>
-<li><strong>Hypotheses.</strong> “Lower ERA, more wins” is a
-<strong>negative</strong> correlation, so the test is lower-tailed:
-<span class="math display">\[H_0: \rho = 0 \qquad H_A: \rho &lt;
-0\]</span></li>
-<li><strong>Test statistic.</strong> <span
-class="math display">\[t_{obs} = \frac{-0.850\sqrt{14}}{\sqrt{1 -
-0.850^2}} = \frac{-3.180}{0.5268} = -6.04, \qquad df = 14.\]</span></li>
-<li><strong>P-value.</strong> For a lower-tailed test the P-value is
-<span class="math inline">\(P(T \leq -6.04 \mid H_0 \text{
-true})\)</span>, which by symmetry is the upper tail beyond 6.04. The
-largest entry in the <span class="math inline">\(df = 14\)</span> row is
-4.140 (upper tail 0.0005), and <span class="math inline">\(6.04 &gt;
-4.140\)</span>, so the P-value is below 0.0005. Software gives
-0.000015.</li>
-<li><strong>Decision.</strong> <span
-class="math inline">\(\text{P-value} &lt; 0.0005 &lt; \alpha =
-0.05\)</span>: <strong>reject <span
-class="math inline">\(H_0\)</span></strong>. The data support the
-manager: teams with lower ERAs tend to win more games.</li>
-</ol>
-</div>
-<div id="significant-is-not-the-same-as-strong-1"
-class="section level2">
-<h2>Significant is not the same as strong</h2>
-<p>As with the chi-square tests, a small P-value says the correlation is
-probably not zero. It does not say the correlation is large.</p>
-<ul>
-<li>With <span class="math inline">\(n = 1000\)</span>, even a weak
-correlation of <span class="math inline">\(r = 0.1\)</span> gives <span
-class="math inline">\(t_{obs} = 0.1\sqrt{998}/\sqrt{0.99} =
-3.18\)</span> and a P-value of about 0.0015: <strong>significant, but
-weak</strong>.</li>
-<li>With <span class="math inline">\(n = 6\)</span>, a strong-looking
-<span class="math inline">\(r = 0.776\)</span> gives <span
-class="math inline">\(t_{obs} = 0.776\sqrt{4}/\sqrt{1 - 0.776^2} =
-2.46\)</span>. That is below 2.776, the two-tail 0.05 value for <span
-class="math inline">\(df = 4\)</span>, so the P-value is above 0.05:
-<strong>strong-looking, but not significant</strong> (OpenStax Example
-12.9).</li>
-</ul>
-<p>Report <span class="math inline">\(r\)</span> to describe how strong
-the relationship is, and the test to say whether it is distinguishable
-from zero.</p>
+<p>“Moderate” and “strong” are still judgments made by eye. The <a
+href="lecturemenu15.html#covariance-and-correlation">Week 15 notes</a>
+put a number on them: the covariance and the correlation coefficient
+<span class="math inline">\(r\)</span>.</p>
 </div>
 </div>
 <div id="sources" class="section level1">
 <h1>Sources</h1>
 <ul>
 <li>Textbook: OpenStax <em>Introductory Statistics 2e</em>, Sections
-11.3–11.5 and 12.2–12.4.</li>
+11.3–11.5 and 12.2.</li>
 <li>The test of independence uses OpenStax Examples 11.5 (speeding and
 cell phones, p. 575; the full table is Example 3.20, Table 3.3, p. 184,
 which the book labels fictional), 11.6 (volunteers, p. 575) and 11.7
@@ -4020,23 +3406,14 @@ small/medium/large guide is from J. Cohen (1988), <em>Statistical Power
 Analysis for the Behavioral Sciences</em>, 2nd ed., Chapter 7 (his <span
 class="math inline">\(w\)</span> converted to <span
 class="math inline">\(V = w/\sqrt{k - 1}\)</span>).</li>
-<li>Scatterplots, correlation and the correlation test: OpenStax
-Sections 12.2–12.4 (pp. 620–635). The third-exam/final-exam data are
-Example 12.6 (Table 12.3, p. 623), and the test follows Section 12.4
-(p. 632); the “small <span class="math inline">\(n\)</span>” case is
-Example 12.9 (p. 633). The <span class="math inline">\(t\)</span>
-statistic and its <span class="math inline">\(t(n - 2)\)</span> null
-distribution are the standard Pearson correlation test (see, e.g., the
-<a
-href="https://en.wikipedia.org/wiki/Pearson_correlation_coefficient#Inference">Wikipedia
-article on the Pearson correlation coefficient, “Inference”</a>).</li>
+<li>Scatterplots: OpenStax Section 12.2 (pp. 620–623).</li>
 <li>The 2010 National League team statistics (runs, batting average,
 runs per game, wins, ERA) are in the course data folder
 (<code>Data/NL_team_statistics.csv</code>). The standings match the 2010
 season (Philadelphia 97 wins, San Francisco 92, Cincinnati 91,
 Pittsburgh 57).</li>
-<li>The four-panel, guess-the-correlation and cautions scatterplots are
-simulated (<code>assets/make_lecture32_figures.R</code>).</li>
+<li>The four-panel scatterplots are simulated
+(<code>assets/make_lecture32_figures.R</code>).</li>
 </ul>
 </div>
 

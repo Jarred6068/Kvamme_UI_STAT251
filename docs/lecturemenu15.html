@@ -126,29 +126,6 @@ if (window.hljs) {
 
 
 
-<style type="text/css">
-/* for pandoc --citeproc since 2.11 */
-div.csl-bib-body { }
-div.csl-entry {
-  clear: both;
-  margin-bottom: 0em;
-}
-.hanging div.csl-entry {
-  margin-left:2em;
-  text-indent:-2em;
-}
-div.csl-left-margin {
-  min-width:2em;
-  float:left;
-}
-div.csl-right-inline {
-  margin-left:2em;
-  padding-left:1em;
-}
-div.csl-indent {
-  margin-left: 2em;
-}
-</style>
 
 <link rel="stylesheet" href="assets/brand/uidaho-branding.css" type="text/css" />
 <link rel="stylesheet" href="assets/brand/site.css" type="text/css" />
@@ -485,6 +462,9 @@ div.tocify {
         <li>
           <a href="lecturemenu13.html">Week 13</a>
         </li>
+        <li>
+          <a href="lecturemenu15.html">Week 15</a>
+        </li>
       </ul>
     </li>
     <li>
@@ -655,6 +635,9 @@ div.tocify {
         <li>
           <a href="./misc/Fisher-Exact-Test.html">Fisher's Exact Test</a>
         </li>
+        <li>
+          <a href="./misc/Pearson-Correlation-Test.html">The Pearson Correlation Test</a>
+        </li>
       </ul>
     </li>
     <li>
@@ -695,732 +678,1569 @@ div.tocify {
 
 
 <!--
-  SCOPE NOTE (Nov 9 2026). After the Nov 9 shift (see Course_Schedule.Rmd), Week 15 is Mon Nov 30
-  correlation and simple linear regression, Wed Dec 2 the coefficient of determination and slope tests,
-  Fri Dec 4 SLR continued (omnibus F-test, checking assumptions). Measures of association moved to Wed
-  Nov 18 (Week 13). Re-check this page against those dates before enabling it in _site.yml.
-  UPDATE (Nov 18 2026). Scatterplots, covariance, correlation and the Pearson correlation test are now taught on
-  Nov 18 and written up on the Week 13 page (lecturemenu13.Rmd). Mon Nov 30 is simple linear regression only.
-  When this page is rewritten, drop "Scatterplots and statistical associations" and "Measures of association"
-  below and link back to the Week 13 sections instead.
+  SCOPE (Nov 29 2026). Week 15 of Fall 2026. Rewritten from scratch; the 2024 page (scatterplots, measures of
+  association, regression, r^2, slope tests, assumptions) is in git history.
+  Mon Nov 30 (Lecture 33; deck lecture_slides/Week 15/2026/Week15_Lecture33_Slides_11_30_2026.pptx; figures and
+  number checks: assets/make_lecture33_figures.R) covers covariance and the correlation coefficient (carried from
+  Lecture 32, which stopped after the scatterplots) and an introduction to simple linear regression: the model,
+  slope and intercept, residuals and least squares, prediction, interpolation vs extrapolation. Covariance and
+  correlation were moved here from the Week 13 page and simplified to r = s_xy / (s_x s_y) (Jarred's choice).
+  The Pearson correlation test is NOT taught; it is optional reading under Resources -> Extras
+  (misc/Pearson-Correlation-Test.Rmd) and not on any exam.
+  Still to come on this page: Wed Dec 2 (coefficient of determination, tests for the slope) and Fri Dec 4 (the
+  F-test, checking assumptions).
+  Notation follows the 2024 notes: y = alpha + beta x + epsilon, fitted line y-hat = alpha-hat + beta-hat x.
+  Nov 30 2026 reorder (Jarred): open with Cramer V on two shaded tables vs three levels of linear association,
+  then covariance (sign + its weaknesses, no covariance example on the slides), r, and the linear model; the
+  vocabulary data now sit beside their own examples. Notes follow the same order.
+  House rules for this page: topic sections only (no lecture numbers or class days in the prose), every book
+  example quoted in full with a link, every number asserted in the setup chunk, fig.alt on every figure.
 -->
-<div id="lecture-30" class="section level1">
-<h1>Lecture 30</h1>
-<p>In many studies, the goal is to show that changes in one or more
-explanatory variables actually cause changes in a response variable. The
-statistical techniques we will describe this week will require us to
-distinguish between explanatory and response variables. You will often
-see explanatory variables called the <strong>independent
-variable</strong> and response variable called the <strong>dependent
-variable</strong>. The idea behind this language is that the response
-variable depends on the outcomes of the explanatory variable (if they
-share a statistical relationship).</p>
-<div id="scatterplots-and-statistical-associations"
-class="section level2">
-<h2>Scatterplots and statistical associations</h2>
-<p>A <strong>scatterplot</strong> is a type of descriptive plot that
-shows the relationship between two quantitative variables (denoted <span
-class="math inline">\(X\)</span> and <span
-class="math inline">\(Y\)</span>) measured on the same individual
-usually. The horizontal axis is called the <span
-class="math inline">\(x\)</span>-axis and the vertical axis is called
-the <span class="math inline">\(y\)</span>-axis. Typically the
-independent or explanatory variable is represented on the <span
-class="math inline">\(x\)</span>-axis and the response variable is
-represented on the <span class="math inline">\(y\)</span>-axis. Consider
-the four scatterplots below which plot the relationship between the
-independent variable <span class="math inline">\(X\)</span> and the
-dependent variable <span class="math inline">\(Y\)</span>:</p>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-1-1.png" alt="Six scatterplots of Y against X labelled A to F. A: a shapeless cloud with no trend. B: a moderate negative linear trend. C: a strong, tight positive linear trend. D: every point at the same Y value, a flat horizontal row. E: a curved, increasing pattern. F: two separate clusters of points following a decreasing curve." width="960" /></p>
+<p>This chapter is about two <strong>quantitative</strong> variables
+measured on the same individuals. The <a
+href="lecturemenu13.html#scatterplots">Week 13 notes</a> ended with a
+picture of such a relationship, the scatterplot, described in words as
+positive or negative, linear or curved, strong or weak. Here we first
+put a <strong>number</strong> on the strength of a linear relationship
+(the covariance and the correlation coefficient <span
+class="math inline">\(r\)</span>), and then go one step further and
+<strong>fit a straight line</strong> to it, so that one variable can be
+used to predict the other. That second step is <strong>simple linear
+regression</strong>.</p>
+<p>The textbook sections are <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-1-linear-equations">OpenStax
+12.1</a>, <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation">12.3</a>
+and <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-5-prediction">12.5</a>.</p>
+<div id="measuring-strength-of-association" class="section level1">
+<h1>Measuring strength of association</h1>
+<div id="association-in-categorical-data" class="section level2">
+<h2>Association in categorical data</h2>
+<p>For two <strong>categorical</strong> variables, <a
+href="lecturemenu13.html#cramérs-v-how-strong-is-an-association">Cramér’s
+V</a> measures the strength of an association: <span
+class="math display">\[V = \sqrt{\frac{X^2_{obs}}{n\,(k - 1)}}, \qquad k
+= \text{the smaller of the number of rows and the number of
+columns.}\]</span></p>
 <ul>
-<li>Which of these plots indicate a statistical association between the
-two variables and which do not?</li>
+<li><strong><span class="math inline">\(0 \leq V \leq
+1\)</span>:</strong> 0 means no association, and 1 a perfect one, where
+knowing one variable tells you the other.</li>
+<li><strong>It does not grow with <span
+class="math inline">\(n\)</span>.</strong> <span
+class="math inline">\(X^2\)</span> does: the same study with ten times
+the subjects gives ten times the <span
+class="math inline">\(X^2\)</span>, but the same <span
+class="math inline">\(V\)</span>.</li>
+<li><strong>It is a description, not a test.</strong> The chi-square
+test asks <em>whether</em> there is an association; <span
+class="math inline">\(V\)</span> says how <em>strong</em> it is.</li>
 </ul>
-<p>How do you interpret a scatterplot?</p>
+<p>The two tables below show what that number is measuring. Each cell
+gives the count and, in brackets, the <strong>row percentage</strong>,
+and the cells are shaded by that percentage: the darker the cell, the
+larger the share of its row.</p>
+<p><img src="assets/l33_cramer.png" alt="Two shaded two-by-two tables. Left, speeding and cell phones, Cramér's V = 0.03: cell phone users had 25 speeding violations (8 percent) and 280 drivers with none (92 percent); non-users had 45 violations (10 percent) and 405 with none (90 percent). The two rows are shaded almost identically. Right, saliva and swab tests, Cramér's V = 0.80: of patients with a positive saliva test, 119 (96 percent) were swab positive and 5 (4 percent) swab negative; of patients with a negative saliva test, 33 (12 percent) were swab positive and 243 (88 percent) swab negative. The dark cell moves from one column to the other between the two rows." width="100%" style="display: block; margin: auto;" /></p>
 <ul>
-<li><p>look for an overall patterns of the points in each plot</p></li>
-<li><p>You can describe the overall pattern in three terms:
-<strong>form</strong>, <strong>direction</strong> and
-<strong>strength</strong></p>
-<ul>
-<li><p><strong>form</strong>: do the points form a line, a curve, or a
-cloud? if the points follow roughly a straight line we say that they are
-<strong>linear</strong> in form, and if the points follow a curve we
-would say that they are <strong>non-linear</strong> in form.</p></li>
-<li><p><strong>direction</strong>: which direction do the points trend
-as you move left to right across the values of the explanatory
-variable</p></li>
-<li><p><strong>strength</strong>: if there is a pattern, are the points
-loose and spread out? or are they tightly packed together?</p></li>
-</ul></li>
+<li><strong>Speeding and cell phones</strong> (<a
+href="https://openstax.org/books/introductory-statistics-2e/pages/3-4-contingency-tables">OpenStax
+Example 3.20</a>; the book calls the data fictional). 8% of cell phone
+users and 10% of non-users had a speeding violation. The two rows look
+almost the same, so knowing whether a driver uses a cell phone tells us
+almost nothing about speeding: <span class="math inline">\(V =
+0.03\)</span>.</li>
+<li><strong>Saliva and swab COVID tests</strong> (400 patients who gave
+both samples; de Oliveira et al., 2021). 96% of the patients with a
+positive saliva test also had a positive swab, but only 12% of those
+with a negative saliva test did. The rows are very different, so one
+test’s result tells us a lot about the other’s: <span
+class="math inline">\(V = 0.80\)</span>.</li>
 </ul>
-<p>In general, we say that two variables are <strong>positively
-associated</strong> when larger values of the explanatory variable are
-paired with larger values of the response variable. Conversely, we say
-that two variables are <strong>negatively associated</strong> if larger
-values of the explanatory variable are paired with smaller values of the
-response.</p>
-<p>It may also be important to note if the points form specific clusters
-as this may indicate a hidden grouping in the data that is not accounted
-for by the independent variable. When a scatterplot shows distinct
-clusters it is often most useful to describe the pattern in each
-cluster.</p>
+<p>The more the rows’ percentages differ from one another, the larger
+<span class="math inline">\(V\)</span>.</p>
 </div>
-<div id="measures-of-association" class="section level2">
-<h2>Measures of association</h2>
-<p>As we just saw, scatterplots display the form, direction, and
-strength of the relationship between two quantitative variables. Linear
-(straight-line) relationships are often of interest because they occur
-most often. If the points in a scatterplot lie close to a straight line
-we say that they have a strong linear relationship. However,
-scatterplots can be misleading when trying to judge the strength of a
-linear relationship. Consider the two plots below which show the
-relationship between highway fuel efficiency (in miles per gallon) and
-weight of cars from the classic 1993 New Car dataset <span
-class="citation">(Lock 1993; Venables and Ripley 2002)</span>.</p>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-2-1.png" alt="Two side-by-side scatterplots of the same 93 cars, car weight against highway MPG, both showing heavier cars getting lower MPG. The left plot is zoomed to the data, so the points look spread out; the right plot uses wide axes (MPG 0 to 70, weight 1000 to 5000), so the points look like a tight downward band." width="960" /></p>
+<div id="association-in-quantitative-data" class="section level2">
+<h2>Association in quantitative data</h2>
+<p><img src="assets/l33_levels.png" alt="Three simulated scatterplots of 40 points each. Left, titled strong: the points form a tight band rising from lower left to upper right. Middle, titled moderate: the points still rise from left to right but are widely scattered around that trend. Right, titled none: a shapeless cloud with no upward or downward trend." width="100%" style="display: block; margin: auto;" /></p>
+<p>For two <strong>quantitative</strong> variables we have so far judged
+strength by eye: the left plot shows a strong association, the middle
+one a moderate association, and the right one none. For the 2010
+National League teams we called the relationship between runs scored and
+wins “moderate” and the one between team ERA and wins “strong” the same
+way, and how strong a scatterplot <em>looks</em> depends on how its axes
+are drawn. We want a number that does for a scatterplot what Cramér’s V
+does for a table.</p>
+<p>What should a number for the strength of a <strong>linear</strong>
+relationship between two quantitative variables do?</p>
 <ul>
-<li>Which plot shows a stronger linear relationship?</li>
+<li>Its <strong>sign</strong> should give the direction: positive when
+larger <span class="math inline">\(x\)</span> goes with larger <span
+class="math inline">\(y\)</span>, negative when larger <span
+class="math inline">\(x\)</span> goes with smaller <span
+class="math inline">\(y\)</span>.</li>
+<li>Its <strong>size</strong> should give the strength: how closely the
+points follow a straight line.</li>
+<li>It should <strong>not depend on the units</strong>. Counting runs
+per game instead of runs per season does not make the relationship
+between runs and wins any stronger or weaker, so the number should not
+change.</li>
 </ul>
-<p>This was a rhetorical question since both plots depict the same data.
-However, the plot on the right spans a larger range on both the <span
-class="math inline">\(x\)</span> and <span
-class="math inline">\(y\)</span> axes. This example demonstrates that
-the way data is plotted can mislead our perception of the strength of a
-linear relationship, showing that humans are not always reliable judges
-in this regard. Therefore, we need to follow our general strategy of
-following up any graphical display with a numerical measure to help us
-interpret what we see.</p>
-<p>In general when employing numerical measures of association our data
-generally constitute measurements on two quantitative variables <span
-class="math inline">\(X\)</span> and <span
-class="math inline">\(Y\)</span> measured on <span
-class="math inline">\(n\)</span> individuals</p>
-<p><span class="math display">\[ X = \{x_1, x_2, x_3, \cdots x_n\}
-\]</span></p>
-<p><span class="math display">\[ Y = \{y_1, y_2, y_3, \cdots y_n\}
-\]</span></p>
-<p>Each pair of <span class="math inline">\(x\)</span> and <span
-class="math inline">\(y\)</span> values <span
-class="math inline">\((x_i, y_i)\)</span> constitutes a point in a
-scatterplot of these two variables so that there are <span
-class="math inline">\(n\)</span> total points in the plot. One measure
-of association between two variables is called
-<strong>covariance</strong>. Recall that the sample variance is a
-numerical measure of the spread of a variable and gives the average size
-of the squared deviation from the mean. Covariance is the joint
-variability between two variables <span class="math inline">\(X\)</span>
-and <span class="math inline">\(Y\)</span> defined as</p>
-<p><span class="math display">\[Cov(X,Y) = \sum_i
-\frac{(x_i-\bar{x})(y_i - \bar{y})}{n-1}\]</span></p>
-<p>In general, if two variables share a strong positive or strong
-negative relationship, they will have a large positive or large negative
-covariance, and if two variables are independent their covariance should
-be close to zero. Consider the first three scatterplots and the
-covariances between <span class="math inline">\(X\)</span> and <span
-class="math inline">\(Y\)</span> from <em>figure 1</em> seen earlier</p>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-3-1.png" alt="Three scatterplots repeating plots A, B and C from figure 1, each titled with its covariance: the no-trend cloud has Cov(X,Y) = -0.2, the moderate negative trend has Cov(X,Y) = -2.4, and the strong positive trend has Cov(X,Y) = 18.2." width="960" /></p>
-<p>As we can see from above the plots that show a stronger linear
-relationship are paired with larger covariances for <span
-class="math inline">\(X\)</span> and <span
-class="math inline">\(Y\)</span>. However, you may have noticed that
-covariance depends on the units of <span
-class="math inline">\(X\)</span> and <span
-class="math inline">\(Y\)</span>. This makes covariance hard to
-interpret because one or both of the variables exists on a large scale
-the covariance will naturally take on large values. Consider the
-scatterplot below which shows the relationship and covariance between
-median house value and population for 30 districts in California from
-1990 <span class="citation">(Géron 2022)</span></p>
+<p>The covariance gets the first property. The correlation coefficient
+gets all three.</p>
+</div>
+</div>
+<div id="covariance-and-correlation" class="section level1">
+<h1>Covariance and correlation</h1>
+<div id="covariance" class="section level2">
+<h2>Covariance</h2>
+<p>Each point’s <strong>deviations</strong> say how far it is from the
+two means: <span class="math inline">\(x_i - \bar{x}\)</span> is how far
+its <span class="math inline">\(x\)</span> value is above (+) or below
+(−) the mean of <span class="math inline">\(x\)</span>, and <span
+class="math inline">\(y_i - \bar{y}\)</span> does the same for <span
+class="math inline">\(y\)</span>. The <strong>covariance</strong> of
+<span class="math inline">\(x\)</span> and <span
+class="math inline">\(y\)</span> is the average product of the two
+deviations: <span class="math display">\[s_{xy} = \frac{\sum (x_i -
+\bar{x})(y_i - \bar{y})}{n - 1}.\]</span> As with the sample variance,
+we divide by <span class="math inline">\(n - 1\)</span>. In fact the
+covariance of a variable with <em>itself</em> is its variance: <span
+class="math inline">\(s_{xx} = \sum (x_i - \bar{x})^2/(n - 1) =
+s_x^2\)</span>.</p>
+<p><strong>Why the sign works.</strong> Draw a dashed line at <span
+class="math inline">\(\bar{x}\)</span> and another at <span
+class="math inline">\(\bar{y}\)</span>. They cut the scatterplot into
+four quadrants.</p>
+<p><img src="assets/l33_quadrants.png" alt="The moderate simulated scatterplot with a dashed vertical line at the mean of x and a dashed horizontal line at the mean of y, dividing it into four quadrants. The upper-right and lower-left quadrants are shaded and labelled plus times plus equals plus and minus times minus equals plus; the upper-left and lower-right are labelled minus times plus equals minus and plus times minus equals minus. Most points sit in the two shaded quadrants; the ten or so points in the other two quadrants are coloured red." width="100%" style="display: block; margin: auto;" /></p>
+<p>The product <span class="math inline">\((x_i - \bar{x})(y_i -
+\bar{y})\)</span> is</p>
+<ul>
+<li><strong>positive</strong> in the upper-right quadrant (above average
+on both: <span class="math inline">\((+)(+)\)</span>) and in the
+lower-left quadrant (below average on both: <span
+class="math inline">\((-)(-)\)</span>);</li>
+<li><strong>negative</strong> in the other two quadrants (above average
+on one variable and below on the other; the red points).</li>
+</ul>
+<p>A positive association puts most points in the two positive
+quadrants, so the products add up to a positive number, as in the plot.
+A negative association puts most points in the two negative quadrants.
+With no association the points spread over all four, and the positive
+and negative products roughly cancel. So:</p>
+<ul>
+<li><strong>the sign of the covariance gives the direction:</strong>
+positive for a positive association, negative for a negative one, near 0
+when there is no linear association.</li>
+</ul>
+</div>
+<div id="the-trouble-with-covariance" class="section level2">
+<h2>The trouble with covariance</h2>
+<p>The covariance gets the direction right, but it is a poor measure of
+<strong>strength</strong>:</p>
+<ul>
+<li><strong>Its units are the product of the two variables’
+units.</strong> For the National League teams, with <span
+class="math inline">\(x\)</span> = runs scored and <span
+class="math inline">\(y\)</span> = wins, the covariance is measured in
+“runs × wins”, a unit no one can picture.</li>
+<li><strong>It has no fixed range.</strong> It can be any size, so there
+is no maximum to compare it with. The runs-and-wins covariance is <span
+class="math inline">\(392.7\)</span>; is that large or small? There is
+no way to tell from the number alone.</li>
+<li><strong>Its size depends on the units.</strong> For the same 16
+teams, <span class="math display">\[s_{xy}(\text{runs}, \text{wins}) =
+392.7, \qquad s_{xy}(\text{runs per game}, \text{wins}) = 2.42.\]</span>
+These are the same teams and the same relationship. Runs per game is
+runs divided by 162, so every deviation <span class="math inline">\(x_i
+- \bar{x}\)</span> is 162 times smaller, and so is the covariance (<span
+class="math inline">\(392.7/162 = 2.42\)</span>).</li>
+</ul>
+<p>What we want is a number with <strong>no units on a fixed
+scale</strong>, like Cramér’s V.</p>
+</div>
+<div id="the-correlation-coefficient" class="section level2">
+<h2>The correlation coefficient</h2>
+<p>The fix is to divide the covariance by <strong>both standard
+deviations</strong>. The <strong>correlation coefficient</strong> is
+<span class="math display">\[r = \frac{s_{xy}}{s_x \, s_y}.\]</span> It
+is often called <strong>Pearson’s correlation</strong>, after Karl
+Pearson, who developed it around 1900. Dividing by <span
+class="math inline">\(s_x\)</span> cancels the units of <span
+class="math inline">\(x\)</span> and dividing by <span
+class="math inline">\(s_y\)</span> cancels the units of <span
+class="math inline">\(y\)</span>, so <span
+class="math inline">\(r\)</span> is a pure number. (Equivalently, <span
+class="math inline">\(r\)</span> is the covariance of the two variables’
+<span class="math inline">\(z\)</span>-scores.)</p>
+<ul>
+<li><strong><span class="math inline">\(-1 \leq r \leq
+1\)</span>.</strong> The sign of <span class="math inline">\(r\)</span>
+is the sign of the covariance: positive <span
+class="math inline">\(r\)</span> for a positive association, negative
+<span class="math inline">\(r\)</span> for a negative one.</li>
+<li><strong><span class="math inline">\(r = 1\)</span> or <span
+class="math inline">\(r = -1\)</span></strong> only when every point
+lies exactly on a straight line. The closer <span
+class="math inline">\(r\)</span> is to <span class="math inline">\(\pm
+1\)</span>, the more tightly the points hug a line.</li>
+<li><strong><span class="math inline">\(r\)</span> near 0</strong> means
+little or no <strong>linear</strong> association.</li>
+<li><strong><span class="math inline">\(r\)</span> has no
+units</strong>, so changing the units of either variable does not change
+it. Runs per game has a standard deviation 162 times smaller than runs,
+which exactly undoes the 162-times-smaller covariance: <span
+class="math display">\[\frac{392.7}{58.4 \times 10.8} = 0.62 \qquad
+\text{and} \qquad \frac{2.42}{0.360 \times 10.8} = 0.62.\]</span></li>
+<li><strong><span class="math inline">\(r\)</span> does not care which
+variable is <span class="math inline">\(x\)</span>.</strong> The
+correlation of <span class="math inline">\(x\)</span> with <span
+class="math inline">\(y\)</span> equals the correlation of <span
+class="math inline">\(y\)</span> with <span
+class="math inline">\(x\)</span>.</li>
+</ul>
+<p>There is no single official scale, but a rough guide for describing
+<span class="math inline">\(|r|\)</span> is: below about 0.3 weak, 0.3
+to 0.7 moderate, above 0.7 strong.</p>
+</div>
+<div id="practice-runs-era-and-wins" class="section level2">
+<h2>Practice: runs, ERA and wins</h2>
+<p><em>Do runs win games?</em> Baseball analysts say teams win by
+scoring runs. For the 16 National League teams in 2010, with <span
+class="math inline">\(x\)</span> = runs scored in the season and <span
+class="math inline">\(y\)</span> = games won, the covariance is <span
+class="math inline">\(s_{xy} = 392.7\)</span>, and the standard
+deviations are <span class="math inline">\(s_x = 58.4\)</span> runs and
+<span class="math inline">\(s_y = 10.8\)</span> wins. Find and interpret
+<span class="math inline">\(r\)</span>.</p>
+<p><strong>Solution.</strong> <span class="math inline">\(r =
+392.7/(58.4 \times 10.8) = 392.7/630.7 = 0.62\)</span>: a
+<strong>moderate, positive, linear</strong> relationship. Teams that
+score more runs tend to win more games, but with a fair amount of
+scatter. (Unrounded, <span class="math inline">\(r =
+0.624\)</span>.)</p>
+<p><em>Does a lower ERA mean more wins?</em> A team’s ERA (earned run
+average) is the number of runs its pitchers allow per nine innings, so a
+<em>lower</em> ERA is better. For the same teams, with <span
+class="math inline">\(x\)</span> = team ERA and <span
+class="math inline">\(y\)</span> = wins, <span
+class="math inline">\(s_{xy} = -4.38\)</span>, <span
+class="math inline">\(s_x = 0.478\)</span> and <span
+class="math inline">\(s_y = 10.8\)</span>. Find and interpret <span
+class="math inline">\(r\)</span>. Which variable, runs or ERA, has the
+stronger linear association with wins?</p>
+<p><strong>Solution.</strong> <span class="math inline">\(r =
+-4.38/(0.478 \times 10.8) = -4.38/5.162 = -0.85\)</span>: a
+<strong>strong, negative, linear</strong> relationship. Teams whose
+pitchers allow fewer runs win more games. ERA has the stronger
+association with wins, because <span class="math inline">\(|-0.85| &gt;
+0.62\)</span>: the sign of <span class="math inline">\(r\)</span> gives
+only the direction, and its size gives the strength. Both numbers match
+how the <a href="lecturemenu13.html#data-the-2010-national-league">two
+scatterplots</a> looked.</p>
+</div>
+<div id="example-computing-r-from-the-data" class="section level2">
+<h2>Example: computing r from the data</h2>
+<p>When only the raw data are given, find the deviations first.</p>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-2-scatter-plots">OpenStax
+Introductory Statistics 2e, Section 12.2, Example 12.5</a>:</em></p>
+<blockquote>
+<p>An educational researcher collects data on the vocabulary size of
+children as a function of age. The data is shown in Table 12.1. Is there
+a relationship between age and vocabulary size for young children?
+Construct a scatter plot. Let <span class="math inline">\(x\)</span> =
+Child’s Age, and let <span class="math inline">\(y\)</span> = Vocabulary
+Size.</p>
+</blockquote>
 <table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
 <thead>
 <tr>
-<th style="text-align:right;">
-Population of District
+<th style="text-align:left;">
+Child
 </th>
-<th style="text-align:right;">
-Median Home Value
+<th style="text-align:left;">
+1
+</th>
+<th style="text-align:left;">
+2
+</th>
+<th style="text-align:left;">
+3
+</th>
+<th style="text-align:left;">
+4
 </th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:right;">
-870
+<td style="text-align:left;">
+Age <span class="math inline">\(x\)</span> (years)
 </td>
-<td style="text-align:right;">
-416700
+<td style="text-align:left;">
+3
 </td>
-</tr>
-<tr>
-<td style="text-align:right;">
-648
+<td style="text-align:left;">
+4
 </td>
-<td style="text-align:right;">
-155500
+<td style="text-align:left;">
+6
 </td>
-</tr>
-<tr>
-<td style="text-align:right;">
-1660
-</td>
-<td style="text-align:right;">
-127100
+<td style="text-align:left;">
+7
 </td>
 </tr>
 <tr>
-<td style="text-align:right;">
-715
+<td style="text-align:left;">
+Vocabulary <span class="math inline">\(y\)</span> (words)
 </td>
-<td style="text-align:right;">
-71500
+<td style="text-align:left;">
+655
+</td>
+<td style="text-align:left;">
+1098
+</td>
+<td style="text-align:left;">
+2463
+</td>
+<td style="text-align:left;">
+3195
+</td>
+</tr>
+</tbody>
+</table>
+<p>The book only asks for the scatterplot; the covariance and
+correlation worked out here, and the regression line <a
+href="#the-vocabulary-line">later on</a>, are ours. Find the covariance,
+the standard deviation of age and the correlation, and describe the
+relationship. The standard deviation of vocabulary is <span
+class="math inline">\(s_y = 1180.2\)</span> words.</p>
+<p><strong>Solution.</strong> The means are <span
+class="math inline">\(\bar{x} = 5\)</span> years and <span
+class="math inline">\(\bar{y} = 1852.75\)</span> words. Build a table of
+deviations and their products:</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+Age <span class="math inline">\(x_i\)</span>
+</th>
+<th style="text-align:left;">
+Words <span class="math inline">\(y_i\)</span>
+</th>
+<th style="text-align:left;">
+<span class="math inline">\(x_i - \bar{x}\)</span>
+</th>
+<th style="text-align:left;">
+<span class="math inline">\(y_i - \bar{y}\)</span>
+</th>
+<th style="text-align:left;">
+<span class="math inline">\((x_i - \bar{x})(y_i - \bar{y})\)</span>
+</th>
+<th style="text-align:left;">
+<span class="math inline">\((x_i - \bar{x})^2\)</span>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+3
+</td>
+<td style="text-align:left;">
+655
+</td>
+<td style="text-align:left;">
+−2
+</td>
+<td style="text-align:left;">
+−1197.75
+</td>
+<td style="text-align:left;">
+2395.50
+</td>
+<td style="text-align:left;">
+4
 </td>
 </tr>
 <tr>
-<td style="text-align:right;">
-1161
+<td style="text-align:left;">
+4
 </td>
-<td style="text-align:right;">
-161500
+<td style="text-align:left;">
+1098
 </td>
-</tr>
-<tr>
-<td style="text-align:right;">
-2461
+<td style="text-align:left;">
+−1
 </td>
-<td style="text-align:right;">
-160800
+<td style="text-align:left;">
+−754.75
 </td>
-</tr>
-<tr>
-<td style="text-align:right;">
-1124
+<td style="text-align:left;">
+754.75
 </td>
-<td style="text-align:right;">
-98600
+<td style="text-align:left;">
+1
 </td>
 </tr>
 <tr>
-<td style="text-align:right;">
-1182
+<td style="text-align:left;">
+6
 </td>
-<td style="text-align:right;">
-172300
+<td style="text-align:left;">
+2463
 </td>
-</tr>
-<tr>
-<td style="text-align:right;">
-1289
+<td style="text-align:left;">
+1
 </td>
-<td style="text-align:right;">
-229500
+<td style="text-align:left;">
+610.25
 </td>
-</tr>
-<tr>
-<td style="text-align:right;">
-20
+<td style="text-align:left;">
+610.25
 </td>
-<td style="text-align:right;">
-112500
+<td style="text-align:left;">
+1
 </td>
 </tr>
 <tr>
-<td style="text-align:right;">
-742
+<td style="text-align:left;">
+7
 </td>
-<td style="text-align:right;">
-88200
+<td style="text-align:left;">
+3195
 </td>
-</tr>
-<tr>
-<td style="text-align:right;">
-1498
+<td style="text-align:left;">
+2
 </td>
-<td style="text-align:right;">
-125700
+<td style="text-align:left;">
+1342.25
 </td>
-</tr>
-<tr>
-<td style="text-align:right;">
-2156
+<td style="text-align:left;">
+2684.50
 </td>
-<td style="text-align:right;">
-353800
+<td style="text-align:left;">
+4
 </td>
 </tr>
 <tr>
-<td style="text-align:right;">
-6652
+<td style="text-align:left;">
+<strong>Sum</strong>
 </td>
-<td style="text-align:right;">
-278300
+<td style="text-align:left;">
+</td>
+<td style="text-align:left;">
+0
+</td>
+<td style="text-align:left;">
+0
+</td>
+<td style="text-align:left;">
+<strong>6445</strong>
+</td>
+<td style="text-align:left;">
+<strong>10</strong>
+</td>
+</tr>
+</tbody>
+</table>
+<p>Every product is positive: the two younger children are below both
+means, and the two older children are above both. The deviations in each
+column add to zero, which is a good check on the arithmetic.</p>
+<ol style="list-style-type: decimal">
+<li><strong>Covariance:</strong> <span class="math inline">\(s_{xy} =
+\dfrac{6445}{4 - 1} = 2148.33\)</span> year-words.</li>
+<li><strong>Standard deviation of age:</strong> <span
+class="math inline">\(s_x = \sqrt{\dfrac{10}{4 - 1}} = \sqrt{3.333} =
+1.826\)</span> years.</li>
+<li><strong>Correlation:</strong> <span class="math display">\[r =
+\frac{s_{xy}}{s_x s_y} = \frac{2148.33}{1.826 \times 1180.2} =
+\frac{2148.33}{2155.0} = 0.997.\]</span></li>
+</ol>
+<p>The relationship between age and vocabulary is <strong>very strong,
+positive and linear</strong>: the four points lie almost exactly on a
+straight line. (With only four children we should not read too much into
+it.)</p>
+</div>
+<div id="guess-the-correlation" class="section level2">
+<h2>Guess the correlation</h2>
+<p><img src="assets/l32_guess.png" alt="Six simulated scatterplots of 50 points each, labelled A to F. A: a tight upward band. B: a loose downward band. C: a round cloud. D: a moderately tight upward band. E: a very tight downward band. F: a loose cloud tilted slightly upward." width="100%" style="display: block; margin: auto;" /></p>
+<p>Guess <span class="math inline">\(r\)</span> for each plot before
+reading on.</p>
+<p><strong>Answers.</strong> A: 0.93. B: <span
+class="math inline">\(-0.55\)</span>. C: <span
+class="math inline">\(-0.14\)</span>. D: 0.71. E: <span
+class="math inline">\(-0.94\)</span>. F: 0.40.</p>
+</div>
+<div id="cautions" class="section level2">
+<h2>Cautions</h2>
+<p><img src="assets/l32_cautions.png" alt="Two scatterplots. Left, titled a strong curve: 30 points rise and then fall in a smooth upside-down U. Right, titled one unusual point: 15 points in a shapeless cluster at the lower left and a single point far away at the upper right." width="100%" style="display: block; margin: auto;" /></p>
+<ul>
+<li><strong>Correlation measures linear association only.</strong> The
+left plot shows a very strong relationship, but it is a curve, and <span
+class="math inline">\(r = 0.00\)</span>. A correlation near zero does
+not mean “no relationship”; always look at the scatterplot.</li>
+<li><strong>Correlation is not resistant.</strong> In the right plot,
+the 15 points in the cluster have <span class="math inline">\(r =
+0.22\)</span>. Adding the one point far to the upper right raises it to
+<span class="math inline">\(r = 0.90\)</span>. Like the mean and the
+standard deviation, <span class="math inline">\(r\)</span> can be pulled
+around by a single unusual point.</li>
+<li><strong>Correlation does not imply causation.</strong> A strong
+correlation between <span class="math inline">\(x\)</span> and <span
+class="math inline">\(y\)</span> does not show that <span
+class="math inline">\(x\)</span> causes <span
+class="math inline">\(y\)</span>. Both may be driven by a third, lurking
+variable, as in any observational study. Fires where more firefighters
+show up do more damage, but because bigger fires bring more
+firefighters, not the other way round.</li>
+</ul>
+<p>Whether a sample correlation is far enough from zero to conclude
+there is a linear relationship in the <em>population</em> is a
+hypothesis test, written up as optional reading under <strong>Resources
+→ Extras → <a href="misc/Pearson-Correlation-Test.html">The Pearson
+Correlation Test</a></strong>.</p>
+</div>
+</div>
+<div id="the-simple-linear-model" class="section level1">
+<h1>The simple linear model</h1>
+<div id="from-describing-to-predicting" class="section level2">
+<h2>From describing to predicting</h2>
+<p>The correlation describes how strongly two variables move together.
+Often we want more: to <strong>predict</strong> one variable from the
+other. A straight line drawn through the scatterplot does that. Read off
+the line at a given <span class="math inline">\(x\)</span>, and you have
+a prediction for <span class="math inline">\(y\)</span>.</p>
+<p>In regression the two variables play different roles:</p>
+<ul>
+<li>The <strong>response variable</strong> <span
+class="math inline">\(y\)</span> (also called the <strong>dependent
+variable</strong>) is the one we want to predict. It goes on the
+vertical axis.</li>
+<li>The <strong>explanatory variable</strong> <span
+class="math inline">\(x\)</span> (also called the <strong>independent
+variable</strong>) is the one we predict from. It goes on the horizontal
+axis.</li>
+</ul>
+<p>Unlike correlation, regression <strong>does</strong> care which
+variable is which: predicting <span class="math inline">\(y\)</span>
+from <span class="math inline">\(x\)</span> gives a different line from
+predicting <span class="math inline">\(x\)</span> from <span
+class="math inline">\(y\)</span>.</p>
+</div>
+<div id="lines-slopes-and-intercepts" class="section level2">
+<h2>Lines, slopes and intercepts</h2>
+<p>A straight line has the equation <span class="math display">\[y =
+\alpha + \beta x,\]</span> where</p>
+<ul>
+<li><span class="math inline">\(\alpha\)</span> (alpha) is the
+<strong>intercept</strong>: the value of <span
+class="math inline">\(y\)</span> when <span class="math inline">\(x =
+0\)</span>, where the line crosses the <span
+class="math inline">\(y\)</span>-axis;</li>
+<li><span class="math inline">\(\beta\)</span> (beta) is the
+<strong>slope</strong>: the change in <span
+class="math inline">\(y\)</span> for each one-unit increase in <span
+class="math inline">\(x\)</span> (“rise over run”).</li>
+</ul>
+<p>The slope carries the units “units of <span
+class="math inline">\(y\)</span> per unit of <span
+class="math inline">\(x\)</span>”. Its sign gives the direction of the
+line:</p>
+<ul>
+<li><span class="math inline">\(\beta &gt; 0\)</span>: the line rises
+from left to right;</li>
+<li><span class="math inline">\(\beta = 0\)</span>: the line is flat,
+and <span class="math inline">\(x\)</span> tells us nothing about <span
+class="math inline">\(y\)</span>;</li>
+<li><span class="math inline">\(\beta &lt; 0\)</span>: the line falls
+from left to right.</li>
+</ul>
+<p>The textbook writes the same line as <span class="math inline">\(y =
+a + bx\)</span>, with <span class="math inline">\(a\)</span> the
+intercept and <span class="math inline">\(b\)</span> the slope.</p>
+</div>
+<div id="example-svetlanas-tutoring" class="section level2">
+<h2>Example: Svetlana’s tutoring</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-1-linear-equations">OpenStax
+Introductory Statistics 2e, Section 12.1, Example 12.4</a>:</em></p>
+<blockquote>
+<p>Svetlana tutors to make extra money for college. For each tutoring
+session, she charges a one-time fee of $25 plus $15 per hour of
+tutoring. A linear equation that expresses the total amount of money
+Svetlana earns for each session she tutors is <span
+class="math inline">\(y = 25 + 15x\)</span>.</p>
+<p>What are the independent and dependent variables? What is the <span
+class="math inline">\(y\)</span>-intercept and what is the slope?
+Interpret them using complete sentences.</p>
+</blockquote>
+<p><strong>Solution</strong> (the book’s, with one more part of
+ours).</p>
+<ul>
+<li>The independent variable <span class="math inline">\(x\)</span> is
+the number of hours Svetlana tutors in a session. The dependent variable
+<span class="math inline">\(y\)</span> is the amount, in dollars, she
+earns for the session.</li>
+<li>The intercept is <span class="math inline">\(\alpha = 25\)</span>:
+at <span class="math inline">\(x = 0\)</span> hours she has already
+earned the one-time fee of $25.</li>
+<li>The slope is <span class="math inline">\(\beta = 15\)</span>: for
+each additional hour she tutors, she earns $15 more.</li>
+<li><em>(Ours.)</em> A 3-hour session earns <span
+class="math inline">\(y = 25 + 15(3) = 70\)</span> dollars.</li>
+</ul>
+<p>Svetlana’s line is <strong>exact</strong>: every session falls on it.
+Real data never do, which is why regression needs residuals and a rule
+for the best line.</p>
+<p><strong>Practice</strong> (<a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-1-linear-equations">OpenStax
+Try It 12.4</a>).</p>
+<blockquote>
+<p>Ethan repairs household appliances like dishwashers and
+refrigerators. For each visit, he charges $25 plus $20 per hour of work.
+A linear equation that expresses the total amount of money Ethan earns
+per visit is <span class="math inline">\(y = 25 + 20x\)</span>.</p>
+<p>What are the independent and dependent variables? What is the <span
+class="math inline">\(y\)</span>-intercept and what is the slope?
+Interpret them using complete sentences.</p>
+</blockquote>
+<p><strong>Solution</strong> (ours). <span
+class="math inline">\(x\)</span> is the number of hours Ethan works on a
+visit and <span class="math inline">\(y\)</span> is the amount, in
+dollars, he earns for it. The intercept, 25, is the $25 he charges for
+showing up (<span class="math inline">\(x = 0\)</span> hours). The
+slope, 20, means he earns $20 more for each additional hour of work. A
+2.5-hour repair would earn <span class="math inline">\(25 + 20(2.5) =
+75\)</span> dollars.</p>
+</div>
+<div id="the-regression-model" class="section level2">
+<h2>The regression model</h2>
+<p>Data scatter around a line instead of falling on it. Simple linear
+regression models each observed response as a point on a line plus an
+error: <span class="math display">\[y_i = \alpha + \beta x_i +
+\varepsilon_i.\]</span> The line <span class="math inline">\(\alpha +
+\beta x\)</span> is the <strong>population regression line</strong>, and
+<span class="math inline">\(\varepsilon_i\)</span> (epsilon) is how far
+the <span class="math inline">\(i\)</span>th observation falls above or
+below it. We estimate <span class="math inline">\(\alpha\)</span> and
+<span class="math inline">\(\beta\)</span> from a sample, and write the
+fitted line, the <strong>regression line</strong> or <strong>prediction
+equation</strong>, with hats: <span class="math display">\[\hat{y} =
+\hat{\alpha} + \hat{\beta} x.\]</span> The symbol <span
+class="math inline">\(\hat{y}\)</span> (“y-hat”) is the
+<strong>predicted value</strong> of <span
+class="math inline">\(y\)</span> for a given <span
+class="math inline">\(x\)</span>. It is generally not equal to the
+observed <span class="math inline">\(y\)</span>.</p>
+</div>
+</div>
+<div id="residuals-and-least-squares" class="section level1">
+<h1>Residuals and least squares</h1>
+<div id="data-third-exam-and-final-exam" class="section level2">
+<h2>Data: third exam and final exam</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation">OpenStax
+Introductory Statistics 2e, Section 12.3, Example 12.6</a>:</em></p>
+<blockquote>
+<p>A random sample of 11 statistics students produced the following
+data, where <span class="math inline">\(x\)</span> is the third exam
+score out of 80, and <span class="math inline">\(y\)</span> is the final
+exam score out of 200. Can you predict the final exam score of a random
+student if you know the third exam score?</p>
+</blockquote>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+Student
+</th>
+<th style="text-align:left;">
+1
+</th>
+<th style="text-align:left;">
+2
+</th>
+<th style="text-align:left;">
+3
+</th>
+<th style="text-align:left;">
+4
+</th>
+<th style="text-align:left;">
+5
+</th>
+<th style="text-align:left;">
+6
+</th>
+<th style="text-align:left;">
+7
+</th>
+<th style="text-align:left;">
+8
+</th>
+<th style="text-align:left;">
+9
+</th>
+<th style="text-align:left;">
+10
+</th>
+<th style="text-align:left;">
+11
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+Third exam <span class="math inline">\(x\)</span>
+</td>
+<td style="text-align:left;">
+65
+</td>
+<td style="text-align:left;">
+67
+</td>
+<td style="text-align:left;">
+71
+</td>
+<td style="text-align:left;">
+71
+</td>
+<td style="text-align:left;">
+66
+</td>
+<td style="text-align:left;">
+75
+</td>
+<td style="text-align:left;">
+67
+</td>
+<td style="text-align:left;">
+70
+</td>
+<td style="text-align:left;">
+71
+</td>
+<td style="text-align:left;">
+69
+</td>
+<td style="text-align:left;">
+69
 </td>
 </tr>
 <tr>
-<td style="text-align:right;">
-848
+<td style="text-align:left;">
+Final exam <span class="math inline">\(y\)</span>
 </td>
-<td style="text-align:right;">
-158200
+<td style="text-align:left;">
+175
+</td>
+<td style="text-align:left;">
+133
+</td>
+<td style="text-align:left;">
+185
+</td>
+<td style="text-align:left;">
+163
+</td>
+<td style="text-align:left;">
+126
+</td>
+<td style="text-align:left;">
+198
+</td>
+<td style="text-align:left;">
+153
+</td>
+<td style="text-align:left;">
+163
+</td>
+<td style="text-align:left;">
+159
+</td>
+<td style="text-align:left;">
+151
+</td>
+<td style="text-align:left;">
+159
+</td>
+</tr>
+</tbody>
+</table>
+<p><img src="assets/l33_exam_blank.png" alt="Scatterplot of 11 students' final exam scores (out of 200, from 126 to 198) against their third exam scores (out of 80, from 65 to 75), with no line drawn. The points rise from lower left to upper right with moderate scatter; one student with 65 on the third exam and 175 on the final sits well above the others at that score." width="100%" style="display: block; margin: auto;" /></p>
+<p>Try drawing the “best” line through these 11 students by eye. If
+everyone in a class did, the lines would all be a little different (the
+book suggests exactly this exercise with pinky length and height). To
+get one answer we need a <strong>rule</strong> for the best line. The
+rule is built from residuals.</p>
+</div>
+<div id="residuals" class="section level2">
+<h2>Residuals</h2>
+<p>For each observation, the <strong>residual</strong> is the observed
+value minus the predicted value: <span
+class="math display">\[\hat{\varepsilon}_i = y_i - \hat{y}_i.\]</span>
+It is the vertical distance from the point to the line. Residuals are
+measured <strong>vertically</strong> because the line predicts <span
+class="math inline">\(y\)</span>.</p>
+<ul>
+<li>A <strong>positive</strong> residual means the point is
+<strong>above</strong> the line: the line under-predicted <span
+class="math inline">\(y\)</span>.</li>
+<li>A <strong>negative</strong> residual means the point is
+<strong>below</strong> the line: the line over-predicted <span
+class="math inline">\(y\)</span>.</li>
+<li>The smaller the residual (in absolute value), the closer the
+prediction.</li>
+</ul>
+<p><img src="assets/l33_residuals.png" alt="The 11 students' final exam scores against their third exam scores with the least-squares line y-hat = minus 173.51 plus 4.83 x drawn through them. Each point is joined to the line by a vertical red segment, its residual. The largest is the student with 65 on the third exam and 175 on the final, labelled residual = 175 minus 140.3 = 34.7; points above the line have positive residuals and points below have negative ones." width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="the-least-squares-criterion" class="section level2">
+<h2>The least-squares criterion</h2>
+<p>Any line we draw will be close to some points and far from others.
+The <strong>least-squares</strong> rule picks the line that makes the
+<strong>sum of squared residuals</strong> as small as possible: <span
+class="math display">\[SSE = \sum (y_i - \hat{y}_i)^2.\]</span> (The
+textbook calls this the Sum of Squared Errors.) Squaring keeps positive
+and negative residuals from cancelling and penalizes large misses
+heavily. The line that minimizes <span
+class="math inline">\(SSE\)</span> is called the <strong>least-squares
+regression line</strong>, or the <strong>line of best fit</strong>. For
+the exam data, no other line has a smaller <span
+class="math inline">\(SSE\)</span> than <span
+class="math inline">\(2424.3\)</span>.</p>
+<p>The least-squares line has two useful properties:</p>
+<ul>
+<li>its residuals always add to zero (some points above, some below,
+balancing out);</li>
+<li>it always passes through the point <span
+class="math inline">\((\bar{x}, \bar{y})\)</span>, the center of the
+data.</li>
+</ul>
+</div>
+<div id="formulas-for-the-slope-and-intercept" class="section level2">
+<h2>Formulas for the slope and intercept</h2>
+<p>Calculus gives the slope and intercept that minimize <span
+class="math inline">\(SSE\)</span>: <span
+class="math display">\[\hat{\beta} = r\,\frac{s_y}{s_x}, \qquad
+\hat{\alpha} = \bar{y} - \hat{\beta}\,\bar{x}.\]</span> The intercept
+formula is just the second property above: plugging <span
+class="math inline">\(x = \bar{x}\)</span> into the line gives <span
+class="math inline">\(\hat{y} = \bar{y}\)</span>. The slope formula
+says:</p>
+<ul>
+<li><strong>the slope and the correlation always have the same
+sign</strong>, because <span class="math inline">\(s_y/s_x\)</span> is
+positive. A positive correlation gives a rising line, a negative one a
+falling line, and <span class="math inline">\(r = 0\)</span> a flat
+line;</li>
+<li><strong>the slope is the correlation re-expressed in the units of
+the data.</strong> A one-standard-deviation increase in <span
+class="math inline">\(x\)</span> goes with an increase of <span
+class="math inline">\(r\)</span> standard deviations in <span
+class="math inline">\(\hat{y}\)</span>.</li>
+</ul>
+<p>An equivalent form is <span class="math inline">\(\hat{\beta} =
+s_{xy}/s_x^2\)</span>, the covariance divided by the variance of <span
+class="math inline">\(x\)</span>; the textbook writes it as <span
+class="math inline">\(\sum (x - \bar{x})(y - \bar{y}) / \sum (x -
+\bar{x})^2\)</span>. In practice software computes the line, but working
+the formulas once shows where the numbers come from.</p>
+</div>
+</div>
+<div id="example-third-exam-and-final-exam" class="section level1">
+<h1>Example: third exam and final exam</h1>
+<p>Back to the <a href="#data-third-exam-and-final-exam">11 statistics
+students</a>: predict the final exam score from the third exam score.
+The book finds the line with a calculator. The hand computation from
+summary statistics is ours.</p>
+<div id="fitting-the-line" class="section level2">
+<h2>Fitting the line</h2>
+<p>The summary statistics are <span class="math inline">\(\bar{x} =
+69.18\)</span>, <span class="math inline">\(s_x = 2.857\)</span>, <span
+class="math inline">\(\bar{y} = 160.45\)</span>, <span
+class="math inline">\(s_y = 20.80\)</span> and <span
+class="math inline">\(r = 0.6631\)</span>.</p>
+<ol style="list-style-type: decimal">
+<li><strong>Slope:</strong> <span class="math display">\[\hat{\beta} =
+r\,\frac{s_y}{s_x} = 0.6631 \times \frac{20.80}{2.857} = 0.6631 \times
+7.280 = 4.828.\]</span></li>
+<li><strong>Intercept:</strong> <span
+class="math display">\[\hat{\alpha} = \bar{y} - \hat{\beta}\,\bar{x} =
+160.45 - 4.828(69.18) = 160.45 - 334.00 = -173.6.\]</span></li>
+<li><strong>The line.</strong> Software, which does not round along the
+way, gives <span class="math inline">\(\hat{\alpha} = -173.51\)</span>
+and <span class="math inline">\(\hat{\beta} = 4.83\)</span>, so <span
+class="math display">\[\hat{y} = -173.51 + 4.83x.\]</span> The small
+difference in the intercept is rounding: a slope multiplied by an <span
+class="math inline">\(x\)</span> near 70 magnifies any rounding in the
+slope. Keep at least three decimals in the slope when computing by
+hand.</li>
+</ol>
+</div>
+<div id="interpreting-the-slope-and-intercept" class="section level2">
+<h2>Interpreting the slope and intercept</h2>
+<ul>
+<li><strong>Slope</strong> (the book’s interpretation): for a one-point
+increase in the score on the third exam, the final exam score increases
+by 4.83 points, <strong>on average</strong>. “On average” matters:
+individual students scatter around the line.</li>
+<li><strong>Intercept:</strong> <span
+class="math inline">\(-173.51\)</span> would be the predicted final exam
+score for a student who scored 0 on the third exam. That is impossible
+(a score below zero) and far outside the data (third exam scores from 65
+to 75), so the intercept here only positions the line; it has no meaning
+of its own. This is common: interpret the intercept only when <span
+class="math inline">\(x = 0\)</span> is a sensible value inside the
+range of the data.</li>
+</ul>
+</div>
+<div id="predicting" class="section level2">
+<h2>Predicting</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-5-prediction">OpenStax
+Section 12.5 and Example 12.11</a>:</em></p>
+<blockquote>
+<p>Suppose you want to estimate, or predict, the mean final exam score
+of statistics students who received 73 on the third exam. The exam
+scores (<span class="math inline">\(x\)</span>-values) range from 65 to
+75. Since 73 is between the <span
+class="math inline">\(x\)</span>-values 65 and 75, substitute <span
+class="math inline">\(x = 73\)</span> into the equation.</p>
+<ol style="list-style-type: lower-alpha">
+<li><p>What would you predict the final exam score to be for a student
+who scored a 66 on the third exam?</p></li>
+<li><p>What would you predict the final exam score to be for a student
+who scored a 90 on the third exam?</p></li>
+</ol>
+</blockquote>
+<p><strong>Solution.</strong></p>
+<ul>
+<li>At <span class="math inline">\(x = 73\)</span>: <span
+class="math inline">\(\hat{y} = -173.51 + 4.83(73) = 179.08\)</span>.
+Students who score 73 on the third exam are predicted to score about 179
+on the final, on average.</li>
+<li><strong>(a)</strong> At <span class="math inline">\(x = 66\)</span>:
+<span class="math inline">\(\hat{y} = -173.51 + 4.83(66) =
+145.27\)</span>.</li>
+<li><strong>(b)</strong> 90 is outside the observed third exam scores
+(65 to 75), so the line cannot be trusted there. Plugging it in anyway
+gives <span class="math inline">\(\hat{y} = -173.51 + 4.83(90) =
+261.19\)</span>, which is impossible: the final exam is out of 200. (A
+90 is not even a possible score on an 80-point exam, but the book’s
+point stands.)</li>
+</ul>
+<p><strong>A residual.</strong> Student 5 scored 66 on the third exam
+and 126 on the final. The predicted score is 145.27, so the residual is
+<span class="math display">\[y - \hat{y} = 126 - 145.27 =
+-19.27.\]</span> This student scored about 19 points
+<strong>below</strong> what the line predicts.</p>
+</div>
+<div id="interpolation-and-extrapolation" class="section level2">
+<h2>Interpolation and extrapolation</h2>
+<p>Predicting <span class="math inline">\(y\)</span> at an <span
+class="math inline">\(x\)</span> <strong>inside</strong> the range of
+the observed <span class="math inline">\(x\)</span> values is called
+<strong>interpolation</strong>. Predicting at an <span
+class="math inline">\(x\)</span> <strong>outside</strong> that range is
+called <strong>extrapolation</strong>, and it should be avoided. The
+data only show that the relationship is linear where we have data.
+Beyond the smallest and largest observed <span
+class="math inline">\(x\)</span>, the pattern may bend, level off or
+stop making sense, and the line will keep going regardless.</p>
+</div>
+</div>
+<div id="more-worked-examples" class="section level1">
+<h1>More worked examples</h1>
+<div id="the-vocabulary-line" class="section level2">
+<h2>The vocabulary line</h2>
+<p>Find the regression line for predicting a child’s vocabulary from
+age, using the four children <a
+href="#example-computing-r-from-the-data">from the correlation
+example</a> (<span class="math inline">\(\bar{x} = 5\)</span>, <span
+class="math inline">\(s_x = 1.826\)</span>, <span
+class="math inline">\(\bar{y} = 1852.75\)</span>, <span
+class="math inline">\(s_y = 1180.2\)</span>, <span
+class="math inline">\(r = 0.9971\)</span>). Interpret the slope, and
+predict the vocabulary of a 5-year-old and of a 1-year-old.</p>
+<p><strong>Solution.</strong></p>
+<ol style="list-style-type: decimal">
+<li><strong>Slope:</strong> <span class="math inline">\(\hat{\beta} =
+0.9971 \times \dfrac{1180.2}{1.826} = 0.9971 \times 646.3 =
+644.5\)</span> words per year. (Exactly, <span
+class="math inline">\(\hat{\beta} = s_{xy}/s_x^2 = 6445/10 =
+644.5\)</span>.)</li>
+<li><strong>Intercept:</strong> <span class="math inline">\(\hat{\alpha}
+= 1852.75 - 644.5(5) = 1852.75 - 3222.5 = -1369.75\)</span>.</li>
+<li><strong>Line:</strong> <span class="math inline">\(\hat{y} =
+-1369.75 + 644.5x\)</span>.</li>
+<li><strong>Slope:</strong> each additional year of age goes with about
+645 more words, on average, for children aged 3 to 7.</li>
+<li><strong>A 5-year-old:</strong> <span class="math inline">\(\hat{y} =
+-1369.75 + 644.5(5) = 1852.75\)</span> words. Five is the mean age, and
+the line always passes through <span class="math inline">\((\bar{x},
+\bar{y})\)</span>.</li>
+<li><strong>A 1-year-old:</strong> <span class="math inline">\(\hat{y} =
+-1369.75 + 644.5(1) = -725.25\)</span> words, an impossible answer. Age
+1 is outside the ages in the data (3 to 7). Vocabulary cannot keep
+falling by 645 words per year below age 3; it levels off at zero. This
+is extrapolation.</li>
+</ol>
+<p><img src="assets/l33_extrap.png" alt="The vocabulary regression line drawn from age 0 to 8, with the four children's points on it at ages 3, 4, 6 and 7. The range of the data, ages 3 to 7, is shaded. Below age 3 the line keeps falling, crosses zero words a little after age 2, and at age 1 reaches a red X labelled age 1: minus 725 words?" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="amelias-jump-shots" class="section level2">
+<h2>Amelia’s jump shots</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-2-scatter-plots">OpenStax
+Introductory Statistics 2e, Section 12.2, Try It 12.5</a>:</em></p>
+<blockquote>
+<p>Amelia plays basketball for her high school. She wants to improve to
+play at the college level. She notices that the number of points she
+scores in a game goes up in response to the number of hours she
+practices her jump shot each week. She records the following data:</p>
+</blockquote>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+Week
+</th>
+<th style="text-align:left;">
+1
+</th>
+<th style="text-align:left;">
+2
+</th>
+<th style="text-align:left;">
+3
+</th>
+<th style="text-align:left;">
+4
+</th>
+<th style="text-align:left;">
+5
+</th>
+<th style="text-align:left;">
+6
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+Hours practicing jump shot <span class="math inline">\(x\)</span>
+</td>
+<td style="text-align:left;">
+5
+</td>
+<td style="text-align:left;">
+7
+</td>
+<td style="text-align:left;">
+9
+</td>
+<td style="text-align:left;">
+10
+</td>
+<td style="text-align:left;">
+11
+</td>
+<td style="text-align:left;">
+12
 </td>
 </tr>
 <tr>
-<td style="text-align:right;">
-1488
+<td style="text-align:left;">
+Points scored in a game <span class="math inline">\(y\)</span>
 </td>
-<td style="text-align:right;">
-313600
+<td style="text-align:left;">
+15
 </td>
-</tr>
-<tr>
-<td style="text-align:right;">
-423
+<td style="text-align:left;">
+22
 </td>
-<td style="text-align:right;">
-136300
-</td>
-</tr>
-<tr>
-<td style="text-align:right;">
-1047
-</td>
-<td style="text-align:right;">
-271300
-</td>
-</tr>
-<tr>
-<td style="text-align:right;">
-1312
-</td>
-<td style="text-align:right;">
-218000
-</td>
-</tr>
-<tr>
-<td style="text-align:right;">
-1250
-</td>
-<td style="text-align:right;">
-206200
-</td>
-</tr>
-<tr>
-<td style="text-align:right;">
+<td style="text-align:left;">
 28
 </td>
-<td style="text-align:right;">
-162500
+<td style="text-align:left;">
+31
 </td>
-</tr>
-<tr>
-<td style="text-align:right;">
-520
+<td style="text-align:left;">
+33
 </td>
-<td style="text-align:right;">
-95000
-</td>
-</tr>
-<tr>
-<td style="text-align:right;">
-676
-</td>
-<td style="text-align:right;">
-135500
-</td>
-</tr>
-<tr>
-<td style="text-align:right;">
-1217
-</td>
-<td style="text-align:right;">
-156300
-</td>
-</tr>
-<tr>
-<td style="text-align:right;">
-1039
-</td>
-<td style="text-align:right;">
-151600
-</td>
-</tr>
-<tr>
-<td style="text-align:right;">
-1001
-</td>
-<td style="text-align:right;">
-134400
-</td>
-</tr>
-<tr>
-<td style="text-align:right;">
-232
-</td>
-<td style="text-align:right;">
-500001
-</td>
-</tr>
-<tr>
-<td style="text-align:right;">
-776
-</td>
-<td style="text-align:right;">
-173500
-</td>
-</tr>
-<tr>
-<td style="text-align:right;">
-1468
-</td>
-<td style="text-align:right;">
-434000
-</td>
-</tr>
-<tr>
-<td style="text-align:right;">
-742
-</td>
-<td style="text-align:right;">
-43000
+<td style="text-align:left;">
+36
 </td>
 </tr>
 </tbody>
 </table>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-4-1.png" alt="Scatterplot of median house value against population for 30 California districts, titled with a covariance of about 26.4 million. Most districts have populations under about 2000 and the points show only a weak, scattered upward tendency." width="768" /></p>
-<p>Even though the plot doesn’t really show a strong relationship
-between these two variables the covariance we compute is a whopping
-26,390,423. Moreover, because our two variables have different units,
-the units of the covariance we computed are nonsensical. Since
-covariance is not straight-forward to interpret, it is not typically
-used to measure the strength of a linear relationship. Instead, a
-similar measure called <strong>correlation</strong> is the statistical
-measure that is most often used to determine the strength of the linear
-relationship between two quantitative variables. We can think of
-correlation as a type of standardized, unitless covariance. Essentially,
-correlation is a scaled form of covariance that allows for clearer
-interpretation of the relationship between two quantitative
-variables.</p>
-<p>For each individual there is a height <span
-class="math inline">\(x_i\)</span> and a weight <span
-class="math inline">\(y_i\)</span>. Correlation is defined as</p>
-<p><span class="math display">\[r_{x,y} = \frac{1}{n-1}\sum_i
-\left(\frac{x_i - \bar{x}}{s_x}\right) \left(\frac{y_i -
-\bar{y}}{s_y}\right)  = \frac{Cov(X,Y)}{\sqrt{s_x^2s_y^2}}\]</span></p>
-<p>The symbol <span class="math inline">\(r_{x,y}\)</span> is used to
-denote the sample correlation between variables <span
-class="math inline">\(X\)</span> and <span
-class="math inline">\(Y\)</span>. From the formula above, we can see
-that the correlation coefficient <span
-class="math inline">\(r_{x,y}\)</span> is the covariance of <span
-class="math inline">\(X\)</span> and <span
-class="math inline">\(Y\)</span> standardized by the individual standard
-deviations for each variable. The result is that the <span
-class="math inline">\(r\)</span> has no units and represents the average
-of the products of the standardized <span
-class="math inline">\(X\)</span> and <span
-class="math inline">\(Y\)</span> values across all <span
-class="math inline">\(n\)</span> observations. This gives the
-correlation coefficient several nice properties:</p>
+<blockquote>
+<p>Construct a scatter plot and state if what Amelia thinks appears to
+be true.</p>
+</blockquote>
+<p>The book asks only for the scatterplot. We also find <span
+class="math inline">\(r\)</span> and the regression line, given <span
+class="math inline">\(\bar{x} = 9\)</span>, <span
+class="math inline">\(s_x = 2.608\)</span>, <span
+class="math inline">\(\bar{y} = 27.5\)</span>, <span
+class="math inline">\(s_y = 7.765\)</span> and <span
+class="math inline">\(r = 0.9976\)</span>.</p>
+<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-13-1.png" alt="Scatterplot of Amelia's points scored in a game (15 to 36) against hours practicing her jump shot that week (5 to 12). The six points rise from lower left to upper right almost exactly along a straight line." width="60%" style="display: block; margin: auto;" /></p>
+<p><strong>Solution</strong> (ours).</p>
 <ul>
-<li><p>it ranges in value from <span class="math inline">\(-1\)</span>
-to <span class="math inline">\(+1\)</span>. Values close to <span
-class="math inline">\(-1\)</span> indicate strong negative associations
-and values close to <span class="math inline">\(+1\)</span> indicate
-strong positive associations.</p></li>
-<li><p>A correlation coefficient of exactly positive or negative one
-indicates a perfect linear relationship</p></li>
-<li><p>values at or close to zero indicate little or no association
-between the variables.</p></li>
-<li><p>Unlike covariance, the value of the sample correlation will NOT
-change when the units of one or more of the variables are changed. This
-is because we standardize the deviations to have no units.</p></li>
+<li>The scatterplot shows a <strong>very strong, positive,
+linear</strong> relationship (<span class="math inline">\(r =
+0.998\)</span>), so what Amelia thinks appears to be true: weeks with
+more practice went with games with more points.</li>
+<li><strong>Slope:</strong> <span class="math inline">\(\hat{\beta} =
+0.9976 \times 7.765/2.608 = 2.97\)</span> points per hour of
+practice.</li>
+<li><strong>Intercept:</strong> <span class="math inline">\(\hat{\alpha}
+= 27.5 - 2.97(9) = 0.77\)</span>, so <span class="math inline">\(\hat{y}
+= 0.77 + 2.97x\)</span>. (Software: <span class="math inline">\(0.76 +
+2.97x\)</span>.)</li>
+<li><strong>Interpretation:</strong> each extra hour of practice in a
+week goes with about 3 more points in that week’s game, on average.</li>
+<li><strong>Prediction:</strong> after an 8-hour week, <span
+class="math inline">\(\hat{y} = 0.77 + 2.97(8) = 24.53\)</span>, about
+25 points. Eight hours is inside the observed 5 to 12, so this is
+interpolation.</li>
+<li><strong>A caution about causation.</strong> These are Amelia’s own
+observations, not an experiment. The data fit her idea, but other things
+that changed over those weeks (opponents, minutes played) could also
+explain it.</li>
 </ul>
-<p>It’s important to note that correlation can only be used to measure
-the strength of <strong>linear</strong> relationships between two
-variables. It cannot accurately describe <strong>non-linear</strong>
-(curved) relationships. It is also not a resistant measure. Outliers
-will have a significant effect on the value of the correlation
-coefficient</p>
-<p>In the earlier example comparing population to median home value, the
-correlation coefficient between these two variables is <span
-class="math inline">\(r \approx 0.2\)</span>. Now consider the first
-three plots from <em>figure 1</em> but this time with correlations
-plotted for each scatterplot</p>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-5-1.png" alt="The same three scatterplots, now titled with correlations: the no-trend cloud has r = -0.1, the moderate negative trend has r = -0.8, and the strong positive trend has r = 1 (rounded)." width="960" /></p>
-<p>Computing the covariance or correlation is not an easy task. The
-formulas are quite involved and infeasible for any large number of
-observations. Thus it is best to rely on software to easily compute
-correlations. However, we can get a feel of the mechanics of correlation
-by computing it for a small number of observations. Try the example
-below</p>
-<p><strong>Try it out</strong>: Consider the following dataset which is
-the height and weight for three adults</p>
+</div>
+<div id="scuba-dive-times" class="section level2">
+<h2>SCUBA dive times</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation">OpenStax
+Introductory Statistics 2e, Section 12.3, Try It 12.6</a>:</em></p>
+<blockquote>
+<p>SCUBA divers have maximum dive times they cannot exceed when going to
+different depths. The data in Table 12.4 show different depths with the
+maximum dive times in minutes. Use your calculator to find the least
+squares regression line and predict the maximum dive time for 110
+feet.</p>
+</blockquote>
 <table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
 <thead>
 <tr>
 <th style="text-align:left;">
-Index
 </th>
 <th style="text-align:left;">
-Height (inches)
+1
 </th>
 <th style="text-align:left;">
-Weight (pounds)
+2
+</th>
+<th style="text-align:left;">
+3
+</th>
+<th style="text-align:left;">
+4
+</th>
+<th style="text-align:left;">
+5
+</th>
+<th style="text-align:left;">
+6
 </th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left;">
-individual 1
+Depth <span class="math inline">\(x\)</span> (feet)
 </td>
 <td style="text-align:left;">
-69.8
+50
 </td>
 <td style="text-align:left;">
-140.9
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-individual 2
+60
 </td>
 <td style="text-align:left;">
-69.8
+70
 </td>
 <td style="text-align:left;">
-129
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-individual 3
+80
 </td>
 <td style="text-align:left;">
-65.4
+90
 </td>
 <td style="text-align:left;">
-123.2
+100
 </td>
 </tr>
 <tr>
 <td style="text-align:left;">
-Sample Mean
+Maximum dive time <span class="math inline">\(y\)</span> (minutes)
 </td>
 <td style="text-align:left;">
-68.3
+80
 </td>
 <td style="text-align:left;">
-131
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Sample SD
+55
 </td>
 <td style="text-align:left;">
-2.54
+45
 </td>
 <td style="text-align:left;">
-9.02
+35
+</td>
+<td style="text-align:left;">
+25
+</td>
+<td style="text-align:left;">
+22
 </td>
 </tr>
 </tbody>
 </table>
-<p>Let us start by computing the sample covariance for height and
-weight</p>
-<p><span class="math display">\[Cov(\text{Height},\text{Weight}) =
-\frac{(69.8 - 68.3)(140.9 - 131)}{3-1}+\frac{(69.8 - 68.3)(129 -
-131)}{3-1}+\frac{(65.4 - 68.3)(123.2 - 131)}{3-1} \]</span> <span
-class="math display">\[ \approx 17.24\]</span></p>
-<p>The correlation is given by</p>
-<p><span class="math display">\[ r = \frac{17.24}{\sqrt{2.54^2\cdot
-9.02^2}} \approx 0.75\]</span></p>
-</div>
-<div id="introduction-to-simple-linear-regression"
-class="section level2">
-<h2>Introduction to simple linear regression</h2>
-<p>Correlation measures the strength of a linear relationship between
-two variables, but what if you want to go a step further and find the
-best-fit line that connects those dots? That’s where linear regression
-comes in. It’s a statistical technique that finds the straight line that
-best describes the relationship between two quantitative variables,
-often visualized on a scatterplot. The most basic version of this
-technique, where you fit a line to two quantitative variables, is called
-<em>simple linear regression</em>.</p>
-<p>When a scatterplot shows a linear pattern we can describe the overall
-linear relationship by drawing a line through the points. Of course any
-line that we draw will not touch all of the points. But we would like
-any line that we draw to come as close to all of the points as possible.
-A regression line of this sort gives a compact description of how a
-response variable <span class="math inline">\(y\)</span> changes as an
-explanatory variable <span class="math inline">\(x\)</span> changes.</p>
-<p>It turns out that the line that comes as close as possible to all of
-the points is the line that minimizes the squared deviations of the
-<strong>residuals</strong>.</p>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-7-1.png" alt="Scatterplot of five points with a dotted upward-sloping regression line. A solid red vertical segment joins each point to the line, showing its residual; some points lie above the line and some below." width="672" /></p>
-<p>Residuals are the vertical distances (red lines in the plot above)
-between each point and the regression line. If you think of the
-regression line as our best guess at the relationship between <span
-class="math inline">\(X\)</span> and <span
-class="math inline">\(Y\)</span>, then the residuals represent the error
-in that guess for each point. The line that “best” fits the data is the
-one with the smallest average residual—essentially, the one with the
-least error across all the points in the plot. This line gives us the
-best model to describe the relationship between the <span
-class="math inline">\(X\)</span> and <span
-class="math inline">\(Y\)</span> variables. You can take a look at <a
-href="https://www.geogebra.org/m/xC6zq7Zv">this GeoGebra line-fitting
-activity</a> to practice fitting the “best” line.</p>
-</div>
-</div>
-<div id="lecture-31" class="section level1">
-<h1>Lecture 31</h1>
-<p>Monday was about <em>describing</em> the association between two
-quantitative variables: a scatterplot to see it, and the correlation
-coefficient to measure its strength and direction. Today we move from
-describing that association to <em>modelling</em> it. We will write down
-a straight-line model for the relationship, find the line that fits the
-data best, use it to predict values of the response, and then measure
-how much of the variation in the response that line actually
-explains.</p>
-<div id="the-simple-linear-model" class="section level2">
-<h2>The simple linear model</h2>
-<p>We learned on Monday that a scatterplot can be used to visualize and
-check for a <strong>linear</strong> relationship between two
-quantitative variables. We also learned that straight line fitted
-through the data points can be used to describe that trend. We will use
-the notation</p>
-<p><span class="math display">\[ \hat{y}_i = \alpha + \beta x_i
-\]</span></p>
-<p>to display this line mathematically, called the <strong>regression
-line</strong>. The equation above is often referred to as the
-<em>prediction equation</em>. The symbol <span
-class="math inline">\(\hat{y}_i\)</span> represents the <em>predicted
-value</em> for the <span class="math inline">\(i^{th}\)</span>
-observation of the dependent variable <span
-class="math inline">\(Y\)</span> given the <span
-class="math inline">\(i^{th}\)</span> value of the independent variable
-<span class="math inline">\(x_i\)</span>. The symbol <span
-class="math inline">\(\alpha\)</span> is called the <span
-class="math inline">\(y\)</span>-axis intercept and <span
-class="math inline">\(\beta\)</span> is called the slope. The
-<strong>slope</strong> of a regression line relating <span
-class="math inline">\(X\)</span> and <span
-class="math inline">\(Y\)</span> describes how much <span
-class="math inline">\(\hat{y}\)</span> changes per unit change in <span
-class="math inline">\(X\)</span> (sometimes called <em>rise over
-run</em>). This is visualized in the plot below.</p>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-8-1.png" alt="A dotted upward-sloping regression line on axes X (3 to 7) and Y, with a few points. At X = 5 a red point sits just below the line; a horizontal segment labelled 'Change in X' runs from the line to the point and a vertical segment labelled 'Change in Y' runs from the point up to the line, forming the rise-over-run triangle that defines the slope." width="672" /></p>
+<p>The summary statistics are <span class="math inline">\(\bar{x} =
+75\)</span>, <span class="math inline">\(s_x = 18.71\)</span>, <span
+class="math inline">\(\bar{y} = 43.67\)</span>, <span
+class="math inline">\(s_y = 21.65\)</span> and <span
+class="math inline">\(r = -0.9629\)</span>.</p>
+<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-15-1.png" alt="Scatterplot of maximum dive time in minutes (22 to 80) against depth in feet (50 to 100), with the least-squares line. The six points fall from upper left to lower right; the first point, 80 minutes at 50 feet, sits above the line and the pattern flattens a little at the deepest depths." width="60%" style="display: block; margin: auto;" /></p>
+<p><strong>Solution.</strong></p>
 <ul>
-<li><p>When the slope is negative the predicted values decrease as
-independent variable <span class="math inline">\(X\)</span>
-increases</p></li>
-<li><p>When the slope is positive the predicted values increase as the
-independent variable <span class="math inline">\(X\)</span>
-increases</p></li>
-<li><p>When the slope is zero (or near zero) the regression line is
-approximately horizontal.</p></li>
-<li><p>The absolute value of the slope gives the magnitude change in
-<span class="math inline">\(Y\)</span> per unit change of <span
-class="math inline">\(X\)</span>.</p></li>
-<li><p>The slope is dependent on the units of <span
-class="math inline">\(X\)</span>. A 1-unit increase in <span
-class="math inline">\(X\)</span> could be a trivial amount or it could
-be huge.</p></li>
+<li><strong>Correlation:</strong> <span class="math inline">\(r =
+-0.963\)</span>, a <strong>very strong, negative, linear</strong>
+relationship: deeper dives allow less time.</li>
+<li><strong>Slope:</strong> <span class="math inline">\(\hat{\beta} =
+-0.9629 \times 21.65/18.71 = -1.114\)</span> minutes per foot.</li>
+<li><strong>Intercept:</strong> <span class="math inline">\(\hat{\alpha}
+= 43.67 - (-1.114)(75) = 43.67 + 83.55 = 127.22\)</span>. Software gives
+<span class="math inline">\(\hat{y} = 127.24 - 1.11x\)</span>, the
+book’s answer.</li>
+<li><strong>Interpretation:</strong> each additional foot of depth
+lowers the maximum dive time by about 1.11 minutes, on average (about 11
+minutes per 10 feet).</li>
+<li><strong>The book’s prediction</strong> is <span
+class="math inline">\(\hat{y} = 127.24 - 1.11(110) = 5.14\)</span>
+minutes. Notice that <strong>110 feet is outside the observed depths (50
+to 100 feet)</strong>, so this is an extrapolation. The scatterplot
+already shows the times leveling off at the deepest depths (25 then 22
+minutes), so a straight line carried past 100 feet probably predicts too
+little time. A prediction inside the data, such as 65 feet (<span
+class="math inline">\(\hat{y} = 127.24 - 1.11(65) = 55.09\)</span>
+minutes), is on much safer ground.</li>
 </ul>
 </div>
-<div id="finding-a-regression-line-and-the-least-squares-estimator"
-class="section level2">
-<h2>Finding a regression line and the least-squares estimator</h2>
-<p>On Monday, we also briefly introduced the idea of a
-<strong>residual</strong> - the disparity (error) between the values
-predicted by the regression line <span
-class="math inline">\(\hat{y}_i\)</span> and the actual values of the
-response variable <span class="math inline">\(y_i\)</span>. We will use
-the symbol <span class="math inline">\(\epsilon_i\)</span> (called
-epsilon) to represent the residual for the <span
-class="math inline">\(i^{th}\)</span> observation of the response
-variable. We can write the observations of the response variable in
-terms of the predicted values and the residuals:</p>
-<p><span class="math display">\[ y_i = \alpha + \beta x_i +
-\epsilon_i\]</span></p>
-<p>where</p>
-<p><span class="math display">\[ \epsilon_i = y_i -
-\hat{y}_i\]</span></p>
-<p>Thus each observation of the response variable has a residual. Some
-of the residuals will be positive and some will be negative.</p>
+<div id="ice-cream-cones-and-temperature" class="section level2">
+<h2>Ice cream cones and temperature</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation">OpenStax
+Introductory Statistics 2e, Section 12.3, “Residuals
+Plots”</a>:</em></p>
+<blockquote>
+<p>A shop owner uses a straight-line regression to estimate the number
+of ice cream cones that would be sold in a day based on the temperature
+at noon. The owner has data for a 2-year period and chose nine days at
+random. A scatter plot of the data is shown, together with a residuals
+plot.</p>
+</blockquote>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+Day
+</th>
+<th style="text-align:left;">
+1
+</th>
+<th style="text-align:left;">
+2
+</th>
+<th style="text-align:left;">
+3
+</th>
+<th style="text-align:left;">
+4
+</th>
+<th style="text-align:left;">
+5
+</th>
+<th style="text-align:left;">
+6
+</th>
+<th style="text-align:left;">
+7
+</th>
+<th style="text-align:left;">
+8
+</th>
+<th style="text-align:left;">
+9
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+Noon temperature <span class="math inline">\(x\)</span> (°F)
+</td>
+<td style="text-align:left;">
+70
+</td>
+<td style="text-align:left;">
+85
+</td>
+<td style="text-align:left;">
+65
+</td>
+<td style="text-align:left;">
+72
+</td>
+<td style="text-align:left;">
+80
+</td>
+<td style="text-align:left;">
+61
+</td>
+<td style="text-align:left;">
+75
+</td>
+<td style="text-align:left;">
+78
+</td>
+<td style="text-align:left;">
+68
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Cones sold <span class="math inline">\(y\)</span>
+</td>
+<td style="text-align:left;">
+105
+</td>
+<td style="text-align:left;">
+240
+</td>
+<td style="text-align:left;">
+49
+</td>
+<td style="text-align:left;">
+147
+</td>
+<td style="text-align:left;">
+231
+</td>
+<td style="text-align:left;">
+38
+</td>
+<td style="text-align:left;">
+193
+</td>
+<td style="text-align:left;">
+196
+</td>
+<td style="text-align:left;">
+89
+</td>
+</tr>
+</tbody>
+</table>
+<p>The least-squares line (ours; the book shows only the graphs) is
+<span class="math inline">\(\hat{y} = -567.48 + 9.78x\)</span>, with
+<span class="math inline">\(r = 0.975\)</span>.</p>
+<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-17-1.png" alt="Scatterplot of ice cream cones sold (38 to 240) against noon temperature (61 to 85 degrees Fahrenheit), with the least-squares line rising steeply from lower left to upper right. The nine points lie close to the line, some above and some below." width="60%" style="display: block; margin: auto;" /></p>
 <ul>
-<li><p>A positive residual indicates that the actual <span
-class="math inline">\(y_i\)</span> is greater than predicted value <span
-class="math inline">\(\hat{y}_i\)</span></p></li>
-<li><p>A negative residual indicates that the actual <span
-class="math inline">\(y_i\)</span> is less than predicted value <span
-class="math inline">\(\hat{y}_i\)</span></p></li>
-<li><p>The smaller the absolute value of the residual the closer the
-predicted value is to the actual value of the response variable</p></li>
+<li><strong>Slope:</strong> each extra degree at noon goes with about
+9.78 more cones sold, on average.</li>
+<li><strong>Intercept:</strong> <span
+class="math inline">\(-567.48\)</span> cones at 0 °F is impossible, and
+0 °F is far outside the data (61 to 85 °F), so the intercept has no
+meaning here.</li>
+<li><strong>A prediction and a residual.</strong> On a 75 °F day the
+line predicts <span class="math inline">\(\hat{y} = -567.48 + 9.78(75) =
+166.0\)</span> cones. That day the shop actually sold 193, so the
+residual is <span class="math inline">\(193 - 166.0 = 27.0\)</span>: the
+point is 27 cones <strong>above</strong> the line, and the line
+under-predicted that day.</li>
+<li><strong>Every residual.</strong> The full set shows the residuals
+scattered above and below zero with no pattern, as the book’s residuals
+plot shows:</li>
 </ul>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-9-1.png" alt="Scatterplot of five points with a dotted upward-sloping regression line. One point, highlighted in red, lies below the line, and a red vertical segment from it up to the line is labelled 'absolute value of epsilon i', the size of its residual." width="672" /></p>
-<p>The length of the red line in the plot above represents the absolute
-value of the residual for observation <span
-class="math inline">\(y_i\)</span>. The residuals are all vertical
-distances because the regression equation predicts values of the
-response variable.</p>
-<p>Recall that the line of “best” fit is the one that is simultaneously
-as close as possible to all data points. Such a line will have the
-smallest possible residuals. This process involves compromise as any
-line we draw can perfectly predict any one point but may gravely
-over/under predict other points resulting in larger residuals. The
-actual summary measure used to evaluate and fit a regression line is
-called the residuals sum of squares (denoted <span
-class="math inline">\(SS_E\)</span>)</p>
-<p><span class="math display">\[ SS_E = \sum_i (\hat{y}_i - y_i)^2
-\]</span></p>
-<p>The measure above describes the variation in the residuals. The line
-which minimizes the residual sum of squares will have the smallest
-average residuals. Thus the better the line fits the data, the smaller
-the residuals will be and the the smaller the <span
-class="math inline">\(SS_E\)</span> will be.</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+Temp <span class="math inline">\(x\)</span>
+</th>
+<th style="text-align:left;">
+Cones <span class="math inline">\(y\)</span>
+</th>
+<th style="text-align:left;">
+<span class="math inline">\(\hat{y} = -567.48 + 9.78x\)</span>
+</th>
+<th style="text-align:left;">
+Residual <span class="math inline">\(y - \hat{y}\)</span>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+70
+</td>
+<td style="text-align:left;">
+105
+</td>
+<td style="text-align:left;">
+117.12
+</td>
+<td style="text-align:left;">
+−12.12
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+85
+</td>
+<td style="text-align:left;">
+240
+</td>
+<td style="text-align:left;">
+263.82
+</td>
+<td style="text-align:left;">
+−23.82
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+65
+</td>
+<td style="text-align:left;">
+49
+</td>
+<td style="text-align:left;">
+68.22
+</td>
+<td style="text-align:left;">
+−19.22
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+72
+</td>
+<td style="text-align:left;">
+147
+</td>
+<td style="text-align:left;">
+136.68
+</td>
+<td style="text-align:left;">
+10.32
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+80
+</td>
+<td style="text-align:left;">
+231
+</td>
+<td style="text-align:left;">
+214.92
+</td>
+<td style="text-align:left;">
+16.08
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+61
+</td>
+<td style="text-align:left;">
+38
+</td>
+<td style="text-align:left;">
+29.10
+</td>
+<td style="text-align:left;">
+8.90
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+75
+</td>
+<td style="text-align:left;">
+193
+</td>
+<td style="text-align:left;">
+166.02
+</td>
+<td style="text-align:left;">
+26.98
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+78
+</td>
+<td style="text-align:left;">
+196
+</td>
+<td style="text-align:left;">
+195.36
+</td>
+<td style="text-align:left;">
+0.64
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+68
+</td>
+<td style="text-align:left;">
+89
+</td>
+<td style="text-align:left;">
+97.56
+</td>
+<td style="text-align:left;">
+−8.56
+</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li><p>The regression line which minimizes the <span
-class="math inline">\(SS_E\)</span> will have some positive and some
-negative residuals, but the mean of the residuals will be <span
-class="math inline">\(0\)</span>.</p></li>
-<li><p>It will pass through the point <span
-class="math inline">\((\bar{x}, \bar{y})\)</span>. This means the line
-passes through the center of the data</p></li>
+<li><strong>Extrapolation.</strong> For a 40 °F day the line gives <span
+class="math inline">\(-567.48 + 9.78(40) = -176.28\)</span> cones, which
+is meaningless. The owner should not use the line outside 61 to 85
+°F.</li>
 </ul>
-<p>Even though we will typically rely on software to compute a
-regression line, the least squares line gives explict formulas for the
-slope and intercept:</p>
-<p><span class="math display">\[\hat{\beta} = r_{x,y}
-\left(\frac{s_y}{s_x}\right) \]</span></p>
-<p><span class="math display">\[\hat{\alpha} = \bar{y} -
-\hat{\beta}\bar{x}\]</span></p>
-<p>Notice that the slope <span
-class="math inline">\(\hat{\beta}\)</span> is directly related to the
-correlation coefficient <span class="math inline">\(r\)</span></p>
 </div>
-<div id="predicting-values-of-the-dependent-variable-batting-averages"
-class="section level2">
-<h2>Predicting values of the dependent variable: Batting averages</h2>
-<p>A regression line allows us to further describe the relationship
-between two variables that goes beyond just stating the strength of the
-relationship using the correlation coefficient <span
-class="math inline">\(r_{X,Y}\)</span>. Consider the following data
-which gives observations of team batting average and average score for
-teams in the American League of baseball.</p>
+<div id="batting-average-and-runs-scored" class="section level2">
+<h2>Batting average and runs scored</h2>
+<p>The 14 American League baseball teams of one season, with <span
+class="math inline">\(x\)</span> = team batting average (the fraction of
+at-bats that end in a hit) and <span class="math inline">\(y\)</span> =
+average runs scored per game. The summary statistics are <span
+class="math inline">\(\bar{x} = 0.2597\)</span>, <span
+class="math inline">\(s_x = 0.01257\)</span>, <span
+class="math inline">\(\bar{y} = 4.451\)</span>, <span
+class="math inline">\(s_y = 0.5767\)</span> and <span
+class="math inline">\(r = 0.568\)</span>.</p>
 <table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
 <thead>
 <tr>
 <th style="text-align:left;">
 Team
 </th>
-<th style="text-align:right;">
-Team Batting Average
+<th style="text-align:left;">
+Batting average <span class="math inline">\(x\)</span>
 </th>
-<th style="text-align:right;">
-Average Runs Scored
+<th style="text-align:left;">
+Runs per game <span class="math inline">\(y\)</span>
 </th>
 </tr>
 </thead>
@@ -1429,10 +2249,10 @@ Average Runs Scored
 <td style="text-align:left;">
 NY Yankees
 </td>
-<td style="text-align:right;">
-0.27
+<td style="text-align:left;">
+0.267
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 5.30
 </td>
 </tr>
@@ -1440,10 +2260,10 @@ NY Yankees
 <td style="text-align:left;">
 Boston
 </td>
-<td style="text-align:right;">
-0.27
+<td style="text-align:left;">
+0.268
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 5.05
 </td>
 </tr>
@@ -1451,10 +2271,10 @@ Boston
 <td style="text-align:left;">
 Tampa Bay
 </td>
-<td style="text-align:right;">
-0.25
+<td style="text-align:left;">
+0.247
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 4.95
 </td>
 </tr>
@@ -1462,10 +2282,10 @@ Tampa Bay
 <td style="text-align:left;">
 Texas
 </td>
-<td style="text-align:right;">
-0.28
+<td style="text-align:left;">
+0.276
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 4.86
 </td>
 </tr>
@@ -1473,10 +2293,10 @@ Texas
 <td style="text-align:left;">
 Minnesota
 </td>
-<td style="text-align:right;">
-0.27
+<td style="text-align:left;">
+0.273
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 4.82
 </td>
 </tr>
@@ -1484,10 +2304,10 @@ Minnesota
 <td style="text-align:left;">
 Toronto
 </td>
-<td style="text-align:right;">
-0.25
+<td style="text-align:left;">
+0.248
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 4.66
 </td>
 </tr>
@@ -1495,10 +2315,10 @@ Toronto
 <td style="text-align:left;">
 Chicago Sox
 </td>
-<td style="text-align:right;">
-0.27
+<td style="text-align:left;">
+0.268
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 4.64
 </td>
 </tr>
@@ -1506,10 +2326,10 @@ Chicago Sox
 <td style="text-align:left;">
 Detroit
 </td>
-<td style="text-align:right;">
-0.27
+<td style="text-align:left;">
+0.268
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 4.64
 </td>
 </tr>
@@ -1517,10 +2337,10 @@ Detroit
 <td style="text-align:left;">
 LA Angels
 </td>
-<td style="text-align:right;">
-0.25
+<td style="text-align:left;">
+0.248
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 4.20
 </td>
 </tr>
@@ -1528,10 +2348,10 @@ LA Angels
 <td style="text-align:left;">
 Kansas City
 </td>
-<td style="text-align:right;">
-0.27
+<td style="text-align:left;">
+0.274
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 4.17
 </td>
 </tr>
@@ -1539,10 +2359,10 @@ Kansas City
 <td style="text-align:left;">
 Oakland
 </td>
-<td style="text-align:right;">
-0.26
+<td style="text-align:left;">
+0.256
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 4.09
 </td>
 </tr>
@@ -1550,10 +2370,10 @@ Oakland
 <td style="text-align:left;">
 Cleveland
 </td>
-<td style="text-align:right;">
-0.25
+<td style="text-align:left;">
+0.248
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 3.99
 </td>
 </tr>
@@ -1561,10 +2381,10 @@ Cleveland
 <td style="text-align:left;">
 Baltimore
 </td>
-<td style="text-align:right;">
-0.26
+<td style="text-align:left;">
+0.259
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 3.78
 </td>
 </tr>
@@ -1572,4711 +2392,61 @@ Baltimore
 <td style="text-align:left;">
 Seattle
 </td>
-<td style="text-align:right;">
-0.24
+<td style="text-align:left;">
+0.236
 </td>
-<td style="text-align:right;">
+<td style="text-align:left;">
 3.17
 </td>
 </tr>
 </tbody>
 </table>
-<p>The table below summarizes the data.</p>
-<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
-<thead>
-<tr>
-<th style="text-align:left;">
-</th>
-<th style="text-align:right;">
-Team Batting Average
-</th>
-<th style="text-align:right;">
-Average Runs Scored
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left;">
-Sample Standard Deviation
-</td>
-<td style="text-align:right;">
-0.013
-</td>
-<td style="text-align:right;">
-0.577
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Sample Mean
-</td>
-<td style="text-align:right;">
-0.260
-</td>
-<td style="text-align:right;">
-4.451
-</td>
-</tr>
-</tbody>
-</table>
-<p>Now consider fitting a line to estimate the relationship between team
-batting average (independent variable) and average runs scored per game
-(dependent variable). The plot below gives the least-squares regression
-line relating these two variables. Based on the plot, is team batting
-average a good predictor of the average number of runs a team will score
-?</p>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-12-1.png" alt="Scatterplot titled American League Baseball of average runs scored against team batting average for 14 teams, each labelled by name, with r = 0.568 and a dotted upward-sloping least-squares line. Teams with higher batting averages tend to score more, with considerable scatter; Seattle is lowest on both." width="672" /></p>
+<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-20-1.png" alt="Scatterplot of average runs scored per game (3.2 to 5.3) against team batting average (0.236 to 0.276) for 14 American League teams, with an upward-sloping least-squares line. The points rise from lower left to upper right with considerable scatter; Seattle is lowest on both." width="70%" style="display: block; margin: auto;" /></p>
+<ol style="list-style-type: decimal">
+<li><strong>Strength.</strong> <span class="math inline">\(r =
+0.568\)</span>: a <strong>moderate, positive, linear</strong>
+relationship. Teams that hit for a higher average tend to score more,
+but with a lot of scatter.</li>
+<li><strong>Slope:</strong> <span class="math inline">\(\hat{\beta} =
+0.568 \times 0.5767/0.01257 = 26.06\)</span>, and
+<strong>intercept:</strong> <span class="math inline">\(\hat{\alpha} =
+4.451 - 26.06(0.2597) = -2.32\)</span>, so <span
+class="math inline">\(\hat{y} = -2.32 + 26.07x\)</span> (software).</li>
+<li><strong>Interpreting a slope when one unit is huge.</strong> “26
+more runs per game for each one-unit increase in batting average” is a
+true statement about the line, but a one-unit increase (from 0.250 to
+1.250) is impossible. Rescale to a sensible step: a
+<strong>0.010</strong> increase in batting average (say, from .250 to
+.260) goes with <span class="math inline">\(26.07 \times 0.010 =
+0.26\)</span> more runs per game, on average.</li>
+<li><strong>Prediction:</strong> a team batting .250 is predicted to
+score <span class="math inline">\(\hat{y} = -2.32 + 26.07(0.250) =
+4.20\)</span> runs per game. That is inside the observed .236 to .276,
+so it is interpolation.</li>
+</ol>
+</div>
+</div>
+<div id="sources" class="section level1">
+<h1>Sources</h1>
 <ul>
-<li>Use the plot and the summary information to compute the estimates
-for the slope and intercept</li>
+<li>Textbook: OpenStax <em>Introductory Statistics 2e</em>, Sections
+12.1–12.3 and 12.5 (pp. 617–631 and 635–636). Svetlana is Example 12.4
+and Ethan Try It 12.4 (p. 620); the vocabulary data are Example 12.5
+(Table 12.1, p. 620); Amelia is Try It 12.5 (p. 621); the
+third-exam/final-exam data are Example 12.6 (Table 12.3, p. 623), with
+the line on p. 628 and the predictions in Section 12.5 and Example 12.11
+(pp. 635–636); the SCUBA data are Try It 12.6 (Table 12.4, p. 624); the
+ice cream data are Table 12.5 (p. 626). Where the book asks only for a
+scatterplot or gives only graphs, the correlations, lines and residuals
+here are ours.</li>
+<li>The 2010 National League team statistics are in the course data
+folder (<code>Data/NL_team_statistics.csv</code>). The American League
+batting data (<code>Data/AL_team_statistics.csv</code>) carry over from
+the 2024 course notes.</li>
+<li>The guess-the-correlation and cautions scatterplots are simulated
+(<code>assets/make_lecture32_figures.R</code>); the other figures are
+drawn by <code>assets/make_lecture33_figures.R</code>.</li>
 </ul>
-<p>Using the summary table (<span class="math inline">\(\bar{x} =
-0.260\)</span>, <span class="math inline">\(s_x = 0.013\)</span>, <span
-class="math inline">\(\bar{y} = 4.451\)</span>, <span
-class="math inline">\(s_y = 0.577\)</span>) and the correlation <span
-class="math inline">\(r = 0.568\)</span> from the plot:</p>
-<p><span class="math display">\[\hat{\beta} =
-r\left(\frac{s_y}{s_x}\right) = 0.568\left(\frac{0.577}{0.013}\right)
-\approx 25.2\]</span></p>
-<p><span class="math display">\[\hat{\alpha} = \bar{y} -
-\hat{\beta}\bar{x} = 4.451 - 25.2(0.260) \approx -2.10\]</span></p>
-<ul>
-<li>Using the prediction equation, how many runs would we expect a team
-with a batting average of <span class="math inline">\(0.25\)</span> to
-score?</li>
-</ul>
-<p><span class="math display">\[\hat{y} = -2.10 + 25.2(0.25) \approx
-4.20 \ \text{runs}\]</span></p>
-<ul>
-<li>Is there a significant association between batting average and runs
-scored? how can you tell?</li>
-</ul>
-<p>The scatterplot shows a moderate positive linear trend with <span
-class="math inline">\(r \approx 0.568\)</span>, so <span
-class="math inline">\(r^2 \approx 0.32\)</span> - about <span
-class="math inline">\(32\%\)</span> of the variation in runs scored is
-explained by batting average. To confirm the association is
-statistically significant we would test <span class="math inline">\(H_0:
-\beta = 0\)</span> against <span class="math inline">\(H_A: \beta \neq
-0\)</span>; the clear upward trend and moderate correlation indicate the
-slope is significantly greater than zero.</p>
-<p><strong>Important Note on Regression Predictions:</strong> When
-applying a regression line to make predictions, it is crucial to avoid
-extrapolating beyond the range of values in the explanatory variable
-used to create the model. Extrapolation involves estimating outcomes for
-values of the predictor variable (<span
-class="math inline">\(X\)</span>) that fall outside the range observed
-in the data. This practice is discouraged because the linear
-relationship between <span class="math inline">\(X\)</span> and <span
-class="math inline">\(Y\)</span> established by the model might not hold
-true beyond the observed data.</p>
-<p>In other words, regression models are built to represent trends
-within the scope of the available data. Once you go beyond the minimum
-or maximum observed values of the explanatory variable, you enter a zone
-where the relationship between <span class="math inline">\(X\)</span>
-and <span class="math inline">\(Y\)</span> could be different. This
-uncertainty can lead to inaccurate or misleading predictions. Therefore,
-always ensure that predictions are made within the range of data used to
-fit the model to maintain reliability and accuracy.</p>
-</div>
-<div id="coefficient-of-determination-r2" class="section level2">
-<h2>Coefficient of determination <span
-class="math inline">\(r^2\)</span></h2>
-<p>When we predict a value of <span class="math inline">\(Y\)</span>,
-why should we use the regression line? We could instead use the center
-of <span class="math inline">\(Y\)</span>’s distribution as our
-prediction for <span class="math inline">\(Y\)</span> such as the sample
-mean <span class="math inline">\(\bar{y}\)</span>. One reason is that if
-the explanatory variable <span class="math inline">\(X\)</span> and
-response <span class="math inline">\(Y\)</span> have an approximate
-linear relationship then the prediction equation <span
-class="math inline">\(\hat{y}_i = \alpha + \beta x_i\)</span> will give
-more accurate predictions than simply using the sample mean <span
-class="math inline">\(\bar{y}\)</span>. Consider again the example of
-teams in the American League for Major League Baseball</p>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-13-1.png" alt="The same American League scatterplot of average runs scored against team batting average, with two prediction lines: a blue dotted upward-sloping regression line and a red dashed horizontal line at the mean runs scored, about 4.45. The points sit closer to the regression line than to the flat mean line." width="672" /></p>
-<p>The red line gives the predictions using the sample mean and the blue
-line is the using the least squares regression line. In general, the
-stronger the linear relationship between the independent and dependent
-variables, the better the predictions with the regression line will
-become.</p>
-<p>To judge how much better the predictions are for the regression model
-we can compare the residuals of the model fitting the regression line
-(blue line above) to the model fitting the sample mean (red line
-above).</p>
-<p>The residuals for the model using the sample mean is given by</p>
-<p><span class="math display">\[SS_T = \sum_i (y_i - \bar{y})^2
-\]</span></p>
-<p>called the <em>total sum of squares</em> or <span
-class="math inline">\(SS_T\)</span> because it represents the total
-variation in the response variable. The residuals for the regression
-model are given by</p>
-<p><span class="math display">\[ SS_E = \sum_i (\hat{y}_i -
-y_i)^2\]</span></p>
-<p>The difference between the two is called the <em>regression sum of
-squares</em> or <span class="math inline">\(SS_R\)</span></p>
-<p><span class="math display">\[ SS_R = SS_T - SS_E = \sum_i (\hat{y} -
-\bar{y})^2 \]</span></p>
-<p>Notice that by rearranging the equation above, the total variation in
-the response can be partitioned in to two parts: the variation explained
-by the predictor (i.e <span class="math inline">\(SS_R\)</span>) and the
-variation not explained by the predictor (i.e <span
-class="math inline">\(SS_E\)</span>).</p>
-<p><span class="math display">\[SS_{T} = SS_E+SS_R \]</span></p>
-<p>By comparing the <span class="math inline">\(SS_T\)</span> and <span
-class="math inline">\(SS_R\)</span>, we can determine how much the
-regression model improves our predictions over the model fitting the
-sample mean. This measure is called the <strong>coefficient of
-determination</strong> denoted <span class="math inline">\(r^2\)</span>
-because it is the square of the correlation coefficient <span
-class="math inline">\(r\)</span>.</p>
-<p><span class="math display">\[ r^2 = \frac{SS_R}{SS_T} = \frac{\sum_i
-(\hat{y} - \bar{y})^2}{\sum_i (y_i - \bar{y})^2} \]</span></p>
-<p>The <span class="math inline">\(r\)</span>-squared value is expressed
-as a percentage and tells us how much the overall variation in the
-response can be explained by the linear regression model. For the
-American League example we have a total sum of squares of</p>
-<p><span class="math display">\[SS_T =  4.323\]</span></p>
-<p>and a regression sum of squares of</p>
-<p><span class="math display">\[ SS_R = 1.396 \]</span></p>
-<p>which gives a coefficient of determination of</p>
-<p><span class="math display">\[r^2 = \frac{1.396}{4.323} = 0.323 \ \
-\text{or} \ \ 32.3\% \]</span></p>
-<p>Thus team batting average explains roughly <span
-class="math inline">\(32\%\)</span> of the variation in the average
-number of runs scored by teams in the American League of Major League
-Baseball.</p>
-</div>
-</div>
-<div id="lecture-32" class="section level1">
-<h1>Lecture 32</h1>
-<p>So far the regression line has been a <em>description</em> of the
-sample: we found the least-squares line, used it to predict, and
-measured its fit with <span class="math inline">\(r^2\)</span>. But the
-slope we computed is a statistic, and like any statistic it would change
-if we collected a different sample. Today we treat regression as
-<em>inference</em>. We ask whether the association we see is strong
-enough to conclude that a relationship exists in the population, we test
-the slope, we look at a second test of the same question based on
-variances, and we finish by checking the assumptions that make any of
-those conclusions trustworthy.</p>
-<div id="regression-relates-the-mean-of-y-to-x" class="section level2">
-<h2>Regression relates the mean of <span
-class="math inline">\(Y\)</span> to <span
-class="math inline">\(X\)</span></h2>
-<p>The prediction equation <span class="math inline">\(\hat{y}_i =
-\alpha + \beta x_i\)</span> yields the predicted value the response
-<span class="math inline">\(Y\)</span> for a given value of the
-independent variable <span class="math inline">\(X\)</span>. However, we
-don’t expect all observations of <span class="math inline">\(Y\)</span>
-that depend on a given value of <span class="math inline">\(X\)</span>
-to have the same value because naturally there is variation among
-individuals in the population. For example, consider the linear
-regression below which relates the age of <span
-class="math inline">\(189\)</span> mothers in the U.S to the birth
-weight of their infants <span class="citation">(Venables and Ripley
-2002)</span>.</p>
-<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
-<thead>
-<tr>
-<th style="text-align:left;">
-Individual
-</th>
-<th style="text-align:left;">
-Age of Mother (Years)
-</th>
-<th style="text-align:left;">
-Infant Birth Weight (grams)
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left;">
-individual 1
-</td>
-<td style="text-align:left;">
-19
-</td>
-<td style="text-align:left;">
-2523
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-individual 2
-</td>
-<td style="text-align:left;">
-33
-</td>
-<td style="text-align:left;">
-2551
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-individual 3
-</td>
-<td style="text-align:left;">
-20
-</td>
-<td style="text-align:left;">
-2557
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-individual 4
-</td>
-<td style="text-align:left;">
-21
-</td>
-<td style="text-align:left;">
-2594
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-individual 5
-</td>
-<td style="text-align:left;">
-18
-</td>
-<td style="text-align:left;">
-2600
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-<span class="math inline">\(\vdots\)</span>
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(\vdots\)</span>
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(\vdots\)</span>
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-individual 189
-</td>
-<td style="text-align:left;">
-21
-</td>
-<td style="text-align:left;">
-2495
-</td>
-</tr>
-</tbody>
-</table>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-14-1.png" alt="Two panels for 189 mothers. A: scatterplot of infant birth weight (about 700 to 5000 grams) against mother's age (14 to 45 years) with a dotted, nearly flat, slightly rising regression line and r squared = 0.008157; the points form a wide cloud. B: side-by-side boxplots of birth weight for each age, showing a wide spread of weights at every age." width="960" /></p>
-<p>The prediction equation for the regression model fit to the
-birthweight data is given by</p>
-<p><span class="math display">\[\hat{y} = 2655.7 + 12.43x_i\]</span></p>
-<p>Now consider the predicted birth weight of an infant born to a mother
-of 21 years of age: <span class="math inline">\(\hat{y} =
-2916.7\)</span> grams. We do not expect all infants born to mothers of
-<span class="math inline">\(21\)</span> years of age have the same
-weight of <span class="math inline">\(2916.7\)</span> grams. One mother
-may have an infant born at <span class="math inline">\(3200\)</span>
-grams and another at <span class="math inline">\(2500\)</span> grams and
-so on. As we can see from panel <span class="math inline">\(\bf
-B\)</span> in the plot above, for each possible age of the mother, there
-is a distribution of infant birth weights corresponding to all mothers
-of that age. Thus we can think of the predicted value <span
-class="math inline">\(\hat{y} = 2916.7\)</span> as estimating the mean
-birth weight of all mothers aged <span class="math inline">\(x =
-21\)</span> years.</p>
-<p>The <strong>population regression equation</strong> relates the
-predictor <span class="math inline">\(x\)</span> to the means of <span
-class="math inline">\(Y\)</span> in the population.</p>
-<p><span class="math display">\[\mu_y = \alpha +\beta x \]</span></p>
-<p>where <span class="math inline">\(\alpha\)</span>, and <span
-class="math inline">\(\beta\)</span> are population parameters that are
-unknown. The quantity <span class="math inline">\(\mu_y\)</span> is the
-population mean of <span class="math inline">\(y\)</span> for a given
-value of <span class="math inline">\(x\)</span>.</p>
-</div>
-<div id="statistical-inference-for-linear-regression"
-class="section level2">
-<h2>Statistical inference for linear regression</h2>
-<p>A linear regression model:</p>
-<ul>
-<li><p>specifies the linear relationship between two quantitative
-variables</p></li>
-<li><p>uses a straight line to relate the means of <span
-class="math inline">\(Y\)</span> across specific values of the predictor
-variable <span class="math inline">\(x\)</span></p></li>
-</ul>
-<p>The <strong>population regression equation</strong> contains two
-population parameters <span class="math inline">\(\alpha\)</span> the
-intercept and <span class="math inline">\(\beta\)</span> the slope which
-are important for understanding the linear relationship between the
-predictor and outcome variables. We can conduct statistic inference on
-these two population parameters to place bounds on their values using
-confidence intervals or conduct hypothesis tests about specific values.
-However, as always, statistical inference comes with certain assumptions
-about the model which we will list below:</p>
-<p>Statistical inference for the least-squares simple linear regression
-is based on the model</p>
-<p><span class="math display">\[ y_i = \alpha +\beta x_i
-+\epsilon_i\]</span></p>
-<p>the key assumptions of this model mostly concern the behavior of the
-residuals <span class="math inline">\(\epsilon_i\)</span>:</p>
-<ul>
-<li><p><strong>Linearity</strong> - the expected value (i.e average
-value) of the residuals is <span class="math inline">\(0\)</span> for
-all values of <span class="math inline">\(x\)</span>: <span
-class="math inline">\(E[\epsilon_i|x] = 0\)</span></p></li>
-<li><p><strong>Constant Variance</strong> - the variance of the
-residuals is the same regardless of the value of the predictor <span
-class="math inline">\(x\)</span>: <span
-class="math inline">\(V[\epsilon_i | x_i] =
-\sigma_\epsilon^2\)</span></p></li>
-<li><p><strong>Normality</strong> - residuals are normally distributed:
-<span class="math inline">\(\epsilon_i \sim N(0,
-\sigma_\epsilon^2)\)</span></p></li>
-<li><p><strong>Independence</strong> - the observations are sampled
-independently: any pair of errors <span
-class="math inline">\((\epsilon_i, \epsilon_j)\)</span> are
-independent</p></li>
-<li><p><strong>Fixed <span class="math inline">\(X\)</span></strong> -
-the values of the predictor <span class="math inline">\(X\)</span> are
-fixed values or are measured without error and are independent of the
-residuals</p></li>
-<li><p><strong><span class="math inline">\(X\)</span> is not
-invariant</strong> - If the explanatory variable is fixed, then its
-values cannot all be the same. (i.e <span
-class="math inline">\(x\)</span> cannot be constant)</p></li>
-</ul>
-<p>Under these assumptions the population parameters <span
-class="math inline">\(\alpha\)</span> and <span
-class="math inline">\(\beta\)</span> are normally distributed. We are
-generally more concerned with the slope than the intercept. Therefore,
-the <span class="math inline">\(100(1 -a)\%\)</span> confidence interval
-(<span class="math inline">\(a\)</span> represents the significance
-level) for the slope is given by</p>
-<p><span class="math display">\[ \beta = \hat{\beta} \pm t_{1- a/2}
-SE(\hat{\beta})\]</span></p>
-<p>In the equation above the critical value <span
-class="math inline">\(t_{1-a/2}\)</span> follows a <span
-class="math inline">\(t\)</span>-distribution with <span
-class="math inline">\(n-2\)</span> degrees of freedom.</p>
-<p>the standard error of the sample slope is given by</p>
-<p><span class="math display">\[SE(\hat{\beta}) =
-\sqrt{\frac{s_\epsilon^2}{(n-1)s_x^2}} \]</span></p>
-<p><span class="math display">\[= \sqrt{\frac{\frac{1}{n-2}\sum_i
-\hat{\epsilon}_i^{\,2}}{\sum_i (x_i - \bar{x})^2}} \]</span></p>
-<p>A hypothesis test on the population slope <span
-class="math inline">\(\beta\)</span> is usually conducted under the null
-hypothesis <span class="math inline">\(H_0: \beta = 0\)</span> or “no
-linear relationship between <span class="math inline">\(X\)</span> and
-<span class="math inline">\(Y\)</span>”. The test is generally two-sided
-with alternative hypothesis <span class="math inline">\(H_A: \beta \neq
-0\)</span>. The test statistic is the standardized estimate (with <span
-class="math inline">\(\beta_0 = 0\)</span> under the null)</p>
-<p><span class="math display">\[t_0 = \frac{\hat{\beta} -
-\beta_0}{SE(\hat{\beta})} \sim t(n-2) \]</span></p>
-<p>The calculations at this point are quite involved and it is best to
-rely on software to conduct inference on regression coefficients.
-Consider, again, the example of a regression model relating the age of
-mothers to the birth weight of their infants. The programming software
-<span class="math inline">\(R\)</span> makes fitting linear models quite
-easy:</p>
-<pre class="r"><code>set.seed(123)
-
-# The data come from the R-package MASS
-data = MASS::birthwt
-
-#fit a linear model using the &quot;lm()&quot; function: model = lm(y ~ x, data = dataframe)
-model = lm(bwt ~ age, data = data)
-print(model)</code></pre>
-<pre><code>## 
-## Call:
-## lm(formula = bwt ~ age, data = data)
-## 
-## Coefficients:
-## (Intercept)          age  
-##     2655.74        12.43</code></pre>
-<pre class="r"><code>#R has a function called summary which nicely displays all of the information:
-summary(model)</code></pre>
-<pre><code>## 
-## Call:
-## lm(formula = bwt ~ age, data = data)
-## 
-## Residuals:
-##      Min       1Q   Median       3Q      Max 
-## -2294.78  -517.63    10.51   530.80  1774.92 
-## 
-## Coefficients:
-##             Estimate Std. Error t value Pr(&gt;|t|)    
-## (Intercept)  2655.74     238.86   11.12   &lt;2e-16 ***
-## age            12.43      10.02    1.24    0.216    
-## ---
-## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1
-## 
-## Residual standard error: 728.2 on 187 degrees of freedom
-## Multiple R-squared:  0.008157,   Adjusted R-squared:  0.002853 
-## F-statistic: 1.538 on 1 and 187 DF,  p-value: 0.2165</code></pre>
-<p>In the output from <span class="math inline">\(R\)</span> above, we
-see that the estimate of the slope is <span
-class="math inline">\(\hat{\beta} = 12.43\)</span> with a standard error
-of <span class="math inline">\(SE(\hat{\beta}) = 10.02\)</span>. Recall
-from earlier that the data consist of <span
-class="math inline">\(189\)</span> mothers and their infant birth
-weights. Using the estimate and standard error, we can easily construct
-a <span class="math inline">\(95\%\)</span> confidence interval for the
-slope</p>
-<p><span class="math display">\[ 12.43 \pm 1.97 (10.02) \approx \big[
--7.31, 32.17 \big]\]</span></p>
-<p>Our confidence interval for the slope overlaps zero which indicates
-that there is not a strong linear relationship between age of the mother
-and infant birth weight. The output from above also gives the test
-statistic and <span class="math inline">\(p\)</span>-value for the
-hypothesis tests on each coefficient under the null that their values
-are zero i.e <span class="math inline">\(H_0: \beta = 0\)</span>. The
-test statistic for the slope in our example is given by</p>
-<p><span class="math display">\[ t_0 = \frac{12.43}{10.02} =
-1.24\]</span></p>
-<p>You can confirm the <span class="math inline">\(p\)</span>-value is
-<span class="math inline">\(\approx 0.22\)</span> using the <span
-class="math inline">\(t\)</span>-table on the resources tab of the
-course website. As we can see from the <span
-class="math inline">\(R\)</span> output, the hypothesis test also
-confirms that age of mother and infant birth weight are not
-significantly associated.</p>
-</div>
-<div id="an-alternative-way-to-test-association" class="section level2">
-<h2>An alternative way to test association</h2>
-<p>Consider the following dataset containing information about 1,143
-social media ads from an anonymous company, detailing the number of
-times each ad was viewed and the total number of customers who made a
-purchase after viewing each ad <span class="citation">(Mohammadi and
-Burke 2023)</span>.</p>
-<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
-<thead>
-<tr>
-<th style="text-align:left;">
-Index
-</th>
-<th style="text-align:left;">
-Total Customers Purchasing Product
-</th>
-<th style="text-align:left;">
-Number of Times Ad Shown
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left;">
-1
-</td>
-<td style="text-align:left;">
-1
-</td>
-<td style="text-align:left;">
-7350
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-2
-</td>
-<td style="text-align:left;">
-0
-</td>
-<td style="text-align:left;">
-17861
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-3
-</td>
-<td style="text-align:left;">
-0
-</td>
-<td style="text-align:left;">
-693
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-4
-</td>
-<td style="text-align:left;">
-0
-</td>
-<td style="text-align:left;">
-4259
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-5
-</td>
-<td style="text-align:left;">
-1
-</td>
-<td style="text-align:left;">
-4133
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-6
-</td>
-<td style="text-align:left;">
-1
-</td>
-<td style="text-align:left;">
-1915
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-7
-</td>
-<td style="text-align:left;">
-0
-</td>
-<td style="text-align:left;">
-15615
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-8
-</td>
-<td style="text-align:left;">
-1
-</td>
-<td style="text-align:left;">
-10951
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-9
-</td>
-<td style="text-align:left;">
-0
-</td>
-<td style="text-align:left;">
-2355
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-10
-</td>
-<td style="text-align:left;">
-0
-</td>
-<td style="text-align:left;">
-9502
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-<span class="math inline">\(\vdots\)</span>
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(\vdots\)</span>
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(\vdots\)</span>
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-1142
-</td>
-<td style="text-align:left;">
-2
-</td>
-<td style="text-align:left;">
-790253
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-1143
-</td>
-<td style="text-align:left;">
-2
-</td>
-<td style="text-align:left;">
-513161
-</td>
-</tr>
-</tbody>
-</table>
-<p>Let’s consider a linear regression model where the response variable
-is the number of customers who purchased the product after viewing an
-ad, and the predictor variable is the number of times each ad was
-viewed. The least-squares regression output for this model is presented
-below.</p>
-<pre class="r"><code>#fit a linear model using the &quot;lm()&quot; function: model = lm(y ~ x, data = dataframe)
-model = lm(`Customers Purchasing Product` ~ `Number of Times Ad Shown`, data = data)
-
-#R has a function called summary which nicely displays all of the information:
-summary(model)</code></pre>
-<pre><code>## 
-## Call:
-## lm(formula = `Customers Purchasing Product` ~ `Number of Times Ad Shown`, 
-##     data = data)
-## 
-## Residuals:
-##     Min      1Q  Median      3Q     Max 
-## -5.6645 -0.4463 -0.2425  0.6678 12.8558 
-## 
-## Coefficients:
-##                             Estimate Std. Error t value Pr(&gt;|t|)    
-## (Intercept)                2.341e-01  4.368e-02    5.36 1.01e-07 ***
-## `Number of Times Ad Shown` 3.802e-06  1.199e-07   31.69  &lt; 2e-16 ***
-## ---
-## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1
-## 
-## Residual standard error: 1.268 on 1141 degrees of freedom
-## Multiple R-squared:  0.4682, Adjusted R-squared:  0.4677 
-## F-statistic:  1005 on 1 and 1141 DF,  p-value: &lt; 2.2e-16</code></pre>
-<p>The last line of the output in the example above reports something
-called an <span class="math inline">\(F\)</span>-statistic. This
-statistic comes from an alternative test for the association between the
-response and predictor variable. This alternative hypothesis test is
-based on the relative variation explained by the predictor, similar to
-the <span class="math inline">\(r^2\)</span> coefficient, called an
-<strong>Analysis of Variance</strong> or <strong>ANOVA</strong>. The
-<span class="math inline">\(F\)</span>-statistic is a test statistic
-based on the ratio of the <em>average squared residual</em> for the
-regression to <em>average squared residual for the error</em>. Recall
-the relationship between the total variation in the response, the
-regression and the residuals</p>
-<p><span class="math display">\[ SS_T = SS_E + SS_R \]</span></p>
-<p><span class="math display">\[ \sum_i (y_i - \bar{y})^2 = \sum_i (y_i
-- \hat{y}_i)^2 + \sum_i (\hat{y}_i - \bar{y})^2 \]</span></p>
-<p>The <span class="math inline">\(F\)</span>-statistic compares the
-relative size of the <em>mean square</em> of the regression</p>
-<p><span class="math display">\[MS_R = \frac{SS_R}{k} \]</span></p>
-<p>to the mean square of the residuals</p>
-<p><span class="math display">\[ MS_E = \frac{SS_E}{n-k-1} \]</span></p>
-<p>where <span class="math inline">\(k\)</span> and <span
-class="math inline">\(n - k - 1\)</span> are the respective degrees of
-freedom for each estimated sum of squares. In simple linear regression
-between two <em>quantitative</em> variables <span
-class="math inline">\(k\)</span> is always <span
-class="math inline">\(1\)</span>. This gives the <span
-class="math inline">\(F\)</span>-statistic as</p>
-<p><span class="math display">\[F_0 = \frac{\text{Mean square for
-regression}}{\text{Mean square of error}} \]</span></p>
-<p><span class="math display">\[ = \frac{SS_R/k}{SS_E/(n-k-1)} \sim F(k,
-n-k-1)\]</span></p>
-<p>The above statistic is a ratio of two variances, which follows a
-special type of distribution called an <span
-class="math inline">\(F\)</span>-distribution, named by George Snedecor
-in honor of Sir Ronald Fisher, one of the founders of modern statistics.
-The <span class="math inline">\(F\)</span> distribution has two degrees
-of freedom parameters, one for the variance in the numerator and one for
-the variance in the denominator. Similar to the coefficient of
-determination, ANOVA evaluates how much of the total variation in the
-response variable is attributed to the regression model. If there is a
-linear relationship between the predictor and the response variable, it
-implies that the predictor accounts for a significant portion of the
-response’s variance, leading to a large <span
-class="math inline">\(F\)</span>-test statistic.</p>
-<p>For simple linear regression between two quantitative variables, the
-<span class="math inline">\(F\)</span>-test is always</p>
-<p><span class="math display">\[ = \frac{SS_R}{SS_E/(n-2)} \sim F(1,
-n-2) \]</span></p>
-<p>which is exactly the squared value of the <span
-class="math inline">\(t\)</span> statistic from the <span
-class="math inline">\(t\)</span>-test on the slope. The results of an
-ANOVA are usually displayed in an ANOVA table:</p>
-<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
-<thead>
-<tr>
-<th style="text-align:left;">
-Term
-</th>
-<th style="text-align:left;">
-Sum of Squares
-</th>
-<th style="text-align:left;">
-Degrees of Fredom
-</th>
-<th style="text-align:left;">
-Mean Square
-</th>
-<th style="text-align:left;">
-F-statistic
-</th>
-<th style="text-align:left;">
-<span class="math inline">\(p\)</span>-value
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left;">
-Predictor
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(SS_R = \sum (\hat{y} - \bar{y})^2\)</span>
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(k\)</span>
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(SS_R/k\)</span>
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(F_0 = \frac{(SS_R/k)}{SS_E/(n-k-1)}\)</span>
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(P(F &gt; F_0|H_0)\)</span>
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Error
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(SS_E = \sum (y - \hat{y})^2\)</span>
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(n-k-1\)</span>
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(SS_E/(n-k-1)\)</span>
-</td>
-<td style="text-align:left;">
-</td>
-<td style="text-align:left;">
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Total
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(SS_T = \sum (y - \bar{y})^2\)</span>
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(n-1\)</span>
-</td>
-<td style="text-align:left;">
-</td>
-<td style="text-align:left;">
-</td>
-<td style="text-align:left;">
-</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Example</strong>: Consider again the advertising data from
-earlier. Below is the ANOVA table for the regression relating the number
-of customers who purchases a product and the number of times each ad was
-shown.</p>
-<pre class="r"><code>set.seed(123)
-
-
-#fit a linear model using the &quot;lm()&quot; function: model = lm(y ~ x, data = dataframe)
-model = lm(`Customers Purchasing Product` ~ `Number of Times Ad Shown`, data = data)
-
-#R has a function called &quot;anova&quot; which nicely displays all of the information:
-anova(model)</code></pre>
-<pre><code>## Analysis of Variance Table
-## 
-## Response: Customers Purchasing Product
-##                              Df Sum Sq Mean Sq F value    Pr(&gt;F)    
-## `Number of Times Ad Shown`    1 1614.5 1614.53  1004.5 &lt; 2.2e-16 ***
-## Residuals                  1141 1833.9    1.61                      
-## ---
-## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
-</div>
-<div id="an-application-example" class="section level2">
-<h2>An Application Example</h2>
-<p><strong>Example:</strong> Consider the following dataset which
-records the nutrition information for nearly 80 popular brands of cereal
-<span class="citation">(Mohammadi and Burke 2023)</span>.</p>
-<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
-<thead>
-<tr>
-<th style="text-align:left;">
-Brand
-</th>
-<th style="text-align:left;">
-Manuf.
-</th>
-<th style="text-align:left;">
-Type
-</th>
-<th style="text-align:right;">
-Calories
-</th>
-<th style="text-align:right;">
-Protein (g)
-</th>
-<th style="text-align:right;">
-Fat (g)
-</th>
-<th style="text-align:right;">
-Sodium (mg)
-</th>
-<th style="text-align:right;">
-Fiber (g)
-</th>
-<th style="text-align:right;">
-Carbo. (g)
-</th>
-<th style="text-align:right;">
-Added Sugars (g)
-</th>
-<th style="text-align:right;">
-Potassium (g)
-</th>
-<th style="text-align:right;">
-Vitamins
-</th>
-<th style="text-align:right;">
-Shelf Number
-</th>
-<th style="text-align:right;">
-Cups Per Serv.
-</th>
-<th style="text-align:right;">
-Customer Rating
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left;">
-100% Bran
-</td>
-<td style="text-align:left;">
-N
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-70
-</td>
-<td style="text-align:right;">
-4
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-130
-</td>
-<td style="text-align:right;">
-10.0
-</td>
-<td style="text-align:right;">
-5.0
-</td>
-<td style="text-align:right;">
-6
-</td>
-<td style="text-align:right;">
-280
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.33
-</td>
-<td style="text-align:right;">
-68.40
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-100% Natural Bran
-</td>
-<td style="text-align:left;">
-Q
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-5
-</td>
-<td style="text-align:right;">
-15
-</td>
-<td style="text-align:right;">
-2.0
-</td>
-<td style="text-align:right;">
-8.0
-</td>
-<td style="text-align:right;">
-8
-</td>
-<td style="text-align:right;">
-135
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-33.98
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-All-Bran
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-70
-</td>
-<td style="text-align:right;">
-4
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-260
-</td>
-<td style="text-align:right;">
-9.0
-</td>
-<td style="text-align:right;">
-7.0
-</td>
-<td style="text-align:right;">
-5
-</td>
-<td style="text-align:right;">
-320
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.33
-</td>
-<td style="text-align:right;">
-59.43
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-All-Bran with Extra Fiber
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-50
-</td>
-<td style="text-align:right;">
-4
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-140
-</td>
-<td style="text-align:right;">
-14.0
-</td>
-<td style="text-align:right;">
-8.0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-330
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.50
-</td>
-<td style="text-align:right;">
-93.70
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Almond Delight
-</td>
-<td style="text-align:left;">
-R
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-200
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-14.0
-</td>
-<td style="text-align:right;">
-8
-</td>
-<td style="text-align:right;">
--1
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-34.38
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Apple Cinnamon Cheerios
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-180
-</td>
-<td style="text-align:right;">
-1.5
-</td>
-<td style="text-align:right;">
-10.5
-</td>
-<td style="text-align:right;">
-10
-</td>
-<td style="text-align:right;">
-70
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-29.51
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Apple Jacks
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-125
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-11.0
-</td>
-<td style="text-align:right;">
-14
-</td>
-<td style="text-align:right;">
-30
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-33.17
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Basic 4
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-130
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-210
-</td>
-<td style="text-align:right;">
-2.0
-</td>
-<td style="text-align:right;">
-18.0
-</td>
-<td style="text-align:right;">
-8
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-37.04
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Bran Chex
-</td>
-<td style="text-align:left;">
-R
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-200
-</td>
-<td style="text-align:right;">
-4.0
-</td>
-<td style="text-align:right;">
-15.0
-</td>
-<td style="text-align:right;">
-6
-</td>
-<td style="text-align:right;">
-125
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0.67
-</td>
-<td style="text-align:right;">
-49.12
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Bran Flakes
-</td>
-<td style="text-align:left;">
-P
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-210
-</td>
-<td style="text-align:right;">
-5.0
-</td>
-<td style="text-align:right;">
-13.0
-</td>
-<td style="text-align:right;">
-5
-</td>
-<td style="text-align:right;">
-190
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.67
-</td>
-<td style="text-align:right;">
-53.31
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Cap’n’Crunch
-</td>
-<td style="text-align:left;">
-Q
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-220
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-12.0
-</td>
-<td style="text-align:right;">
-12
-</td>
-<td style="text-align:right;">
-35
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-18.04
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Cheerios
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-6
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-290
-</td>
-<td style="text-align:right;">
-2.0
-</td>
-<td style="text-align:right;">
-17.0
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-105
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1.25
-</td>
-<td style="text-align:right;">
-50.76
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Cinnamon Toast Crunch
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-210
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-13.0
-</td>
-<td style="text-align:right;">
-9
-</td>
-<td style="text-align:right;">
-45
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-19.82
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Clusters
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-140
-</td>
-<td style="text-align:right;">
-2.0
-</td>
-<td style="text-align:right;">
-13.0
-</td>
-<td style="text-align:right;">
-7
-</td>
-<td style="text-align:right;">
-105
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.50
-</td>
-<td style="text-align:right;">
-40.40
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Cocoa Puffs
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-180
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-12.0
-</td>
-<td style="text-align:right;">
-13
-</td>
-<td style="text-align:right;">
-55
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-22.74
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Corn Chex
-</td>
-<td style="text-align:left;">
-R
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-280
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-22.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-41.45
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Corn Flakes
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-290
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-21.0
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-35
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-45.86
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Corn Pops
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-13.0
-</td>
-<td style="text-align:right;">
-12
-</td>
-<td style="text-align:right;">
-20
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-35.78
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Count Chocula
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-180
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-12.0
-</td>
-<td style="text-align:right;">
-13
-</td>
-<td style="text-align:right;">
-65
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-22.40
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Cracklin’ Oat Bran
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-140
-</td>
-<td style="text-align:right;">
-4.0
-</td>
-<td style="text-align:right;">
-10.0
-</td>
-<td style="text-align:right;">
-7
-</td>
-<td style="text-align:right;">
-160
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.50
-</td>
-<td style="text-align:right;">
-40.45
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Cream of Wheat (Quick)
-</td>
-<td style="text-align:left;">
-N
-</td>
-<td style="text-align:left;">
-hot
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-80
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-21.0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
--1
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-64.53
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Crispix
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-220
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-21.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-30
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-46.90
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Crispy Wheat &amp; Raisins
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-140
-</td>
-<td style="text-align:right;">
-2.0
-</td>
-<td style="text-align:right;">
-11.0
-</td>
-<td style="text-align:right;">
-10
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-36.18
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Double Chex
-</td>
-<td style="text-align:left;">
-R
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-190
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-18.0
-</td>
-<td style="text-align:right;">
-5
-</td>
-<td style="text-align:right;">
-80
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-44.33
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Froot Loops
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-125
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-11.0
-</td>
-<td style="text-align:right;">
-13
-</td>
-<td style="text-align:right;">
-30
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-32.21
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Frosted Flakes
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-200
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-14.0
-</td>
-<td style="text-align:right;">
-11
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-31.44
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Frosted Mini-Wheats
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-14.0
-</td>
-<td style="text-align:right;">
-7
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0.80
-</td>
-<td style="text-align:right;">
-58.35
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Fruit &amp; Fibre Dates; Walnuts; and Oats
-</td>
-<td style="text-align:left;">
-P
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-160
-</td>
-<td style="text-align:right;">
-5.0
-</td>
-<td style="text-align:right;">
-12.0
-</td>
-<td style="text-align:right;">
-10
-</td>
-<td style="text-align:right;">
-200
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.67
-</td>
-<td style="text-align:right;">
-40.92
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Fruitful Bran
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-240
-</td>
-<td style="text-align:right;">
-5.0
-</td>
-<td style="text-align:right;">
-14.0
-</td>
-<td style="text-align:right;">
-12
-</td>
-<td style="text-align:right;">
-190
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.67
-</td>
-<td style="text-align:right;">
-41.02
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Fruity Pebbles
-</td>
-<td style="text-align:left;">
-P
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-135
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-13.0
-</td>
-<td style="text-align:right;">
-12
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-28.03
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Golden Crisp
-</td>
-<td style="text-align:left;">
-P
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-45
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-11.0
-</td>
-<td style="text-align:right;">
-15
-</td>
-<td style="text-align:right;">
-40
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0.88
-</td>
-<td style="text-align:right;">
-35.25
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Golden Grahams
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-280
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-15.0
-</td>
-<td style="text-align:right;">
-9
-</td>
-<td style="text-align:right;">
-45
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-23.80
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Grape Nuts Flakes
-</td>
-<td style="text-align:left;">
-P
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-140
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-15.0
-</td>
-<td style="text-align:right;">
-5
-</td>
-<td style="text-align:right;">
-85
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.88
-</td>
-<td style="text-align:right;">
-52.08
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Grape-Nuts
-</td>
-<td style="text-align:left;">
-P
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-170
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-17.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.25
-</td>
-<td style="text-align:right;">
-53.37
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Great Grains Pecan
-</td>
-<td style="text-align:left;">
-P
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-75
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-13.0
-</td>
-<td style="text-align:right;">
-4
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.33
-</td>
-<td style="text-align:right;">
-45.81
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Honey Graham Ohs
-</td>
-<td style="text-align:left;">
-Q
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-220
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-12.0
-</td>
-<td style="text-align:right;">
-11
-</td>
-<td style="text-align:right;">
-45
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-21.87
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Honey Nut Cheerios
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-250
-</td>
-<td style="text-align:right;">
-1.5
-</td>
-<td style="text-align:right;">
-11.5
-</td>
-<td style="text-align:right;">
-10
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-31.07
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Honey-comb
-</td>
-<td style="text-align:left;">
-P
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-180
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-14.0
-</td>
-<td style="text-align:right;">
-11
-</td>
-<td style="text-align:right;">
-35
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1.33
-</td>
-<td style="text-align:right;">
-28.74
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Just Right Crunchy Nuggets
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-170
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-17.0
-</td>
-<td style="text-align:right;">
-6
-</td>
-<td style="text-align:right;">
-60
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-36.52
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Just Right Fruit &amp; Nut
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-140
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-170
-</td>
-<td style="text-align:right;">
-2.0
-</td>
-<td style="text-align:right;">
-20.0
-</td>
-<td style="text-align:right;">
-9
-</td>
-<td style="text-align:right;">
-95
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-36.47
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Kix
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-260
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-21.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-40
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1.50
-</td>
-<td style="text-align:right;">
-39.24
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Life
-</td>
-<td style="text-align:left;">
-Q
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-4
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-150
-</td>
-<td style="text-align:right;">
-2.0
-</td>
-<td style="text-align:right;">
-12.0
-</td>
-<td style="text-align:right;">
-6
-</td>
-<td style="text-align:right;">
-95
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0.67
-</td>
-<td style="text-align:right;">
-45.33
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Lucky Charms
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-180
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-12.0
-</td>
-<td style="text-align:right;">
-12
-</td>
-<td style="text-align:right;">
-55
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-26.73
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Maypo
-</td>
-<td style="text-align:left;">
-A
-</td>
-<td style="text-align:left;">
-hot
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-4
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-16.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-95
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-54.85
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Muesli Raisins; Dates; &amp; Almonds
-</td>
-<td style="text-align:left;">
-R
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-150
-</td>
-<td style="text-align:right;">
-4
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-95
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-16.0
-</td>
-<td style="text-align:right;">
-11
-</td>
-<td style="text-align:right;">
-170
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-37.14
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Muesli Raisins; Peaches; &amp; Pecans
-</td>
-<td style="text-align:left;">
-R
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-150
-</td>
-<td style="text-align:right;">
-4
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-150
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-16.0
-</td>
-<td style="text-align:right;">
-11
-</td>
-<td style="text-align:right;">
-170
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-34.14
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Mueslix Crispy Blend
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-160
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-150
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-17.0
-</td>
-<td style="text-align:right;">
-13
-</td>
-<td style="text-align:right;">
-160
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.67
-</td>
-<td style="text-align:right;">
-30.31
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Multi-Grain Cheerios
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-220
-</td>
-<td style="text-align:right;">
-2.0
-</td>
-<td style="text-align:right;">
-15.0
-</td>
-<td style="text-align:right;">
-6
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-40.11
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Nut&amp;Honey Crunch
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-190
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-15.0
-</td>
-<td style="text-align:right;">
-9
-</td>
-<td style="text-align:right;">
-40
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0.67
-</td>
-<td style="text-align:right;">
-29.92
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Nutri-Grain Almond-Raisin
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-140
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-220
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-21.0
-</td>
-<td style="text-align:right;">
-7
-</td>
-<td style="text-align:right;">
-130
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.67
-</td>
-<td style="text-align:right;">
-40.69
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Nutri-grain Wheat
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-170
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-18.0
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-59.64
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Oatmeal Raisin Crisp
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-130
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-170
-</td>
-<td style="text-align:right;">
-1.5
-</td>
-<td style="text-align:right;">
-13.5
-</td>
-<td style="text-align:right;">
-10
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.50
-</td>
-<td style="text-align:right;">
-30.45
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Post Nat. Raisin Bran
-</td>
-<td style="text-align:left;">
-P
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-200
-</td>
-<td style="text-align:right;">
-6.0
-</td>
-<td style="text-align:right;">
-11.0
-</td>
-<td style="text-align:right;">
-14
-</td>
-<td style="text-align:right;">
-260
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.67
-</td>
-<td style="text-align:right;">
-37.84
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Product 19
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-320
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-20.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-45
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-41.50
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Puffed Rice
-</td>
-<td style="text-align:left;">
-Q
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-50
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-13.0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-15
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-60.76
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Puffed Wheat
-</td>
-<td style="text-align:left;">
-Q
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-50
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-10.0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-50
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-63.01
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Quaker Oat Squares
-</td>
-<td style="text-align:left;">
-Q
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-4
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-135
-</td>
-<td style="text-align:right;">
-2.0
-</td>
-<td style="text-align:right;">
-14.0
-</td>
-<td style="text-align:right;">
-6
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.50
-</td>
-<td style="text-align:right;">
-49.51
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Raisin Bran
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-210
-</td>
-<td style="text-align:right;">
-5.0
-</td>
-<td style="text-align:right;">
-14.0
-</td>
-<td style="text-align:right;">
-12
-</td>
-<td style="text-align:right;">
-240
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-39.26
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Raisin Nut Bran
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-140
-</td>
-<td style="text-align:right;">
-2.5
-</td>
-<td style="text-align:right;">
-10.5
-</td>
-<td style="text-align:right;">
-8
-</td>
-<td style="text-align:right;">
-140
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.50
-</td>
-<td style="text-align:right;">
-39.70
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Raisin Squares
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-2.0
-</td>
-<td style="text-align:right;">
-15.0
-</td>
-<td style="text-align:right;">
-6
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.50
-</td>
-<td style="text-align:right;">
-55.33
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Rice Chex
-</td>
-<td style="text-align:left;">
-R
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-240
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-23.0
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-30
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1.13
-</td>
-<td style="text-align:right;">
-42.00
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Rice Krispies
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-290
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-22.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-35
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-40.56
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Shredded Wheat
-</td>
-<td style="text-align:left;">
-N
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-80
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-16.0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-95
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-68.24
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Shredded Wheat ’n’Bran
-</td>
-<td style="text-align:left;">
-N
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-4.0
-</td>
-<td style="text-align:right;">
-19.0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-140
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0.67
-</td>
-<td style="text-align:right;">
-74.47
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Shredded Wheat spoon size
-</td>
-<td style="text-align:left;">
-N
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-20.0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-120
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0.67
-</td>
-<td style="text-align:right;">
-72.80
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Smacks
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-70
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-9.0
-</td>
-<td style="text-align:right;">
-15
-</td>
-<td style="text-align:right;">
-40
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-31.23
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Special K
-</td>
-<td style="text-align:left;">
-K
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-6
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-230
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-16.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-55
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-53.13
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Strawberry Fruit Wheats
-</td>
-<td style="text-align:left;">
-N
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-15
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-15.0
-</td>
-<td style="text-align:right;">
-5
-</td>
-<td style="text-align:right;">
-90
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-59.36
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Total Corn Flakes
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-200
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-21.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-35
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-38.84
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Total Raisin Bran
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-140
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-190
-</td>
-<td style="text-align:right;">
-4.0
-</td>
-<td style="text-align:right;">
-15.0
-</td>
-<td style="text-align:right;">
-14
-</td>
-<td style="text-align:right;">
-230
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-28.59
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Total Whole Grain
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-200
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-16.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-46.66
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Triples
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-250
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-21.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-60
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-39.11
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Trix
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-140
-</td>
-<td style="text-align:right;">
-0.0
-</td>
-<td style="text-align:right;">
-13.0
-</td>
-<td style="text-align:right;">
-12
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-27.75
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Wheat Chex
-</td>
-<td style="text-align:left;">
-R
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-230
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-17.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-115
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0.67
-</td>
-<td style="text-align:right;">
-49.79
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Wheaties
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-100
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-200
-</td>
-<td style="text-align:right;">
-3.0
-</td>
-<td style="text-align:right;">
-17.0
-</td>
-<td style="text-align:right;">
-3
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-1.00
-</td>
-<td style="text-align:right;">
-51.59
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Wheaties Honey Gold
-</td>
-<td style="text-align:left;">
-G
-</td>
-<td style="text-align:left;">
-cold
-</td>
-<td style="text-align:right;">
-110
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-200
-</td>
-<td style="text-align:right;">
-1.0
-</td>
-<td style="text-align:right;">
-16.0
-</td>
-<td style="text-align:right;">
-8
-</td>
-<td style="text-align:right;">
-60
-</td>
-<td style="text-align:right;">
-25
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-0.75
-</td>
-<td style="text-align:right;">
-36.19
-</td>
-</tr>
-</tbody>
-</table>
-<p>The final column, <em>Customer Rating</em>, represents the percentage
-of customers who gave a favorable rating to each cereal in consumer
-reports. Now consider the question, <em>“Do sugary cereals tend to
-receive higher ratings?”</em>. To answer this question, we will fit a
-linear model using the variable <em>Added Sugar</em> as a predictor of
-<em>Customer Rating</em>. The fitted linear model is displayed in the
-plot below.</p>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-23-1.png" alt="Two panels for the cereal data. A: scatterplot of customer rating against added sugars (0 to 15 grams) with a dotted downward-sloping least-squares line; larger translucent red dots mark the mean rating at each sugar value and lie close to the line. B: boxplots of customer rating for each sugar value, with centres that generally fall as sugar increases." width="960" /></p>
-<p>In panel <span class="math inline">\(\bf A\)</span> above, the red
-line indicates the least-squares regression line. The red dots give the
-mean of the distribution of customer ratings for each value of added
-sugars. As is illustrated in plot, the least squares model relates the
-mean of each conditional distribution <span class="math inline">\(y |
-x\)</span> across all values of the predictor. Panel <span
-class="math inline">\(\bf B\)</span> gives the boxplots for each
-conditional distribution.</p>
-<ul>
-<li><p>Do you believe there’s a significant linear relationship between
-customer rating and the amount of added sugars?</p></li>
-<li><p>What does the fitted linear model indicate about the relationship
-between customer rating and added sugar?</p></li>
-</ul>
-Some summary statistics regarding each variable is given in the table
-below
-<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
-<tbody>
-<tr>
-<td style="text-align:left;">
-Statistic
-</td>
-<td style="text-align:left;">
-Avg. Customer Rating
-</td>
-<td style="text-align:left;">
-Avg. Added Sugars (g)
-</td>
-<td style="text-align:left;">
-StDev Customer Rating
-</td>
-<td style="text-align:left;">
-StDev. Added Sugars (g)
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(r_{x,y}\)</span>
-</td>
-<td style="text-align:left;">
-Total SS
-</td>
-<td style="text-align:left;">
-Regression SS
-</td>
-<td style="text-align:left;">
-Error SS
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(SE(\hat{\beta})\)</span>
-</td>
-<td style="text-align:left;">
-<span class="math inline">\(SE(\hat{\alpha})\)</span>
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-Value
-</td>
-<td style="text-align:left;">
-42.56
-</td>
-<td style="text-align:left;">
-7.03
-</td>
-<td style="text-align:left;">
-14.11
-</td>
-<td style="text-align:left;">
-4.38
-</td>
-<td style="text-align:left;">
--0.76
-</td>
-<td style="text-align:left;">
-14929.29
-</td>
-<td style="text-align:left;">
-8711.93
-</td>
-<td style="text-align:left;">
-6217.36
-</td>
-<td style="text-align:left;">
-0.24
-</td>
-<td style="text-align:left;">
-2.00
-</td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li>Using the table above, compute the <em>intercept</em>,
-<em>slope</em>, and <span class="math inline">\(r^2\)</span> for the
-regression model treating customer rating as the response and interpret
-them</li>
-</ul>
-<p><span class="math display">\[\hat{\beta} =
--0.76\left(\frac{14.11}{4.38}\right) \approx -2.46\]</span></p>
-<p><span class="math display">\[\hat{\alpha} = 42.56 - (-2.46)\cdot 7.03
-= 59.85\]</span></p>
-<p><span class="math display">\[r^2 = \frac{8711.93}{14929.29} =
-(-0.76)^2 = 0.58 \ \ \text{or} \ \ 58\%\]</span></p>
-<ul>
-<li>Test the hypothesis that the slope is significantly different than
-zero and interpret your results</li>
-</ul>
-<p>The null and alternative hypotheses are</p>
-<p><span class="math display">\[H_0: \beta = 0, \ \ H_A: \beta \neq 0
-\]</span></p>
-<p>The test statistic is</p>
-<p><span class="math display">\[ t_0 = \frac{-2.46}{0.24} = -10.25 \sim
-t(76-2)\]</span></p>
-<p>The <span class="math inline">\(p\)</span>-value is</p>
-<p><span class="math display">\[ P(|t| \geq |t_0| |H_0 \ \text{True}) =
-2P(t \geq 10.25|H_0 \ \text{True}) \approx 0 \]</span></p>
-<ul>
-<li>Compute the <span class="math inline">\(F\)</span>-statistic for the
-ANOVA test using the table above:</li>
-</ul>
-<p><span class="math display">\[F_0 = \frac{8711.93/1}{6217.36/(76-2)} =
-103.69 \sim F(1, 74)\]</span></p>
-</div>
-<div id="checking-assumptions" class="section level2">
-<h2>Checking Assumptions</h2>
-<p>Checking assumptions in simple linear regression is crucial because
-it ensures the validity and reliability of your model’s predictions and
-conclusions. Recall that the least-squares estimator makes several
-strong assumptions about the structure of the data (<em>linearity</em>,
-<em>independence</em>, <em>constant variance</em>, and
-<em>normality</em> of residuals). If these assumptions are violated, it
-can lead to biased estimates of the slope and intercept, incorrect
-inferences, or unreliable predictions. Our estimates for the slope and
-intercept can also be biased by influential points such as outliers in
-the data. Thus, when fitting the least-squares model, it is best to pair
-results with a thorough investigation of the residuals and any potential
-outliers.</p>
-<p>A common plot used to check the assumptions of residuals in linear
-regression is the quantile-quantile, or “Q-Q,” plot. This plot compares
-the distribution of the computed residuals to the theoretical quantiles
-of a standard normal distribution. Below is the Q-Q plot and histogram
-for the residuals of the linear regression model fitting customer
-ratings as a response of added sugar content:</p>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-26-1.png" alt="Left: normal Q-Q plot of the regression residuals; points follow the diagonal line through the middle but bend above it in the upper tail, with two large positive residuals near 23 and 34. Right: histogram of the residuals, peaked just below 0 with a long right tail out to about 35, so the residuals are right-skewed." width="960" /></p>
-<p>If the residuals are approximately normally distributed, the points
-on the Q-Q plot will align along a diagonal line, indicating a
-one-to-one correspondence with the standard normal quantiles. However,
-if the residuals deviate from this diagonal, especially at the ends, it
-may indicate skewness or other departures from normality. Outliers and
-extreme values in the residuals will appear as points that are
-significantly distant from the diagonal line.</p>
-<ul>
-<li>If residuals are non-normal, often rescaling the response <span
-class="math inline">\(y\)</span> with a <em>non-linear</em>
-transformation such as taking the <span
-class="math inline">\(\log\)</span> or square-root can help</li>
-</ul>
-<p>Another common plot is called a “residual-leverage” plot.
-<em>Leverage</em> is a measure that can help assess the influence a data
-point has on the regression line. A high leverage value indicates that
-the data point has a greater potential to affect the fit of the
-regression model. Often the residuals are given as the <em>standardized
-residuals</em> (denoted <span
-class="math inline">\(\epsilon_i^*\)</span>) - the raw residuals divided
-by the estimated residual standard deviation <span
-class="math inline">\(\hat{\sigma}_\epsilon\)</span>.</p>
-<p><span class="math display">\[ \hat{\epsilon_i}^* =
-\frac{\hat{\epsilon}_i}{\hat{\sigma_\epsilon}} \]</span></p>
-<p>Residuals are typically standardized to help improve the ability to
-identify outliers - especially if the raw residuals have non-constant
-variance. Software like <span class="math inline">\(R\)</span> makes it
-easy to quickly produce several diagnostic plots to assess assumptions
-and outliers. The residual-leverage plot for the cereal example is shown
-below:</p>
-<p><img src="lecturemenu15_files/figure-html/unnamed-chunk-27-1.png" alt="Four R diagnostic plots for the cereal regression. Residuals vs Fitted: a cloud of points around zero; the red trend line starts a little above zero at low fitted values, then stays close to zero. Scale-Location: the red trend line is a shallow U, nearly flat. Q-Q Residuals: points near the line except points 4 and 1, far above it at the top. Residuals vs Leverage: all leverages below about 0.06; point 4 has a large standardized residual, about 3.8, but stays below the 0.5 Cook's distance dashed line." width="960" /></p>
-<p>In the four plots above, the residuals vs leverage plot is given in
-the bottom-right panel. The <span class="math inline">\(x\)</span>-axis
-is <em>leverage</em> or influence that each data point has on the
-regression line. This plot also features something called <strong>Cook’s
-Distance</strong> given by the dashed lines on the plot. Cook’s distance
-is another metric to assess the influence of individual points.
-Generally speaking, points that fall above or below the dashed lines
-(i.e the Cook’s distance) are potential outliers. As we can see from the
-residual vs leverage plot above, the data point labeled “4” is close but
-not above the dashed line indicating there are no outliers. Another
-example of a residual vs leverage plot and how to address potential
-outliers can be found here <a
-href="https://www.statology.org/residuals-vs-leverage-plot/">Statology:
-How to Interpret a Residuals vs. Leverage Plot</a></p>
-<p>The last two plots we will discuss are the <em>Scale-Location
-plot</em> (bottom left panel in the figure above) and the <em>Residuals
-vs Fitted plot</em> (top left panel in the figure above). These two
-plots are crucial for assessing the constant variance assumption of the
-residuals in a linear model.</p>
-<p>In both plots, the x-axis represents the predicted values <span
-class="math inline">\(\hat{y}_i\)</span>, while the y-axis represents
-either the residuals (for the Residuals vs Fitted plot) or the scaled
-residuals (for the Scale-Location plot). The objective of these plots is
-to check whether the residuals maintain a constant variance as the
-predicted values change.</p>
-<p>In the Residuals vs Fitted plot, the residuals should form a
-cloud-like shape around the horizontal line representing zero. If the
-red line, which represents a smooth trend through the residuals, is
-roughly horizontal, this suggests that the variance is constant across
-the predicted values. However, if the red line exhibits a discernible
-pattern, such as a curve or slope, this could indicate non-constant
-variance.</p>
-<p>Similarly, in the Scale-Location plot, the y-axis represents the
-square root of the absolute standardized residuals, and the red line
-shows the trend of these scaled residuals. The interpretation is the
-same as it is for the Residuals vs Fitted plot, however scaling the
-residuals in this way can make it easier to visually identify patterns
-that might suggest non-constant variance. You can see another example of
-these two plot types here <a
-href="https://www.statology.org/scale-location-plot/">Statology: How to
-Interpret a Scale-Location Plot</a></p>
-<p><br> <br> <br> <br></p>
-</div>
-<div id="references" class="section level2 unnumbered">
-<h2 class="unnumbered">References</h2>
-<div id="refs" class="references csl-bib-body hanging-indent"
-entry-spacing="0">
-<div id="ref-geron2022hands" class="csl-entry">
-Géron, Aurélien. 2022. <em>Hands-on Machine Learning with Scikit-Learn,
-Keras, and TensorFlow</em>. " O’Reilly Media, Inc.".
-</div>
-<div id="ref-lock1993" class="csl-entry">
-Lock, Robin H. 1993. <span>“1993 New Car Data.”</span> <em>Journal of
-Statistics Education</em> 1 (1).
-</div>
-<div id="ref-liver" class="csl-entry">
-Mohammadi, Reza, and Kevin Burke. 2023. <em>Liver: "Eating the Liver of
-Data Science"</em>. <a
-href="https://CRAN.R-project.org/package=liver">https://CRAN.R-project.org/package=liver</a>.
-</div>
-<div id="ref-MASS" class="csl-entry">
-Venables, W. N., and B. D. Ripley. 2002. <em>Modern Applied Statistics
-with s</em>. Fourth. New York: Springer. <a
-href="https://www.stats.ox.ac.uk/pub/MASS4/">https://www.stats.ox.ac.uk/pub/MASS4/</a>.
-</div>
-</div>
-</div>
 </div>
 
 <!--

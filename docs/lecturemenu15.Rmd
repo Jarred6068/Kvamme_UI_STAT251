@@ -10,1246 +10,726 @@ output:
     toc_float:
       collapsed: true
       smooth_scroll: true
-## pdf_document: default   ## (already disabled before this change)
 ## NOTE: keep this a scalar (or a non-empty map). The form
 ##   output:
 ##     html_document: default
 ## silently discards the whole _site.yml output block - see _site.yml.
 always_allow_html: true
-header-includes:
-  \usepackage{float}
-  \usepackage{tikz}
-bibliography: misc/Week_15_bibs.bib
-urlcolor: blue
 ---
 
 <!--
-  SCOPE NOTE (Nov 9 2026). After the Nov 9 shift (see Course_Schedule.Rmd), Week 15 is Mon Nov 30
-  correlation and simple linear regression, Wed Dec 2 the coefficient of determination and slope tests,
-  Fri Dec 4 SLR continued (omnibus F-test, checking assumptions). Measures of association moved to Wed
-  Nov 18 (Week 13). Re-check this page against those dates before enabling it in _site.yml.
-  UPDATE (Nov 18 2026). Scatterplots, covariance, correlation and the Pearson correlation test are now taught on
-  Nov 18 and written up on the Week 13 page (lecturemenu13.Rmd). Mon Nov 30 is simple linear regression only.
-  When this page is rewritten, drop "Scatterplots and statistical associations" and "Measures of association"
-  below and link back to the Week 13 sections instead.
+  SCOPE (Nov 29 2026). Week 15 of Fall 2026. Rewritten from scratch; the 2024 page (scatterplots, measures of
+  association, regression, r^2, slope tests, assumptions) is in git history.
+  Mon Nov 30 (Lecture 33; deck lecture_slides/Week 15/2026/Week15_Lecture33_Slides_11_30_2026.pptx; figures and
+  number checks: assets/make_lecture33_figures.R) covers covariance and the correlation coefficient (carried from
+  Lecture 32, which stopped after the scatterplots) and an introduction to simple linear regression: the model,
+  slope and intercept, residuals and least squares, prediction, interpolation vs extrapolation. Covariance and
+  correlation were moved here from the Week 13 page and simplified to r = s_xy / (s_x s_y) (Jarred's choice).
+  The Pearson correlation test is NOT taught; it is optional reading under Resources -> Extras
+  (misc/Pearson-Correlation-Test.Rmd) and not on any exam.
+  Still to come on this page: Wed Dec 2 (coefficient of determination, tests for the slope) and Fri Dec 4 (the
+  F-test, checking assumptions).
+  Notation follows the 2024 notes: y = alpha + beta x + epsilon, fitted line y-hat = alpha-hat + beta-hat x.
+  Nov 30 2026 reorder (Jarred): open with Cramer V on two shaded tables vs three levels of linear association,
+  then covariance (sign + its weaknesses, no covariance example on the slides), r, and the linear model; the
+  vocabulary data now sit beside their own examples. Notes follow the same order.
+  House rules for this page: topic sections only (no lecture numbers or class days in the prose), every book
+  example quoted in full with a link, every number asserted in the setup chunk, fig.alt on every figure.
 -->
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 library(knitr)
 library(kableExtra)
-library(ggplot2)
-library(ggthemes)
-library(ggpubr)
-library(latex2exp)
-library(gganimate)
 
-path = 'Data/'
+fmt <- function(x, d = 2) formatC(x, format = 'f', digits = d)
+neg <- function(s) sub('-', '&minus;', s, fixed = TRUE)
+tab <- function(df, ...) kable(df, format = 'html', row.names = FALSE, escape = FALSE, ...) %>%
+  kable_classic(full_width = FALSE, html_font = "Cambria") %>%
+  kable_styling(bootstrap_options = 'striped')
+NAVY <- '#1F3864'; SHADE <- '#8FAADC'; RED <- '#C00000'
+splot <- function(x, y, xlab, ylab, ...) {
+  par(mar = c(4.5, 4.5, 1, 1), cex = 1.2)
+  plot(x, y, pch = 21, bg = SHADE, col = NAVY, cex = 1.6, xlab = xlab, ylab = ylab, ...)
+}
 
-##stat pack
-source('misc/stat251_tools.R')
+# vocabulary and age (OpenStax Example 12.5)
+age <- c(3, 4, 6, 7); voc <- c(655, 1098, 2463, 3195)
+dx <- age - mean(age); dy <- voc - mean(voc)
+stopifnot(mean(age) == 5, mean(voc) == 1852.75, identical(dx, c(-2, -1, 1, 2)),
+          identical(dy, c(-1197.75, -754.75, 610.25, 1342.25)),
+          identical(dx * dy, c(2395.5, 754.75, 610.25, 2684.5)), sum(dx * dy) == 6445, sum(dx^2) == 10,
+          round(sum(dy^2), 2) == 4178292.75, round(cov(age, voc), 2) == 2148.33,
+          round(sd(age), 3) == 1.826, round(sd(voc), 1) == 1180.2, round(cor(age, voc), 4) == 0.9971,
+          round(2148.33 / (1.826 * 1180.2), 3) == 0.997,
+          round(0.9971 * 1180.2 / 1.826, 1) == 644.5, coef(lm(voc ~ age))[[2]] == 644.5, 6445 / 10 == 644.5,
+          coef(lm(voc ~ age))[[1]] == -1369.75, -1369.75 + 644.5 * 1 == -725.25, -1369.75 + 644.5 * 5 == 1852.75)
 
+# 2010 National League (Data/NL_team_statistics.csv; RPG = Runs / 162)
+nl <- read.csv('Data/NL_team_statistics.csv')
+stopifnot(nrow(nl) == 16, round(cov(nl$Runs, nl$W), 1) == 392.7, round(cov(nl$RPG, nl$W), 2) == 2.42,
+          all.equal(cov(nl$Runs, nl$W) / cov(nl$RPG, nl$W), 162), round(sd(nl$Runs), 1) == 58.4,
+          round(sd(nl$RPG), 3) == 0.360, round(sd(nl$W), 1) == 10.8, round(392.7 / (58.4 * 10.8), 2) == 0.62,
+          round(2.42 / (0.360 * 10.8), 2) == 0.62, round(cor(nl$Runs, nl$W), 3) == 0.624,
+          round(cov(nl$ERA, nl$W), 2) == -4.38, round(sd(nl$ERA), 3) == 0.478,
+          round(-4.38 / (0.478 * 10.8), 2) == -0.85, round(0.478 * 10.8, 3) == 5.162, round(cor(nl$ERA, nl$W), 3) == -0.850)
+
+# the two shaded tables (speeding and cell phones, OpenStax Example 3.20; saliva vs swab, de Oliveira et al. 2021)
+cramer <- function(M) unname(sqrt(chisq.test(M, correct = FALSE)$statistic / (sum(M) * (min(dim(M)) - 1))))
+SP <- matrix(c(25, 280, 45, 405), 2, byrow = TRUE); SW <- matrix(c(119, 5, 33, 243), 2, byrow = TRUE)
+stopifnot(round(cramer(SP), 2) == 0.03, round(cramer(SW), 2) == 0.80, sum(SW) == 400,
+          identical(round(100 * SP[, 1] / rowSums(SP)), c(8, 10)), identical(round(100 * SW[, 1] / rowSums(SW)), c(96, 12)))
+
+# third exam / final exam (OpenStax Example 12.6, Example 12.11)
+x3 <- c(65, 67, 71, 71, 66, 75, 67, 70, 71, 69, 69)
+yF <- c(175, 133, 185, 163, 126, 198, 153, 163, 159, 151, 159)
+fx <- lm(yF ~ x3)
+stopifnot(round(mean(x3), 2) == 69.18, round(sd(x3), 3) == 2.857, round(mean(yF), 2) == 160.45,
+          round(sd(yF), 2) == 20.80, round(cor(x3, yF), 4) == 0.6631,
+          round(coef(fx)[[2]], 2) == 4.83, round(coef(fx)[[1]], 2) == -173.51,
+          round(0.6631 * 20.80 / 2.857, 3) == 4.828, round(160.45 - 4.828 * 69.18, 1) == -173.6,
+          round(-173.51 + 4.83 * 73, 2) == 179.08, round(-173.51 + 4.83 * 66, 2) == 145.27,
+          round(126 - (-173.51 + 4.83 * 66), 2) == -19.27, round(-173.51 + 4.83 * 90, 2) == 261.19,
+          round(sum(resid(fx)^2), 1) == 2424.3, abs(mean(resid(fx))) < 1e-10)
+
+# Svetlana and Ethan (OpenStax Example 12.4, Try It 12.4)
+stopifnot(25 + 15 * 3 == 70, 25 + 20 * 2.5 == 75)
+
+# Amelia's jump shots (OpenStax Try It 12.5)
+hrs <- c(5, 7, 9, 10, 11, 12); pts <- c(15, 22, 28, 31, 33, 36)
+stopifnot(mean(hrs) == 9, mean(pts) == 27.5, round(sd(hrs), 3) == 2.608, round(sd(pts), 3) == 7.765,
+          round(cor(hrs, pts), 4) == 0.9976, round(0.9976 * 7.765 / 2.608, 2) == 2.97,
+          round(27.5 - 2.97 * 9, 2) == 0.77, round(coef(lm(pts ~ hrs))[[2]], 2) == 2.97,
+          round(coef(lm(pts ~ hrs))[[1]], 2) == 0.76, round(0.77 + 2.97 * 8, 2) == 24.53)
+
+# SCUBA dive times (OpenStax Try It 12.6)
+dep <- c(50, 60, 70, 80, 90, 100); tm <- c(80, 55, 45, 35, 25, 22)
+fs <- lm(tm ~ dep)
+stopifnot(mean(dep) == 75, round(mean(tm), 2) == 43.67, round(sd(dep), 2) == 18.71, round(sd(tm), 2) == 21.65,
+          round(cor(dep, tm), 4) == -0.9629, round(-0.9629 * 21.65 / 18.71, 3) == -1.114,
+          round(43.67 - (-1.114) * 75, 2) == 127.22, round(coef(fs)[[1]], 2) == 127.24,
+          round(coef(fs)[[2]], 2) == -1.11, round(127.24 - 1.11 * 110, 2) == 5.14,
+          round(127.24 - 1.11 * 65, 2) == 55.09)
+
+# ice cream cones (OpenStax Section 12.3, Table 12.5)
+tF <- c(70, 85, 65, 72, 80, 61, 75, 78, 68); cones <- c(105, 240, 49, 147, 231, 38, 193, 196, 89)
+fi <- lm(cones ~ tF)
+ic_fit <- -567.48 + 9.78 * tF; ic_res <- cones - ic_fit
+stopifnot(round(coef(fi)[[1]], 2) == -567.48, round(coef(fi)[[2]], 2) == 9.78, round(cor(tF, cones), 3) == 0.975,
+          identical(round(ic_res, 2), c(-12.12, -23.82, -19.22, 10.32, 16.08, 8.90, 26.98, 0.64, -8.56)),
+          round(-567.48 + 9.78 * 75, 1) == 166.0, round(-567.48 + 9.78 * 40, 2) == -176.28)
+
+# American League batting average and runs per game (Data/AL_team_statistics.csv; 2024 notes example)
+al <- read.csv('Data/AL_team_statistics.csv')
+fa <- lm(scoring ~ batting, data = al)
+stopifnot(nrow(al) == 14, round(mean(al$batting), 4) == 0.2597, round(sd(al$batting), 5) == 0.01257,
+          round(mean(al$scoring), 3) == 4.451, round(sd(al$scoring), 4) == 0.5767, round(cor(al$batting, al$scoring), 3) == 0.568,
+          round(0.568 * 0.5767 / 0.01257, 2) == 26.06, round(4.451 - 26.06 * 0.2597, 2) == -2.32,
+          round(coef(fa)[[2]], 2) == 26.07, round(coef(fa)[[1]], 2) == -2.32,
+          round(-2.32 + 26.07 * 0.250, 2) == 4.20, round(26.07 * 0.010, 2) == 0.26,
+          min(al$batting) == 0.236, max(al$batting) == 0.276)
 ```
 
-# Lecture 30
+This chapter is about two **quantitative** variables measured on the same individuals. The
+[Week 13 notes](lecturemenu13.html#scatterplots) ended with a picture of such a relationship, the scatterplot,
+described in words as positive or negative, linear or curved, strong or weak. Here we first put a **number** on
+the strength of a linear relationship (the covariance and the correlation coefficient $r$), and then go one step
+further and **fit a straight line** to it, so that one variable can be used to predict the other. That second
+step is **simple linear regression**.
 
-In many studies, the goal is to show that changes in one or more explanatory variables actually cause changes in a response variable. The statistical techniques we will describe this week will require us to distinguish between explanatory and response variables. You will often see explanatory variables called the **independent variable** and response variable called the **dependent variable**. The idea behind this language is that the response variable depends on the outcomes of the explanatory variable (if they share a statistical relationship).  
+The textbook sections are
+[OpenStax 12.1](https://openstax.org/books/introductory-statistics-2e/pages/12-1-linear-equations),
+[12.3](https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation) and
+[12.5](https://openstax.org/books/introductory-statistics-2e/pages/12-5-prediction).
 
-## Scatterplots and statistical associations
+# Measuring strength of association
 
-A **scatterplot** is a type of descriptive plot that shows the relationship between two quantitative variables (denoted $X$ and $Y$) measured on the same individual usually. The horizontal axis is called the $x$-axis and the vertical axis is called the $y$-axis. Typically the independent or explanatory variable is represented on the $x$-axis and the response variable is represented on the $y$-axis. Consider the four scatterplots below which plot the relationship between the independent variable $X$ and the dependent variable $Y$:
+## Association in categorical data
 
-```{r, echo=FALSE, warning=F, message=F, fig.height=8, fig.width=10, fig.alt = "Six scatterplots of Y against X labelled A to F. A: a shapeless cloud with no trend. B: a moderate negative linear trend. C: a strong, tight positive linear trend. D: every point at the same Y value, a flat horizontal row. E: a curved, increasing pattern. F: two separate clusters of points following a decreasing curve."}
-set.seed(123)
-x1 = rnorm(50, 5, 2)
-x2 = rnorm(50, 10, 5)
-x3 = c(rnorm(25, 5, 0.5), rnorm(25, 10, 1))
-y1 = rnorm(50)
-y2 = -0.6*x1+rnorm(50)
-y3 = 0.9*x2+rnorm(50)
-y4 = rep(1, 50)
-y5 = 0.1*x1^2+rnorm(50, 0, 0.1)
-y6 = -1*log(x3)+rnorm(50, 0, 0.1)
-df = cbind.data.frame(x1, x2, x3, y1, y2, y3, y4, y5, y6)
+For two **categorical** variables, [Cramér's V](lecturemenu13.html#cramérs-v-how-strong-is-an-association)
+measures the strength of an association:
+$$V = \sqrt{\frac{X^2_{obs}}{n\,(k - 1)}}, \qquad k = \text{the smaller of the number of rows and the number of columns.}$$
 
-p1 = ggplot(data =df, aes(x = x1, y = y1))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('X')+
-  ylab('Y')+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
+* **$0 \leq V \leq 1$:** 0 means no association, and 1 a perfect one, where knowing one variable tells you the other.
+* **It does not grow with $n$.** $X^2$ does: the same study with ten times the subjects gives ten times the
+  $X^2$, but the same $V$.
+* **It is a description, not a test.** The chi-square test asks *whether* there is an association; $V$ says how
+  *strong* it is.
 
-p2 = ggplot(data =df, aes(x = x1, y = y2))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('X')+
-  ylab('Y')+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
+The two tables below show what that number is measuring. Each cell gives the count and, in brackets, the **row percentage**, and the cells
+are shaded by that percentage: the darker the cell, the larger the share of its row.
 
-p3 = ggplot(data =df, aes(x = x2, y = y3))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('X')+
-  ylab('Y')+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
-
-p4 = ggplot(data =df, aes(x = x2, y = y4))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('X')+
-  ylab('Y')+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
-
-
-p5 = ggplot(data =df, aes(x = x1, y = y5))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('X')+
-  ylab('Y')+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
-
-p6 = ggplot(data =df, aes(x = x3, y = y6))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('X')+
-  ylab('Y')+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
-
-
-
-ggarrange(p1, p2, p3, p4, p5, p6, labels = c("A","B","C","D","E","F"), nrow = 2, ncol = 3)
-
-
-
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "Two shaded two-by-two tables. Left, speeding and cell phones, Cramér's V = 0.03: cell phone users had 25 speeding violations (8 percent) and 280 drivers with none (92 percent); non-users had 45 violations (10 percent) and 405 with none (90 percent). The two rows are shaded almost identically. Right, saliva and swab tests, Cramér's V = 0.80: of patients with a positive saliva test, 119 (96 percent) were swab positive and 5 (4 percent) swab negative; of patients with a negative saliva test, 33 (12 percent) were swab positive and 243 (88 percent) swab negative. The dark cell moves from one column to the other between the two rows."}
+knitr::include_graphics('assets/l33_cramer.png')
 ```
 
-* Which of these plots indicate a statistical association between the two variables and which do not?
+* **Speeding and cell phones** ([OpenStax Example 3.20](https://openstax.org/books/introductory-statistics-2e/pages/3-4-contingency-tables);
+  the book calls the data fictional). 8% of cell phone users and 10% of non-users had a speeding violation.
+  The two rows look almost the same, so knowing whether a driver uses a cell phone tells us almost nothing
+  about speeding: $V = 0.03$.
+* **Saliva and swab COVID tests** (400 patients who gave both samples; de Oliveira et al., 2021). 96% of the
+  patients with a positive saliva test also had a positive swab, but only 12% of those with a negative saliva
+  test did. The rows are very different, so one test's result tells us a lot about the other's: $V = 0.80$.
 
-How do you interpret a scatterplot?
+The more the rows' percentages differ from one another, the larger $V$.
 
-  * look for an overall patterns of the points in each plot
-  
-  * You can describe the overall pattern in three terms: **form**, **direction** and **strength**
-  
-    * **form**: do the points form a line, a curve, or a cloud? if the points follow roughly a straight line we say that they are **linear** in form, and if the points follow a curve we would say that they are **non-linear** in form. 
-    
-    * **direction**: which direction do the points trend as you move left to right across the values of the explanatory variable
-    
-    * **strength**: if there is a pattern, are the points loose and spread out? or are they tightly packed together?
+## Association in quantitative data
 
-In general, we say that two variables are **positively associated** when larger values of the explanatory variable are paired with larger values of the response variable. Conversely, we say that two variables are **negatively associated** if larger values of the explanatory variable are paired with smaller values of the response. 
-
-It may also be important to note if the points form specific clusters as this may indicate a hidden grouping in the data that is not accounted for by the independent variable. When a scatterplot shows distinct clusters it is often most useful to describe the pattern in each cluster.
-
-
-## Measures of association
-
-As we just saw, scatterplots display the form, direction, and strength of the relationship between two quantitative variables. Linear (straight-line) relationships are often of interest because they occur most often. If the points in a scatterplot lie close to a straight line we say that they have a strong linear relationship. However, scatterplots can be misleading when trying to judge the strength of a linear relationship. Consider the two plots below which show the relationship between highway fuel efficiency (in miles per gallon) and weight of cars from the classic 1993 New Car dataset [@lock1993; @MASS].
-
-
-
-```{r, echo=FALSE, warning=F, message=F, fig.height=6, fig.width=10, fig.alt = "Two side-by-side scatterplots of the same 93 cars, car weight against highway MPG, both showing heavier cars getting lower MPG. The left plot is zoomed to the data, so the points look spread out; the right plot uses wide axes (MPG 0 to 70, weight 1000 to 5000), so the points look like a tight downward band."}
-set.seed(123)
-
-
-p1 = ggplot(data =MASS::Cars93, aes(x = MPG.highway, y = Weight))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('MPG Highway')+
-  ylab('Weight')+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
-
-p2 = ggplot(data =MASS::Cars93, aes(x = MPG.highway, y = Weight))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  scale_x_continuous(limits = c(0, 70))+
-  scale_y_continuous(limits = c(1000, 5000))+
-  xlab('MPG Highway')+
-  ylab('Weight')+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
-
-
-
-
-
-ggarrange(p1, p2, nrow = 1, ncol = 2)
-
-
-
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "Three simulated scatterplots of 40 points each. Left, titled strong: the points form a tight band rising from lower left to upper right. Middle, titled moderate: the points still rise from left to right but are widely scattered around that trend. Right, titled none: a shapeless cloud with no upward or downward trend."}
+knitr::include_graphics('assets/l33_levels.png')
 ```
 
+For two **quantitative** variables we have so far judged strength by eye: the left plot shows a strong
+association, the middle one a moderate association, and the right one none. For the 2010 National League teams
+we called the relationship between runs scored and wins "moderate" and the one between team ERA and wins
+"strong" the same way, and how strong a scatterplot *looks* depends on how its axes are drawn. We want a
+number that does for a scatterplot what Cramér's V does for a table.
 
-* Which plot shows a stronger linear relationship?
+What should a number for the strength of a **linear** relationship between two quantitative variables do?
 
-This was a rhetorical question since both plots depict the same data. However, the plot on the right spans a larger range on both the $x$ and $y$ axes. This example demonstrates that the way data is plotted can mislead our perception of the strength of a linear relationship, showing that humans are not always reliable judges in this regard. Therefore, we need to follow our general strategy of following up any graphical display with a numerical measure to help us interpret what we see. 
+* Its **sign** should give the direction: positive when larger $x$ goes with larger $y$, negative when larger
+  $x$ goes with smaller $y$.
+* Its **size** should give the strength: how closely the points follow a straight line.
+* It should **not depend on the units**. Counting runs per game instead of runs per season does not make the
+  relationship between runs and wins any stronger or weaker, so the number should not change.
 
-In general when employing numerical measures of association our data generally constitute measurements on two quantitative variables $X$ and $Y$ measured on $n$ individuals
+The covariance gets the first property. The correlation coefficient gets all three.
 
-\[ X = \{x_1, x_2, x_3, \cdots x_n\} \]
+# Covariance and correlation
 
-\[ Y = \{y_1, y_2, y_3, \cdots y_n\} \]
+## Covariance
 
-Each pair of $x$ and $y$ values $(x_i, y_i)$ constitutes a point in a scatterplot of these two variables so that there are $n$ total points in the plot. One measure of association between two variables is called **covariance**. Recall that the sample variance is a numerical measure of the spread of a variable and gives the average size of the squared deviation from the mean. Covariance is the joint variability between two variables $X$ and $Y$ defined as 
+Each point's **deviations** say how far it is from the two means: $x_i - \bar{x}$ is how far its $x$ value is
+above (+) or below (&minus;) the mean of $x$, and $y_i - \bar{y}$ does the same for $y$. The **covariance** of
+$x$ and $y$ is the average product of the two deviations:
+$$s_{xy} = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{n - 1}.$$
+As with the sample variance, we divide by $n - 1$. In fact the covariance of a variable with *itself* is its
+variance: $s_{xx} = \sum (x_i - \bar{x})^2/(n - 1) = s_x^2$.
 
-\[Cov(X,Y) = \sum_i \frac{(x_i-\bar{x})(y_i - \bar{y})}{n-1}\]
+**Why the sign works.** Draw a dashed line at $\bar{x}$ and another at $\bar{y}$. They cut the scatterplot into
+four quadrants.
 
-In general, if two variables share a strong positive or strong negative relationship, they will have a large positive or large negative covariance, and if two variables are independent their covariance should be close to zero. Consider the first three scatterplots and the covariances between $X$ and $Y$ from *figure 1* seen earlier
-
-
-```{r, echo=FALSE, warning=F, message=F, fig.height=6, fig.width=10, fig.alt = "Three scatterplots repeating plots A, B and C from figure 1, each titled with its covariance: the no-trend cloud has Cov(X,Y) = -0.2, the moderate negative trend has Cov(X,Y) = -2.4, and the strong positive trend has Cov(X,Y) = 18.2."}
-set.seed(123)
-x1 = rnorm(50, 5, 2)
-x2 = rnorm(50, 10, 5)
-x3 = c(rnorm(25, 5, 0.5), rnorm(25, 10, 1))
-y1 = rnorm(50)
-y2 = -0.6*x1+rnorm(50)
-y3 = 0.9*x2+rnorm(50)
-
-df = cbind.data.frame(x1, x2, y1, y2, y3)
-
-p1 = ggplot(data =df, aes(x = x1, y = y1))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('X')+
-  ylab('Y')+
-  ggtitle(TeX(paste0('$Cov(X,Y) = ', round(cov(x1, y1),1), '$')))+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
-
-p2 = ggplot(data =df, aes(x = x1, y = y2))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('X')+
-  ylab('Y')+
-  ggtitle(TeX(paste0('$Cov(X,Y) = ', round(cov(x1, y2),1), '$')))+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
-
-p3 = ggplot(data =df, aes(x = x2, y = y3))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('X')+
-  ylab('Y')+
-  ggtitle(TeX(paste0('$Cov(X,Y) = ', round(cov(x2, y3),1), '$')))+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
-
-
-
-
-
-ggarrange(p1, p2, p3, nrow = 1, ncol = 3)
-
-
-
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "The moderate simulated scatterplot with a dashed vertical line at the mean of x and a dashed horizontal line at the mean of y, dividing it into four quadrants. The upper-right and lower-left quadrants are shaded and labelled plus times plus equals plus and minus times minus equals plus; the upper-left and lower-right are labelled minus times plus equals minus and plus times minus equals minus. Most points sit in the two shaded quadrants; the ten or so points in the other two quadrants are coloured red."}
+knitr::include_graphics('assets/l33_quadrants.png')
 ```
 
-As we can see from above the plots that show a stronger linear relationship are paired with larger covariances for $X$ and $Y$. However, you may have noticed that covariance depends on the units of $X$ and $Y$. This makes covariance hard to interpret because one or both of the variables exists on a large scale the covariance will naturally take on large values. Consider the scatterplot below which shows the relationship and covariance between median house value and population for 30 districts in California from 1990 [@geron2022hands]
+The product $(x_i - \bar{x})(y_i - \bar{y})$ is
 
+* **positive** in the upper-right quadrant (above average on both: $(+)(+)$) and in the lower-left quadrant
+  (below average on both: $(-)(-)$);
+* **negative** in the other two quadrants (above average on one variable and below on the other; the red points).
 
-```{r, echo=FALSE, warning=F, message=F, fig.height=6, fig.width=8, fig.alt = "Scatterplot of median house value against population for 30 California districts, titled with a covariance of about 26.4 million. Most districts have populations under about 2000 and the points show only a weak, scattered upward tendency."}
-set.seed(222)
+A positive association puts most points in the two positive quadrants, so the products add up to a positive
+number, as in the plot. A negative association puts most points in the two negative quadrants. With no
+association the points spread over all four, and the positive and negative products roughly cancel. So:
 
-hs = read.csv(file = paste0(path, 'housing.csv'))
-samp = hs[sample(1:dim(hs)[1], 30),]
+* **the sign of the covariance gives the direction:** positive for a positive association, negative for a
+  negative one, near 0 when there is no linear association.
 
+## The trouble with covariance
 
+The covariance gets the direction right, but it is a poor measure of **strength**:
 
-kable(samp[, c(6,9)], format = 'html', digits = 2, col.names = c('Population of District', 'Median Home Value'),
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
+* **Its units are the product of the two variables' units.** For the National League teams, with $x$ = runs
+  scored and $y$ = wins, the covariance is measured in "runs &times; wins", a unit no one can picture.
+* **It has no fixed range.** It can be any size, so there is no maximum to compare it with. The runs-and-wins
+  covariance is $392.7$; is that large or small? There is no way to tell from the number alone.
+* **Its size depends on the units.** For the same 16 teams,
+  $$s_{xy}(\text{runs}, \text{wins}) = 392.7, \qquad s_{xy}(\text{runs per game}, \text{wins}) = 2.42.$$
+  These are the same teams and the same relationship. Runs per game is runs divided by 162, so every
+  deviation $x_i - \bar{x}$ is 162 times smaller, and so is the covariance ($392.7/162 = 2.42$).
 
+What we want is a number with **no units on a fixed scale**, like Cramér's V.
 
-ggplot(data =samp, aes(x = population, y = median_house_value))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('Population')+
-  ylab('Median House Value')+
-  ggtitle(TeX(paste0('$Cov(X,Y) = ', round(cov(samp$population, samp$median_house_value),1), '$')))+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
+## The correlation coefficient
 
+The fix is to divide the covariance by **both standard deviations**. The **correlation coefficient** is
+$$r = \frac{s_{xy}}{s_x \, s_y}.$$
+It is often called **Pearson's correlation**, after Karl Pearson, who developed it around 1900. Dividing by
+$s_x$ cancels the units of $x$ and dividing by $s_y$ cancels the units of $y$, so $r$ is a pure number.
+(Equivalently, $r$ is the covariance of the two variables' $z$-scores.)
 
+* **$-1 \leq r \leq 1$.** The sign of $r$ is the sign of the covariance: positive $r$ for a positive association,
+  negative $r$ for a negative one.
+* **$r = 1$ or $r = -1$** only when every point lies exactly on a straight line. The closer $r$ is to $\pm 1$,
+  the more tightly the points hug a line.
+* **$r$ near 0** means little or no **linear** association.
+* **$r$ has no units**, so changing the units of either variable does not change it. Runs per game has a
+  standard deviation 162 times smaller than runs, which exactly undoes the 162-times-smaller covariance:
+  $$\frac{392.7}{58.4 \times 10.8} = 0.62 \qquad \text{and} \qquad \frac{2.42}{0.360 \times 10.8} = 0.62.$$
+* **$r$ does not care which variable is $x$.** The correlation of $x$ with $y$ equals the correlation of $y$ with $x$.
+
+There is no single official scale, but a rough guide for describing $|r|$ is: below about 0.3 weak, 0.3 to 0.7
+moderate, above 0.7 strong.
+
+## Practice: runs, ERA and wins
+
+*Do runs win games?* Baseball analysts say teams win by scoring runs. For the 16 National League teams in 2010,
+with $x$ = runs scored in the season and $y$ = games won, the covariance is $s_{xy} = 392.7$, and the standard
+deviations are $s_x = 58.4$ runs and $s_y = 10.8$ wins. Find and interpret $r$.
+
+**Solution.** $r = 392.7/(58.4 \times 10.8) = 392.7/630.7 = 0.62$: a **moderate, positive, linear** relationship.
+Teams that score more runs tend to win more games, but with a fair amount of scatter. (Unrounded, $r = 0.624$.)
+
+*Does a lower ERA mean more wins?* A team's ERA (earned run average) is the number of runs its pitchers allow per
+nine innings, so a *lower* ERA is better. For the same teams, with $x$ = team ERA and $y$ = wins,
+$s_{xy} = -4.38$, $s_x = 0.478$ and $s_y = 10.8$. Find and interpret $r$. Which variable, runs or ERA, has the
+stronger linear association with wins?
+
+**Solution.** $r = -4.38/(0.478 \times 10.8) = -4.38/5.162 = -0.85$: a **strong, negative, linear**
+relationship. Teams whose pitchers allow fewer runs win more games. ERA has the stronger association with wins,
+because $|-0.85| > 0.62$: the sign of $r$ gives only the direction, and its size gives the strength. Both
+numbers match how the [two scatterplots](lecturemenu13.html#data-the-2010-national-league) looked.
+
+## Example: computing r from the data
+
+When only the raw data are given, find the deviations first.
+
+*From [OpenStax Introductory Statistics 2e, Section 12.2, Example 12.5](https://openstax.org/books/introductory-statistics-2e/pages/12-2-scatter-plots):*
+
+> An educational researcher collects data on the vocabulary size of children as a function of age. The data is
+> shown in Table 12.1. Is there a relationship between age and vocabulary size for young children? Construct a
+> scatter plot. Let $x$ = Child's Age, and let $y$ = Vocabulary Size.
+
+```{r, echo=FALSE}
+tab(data.frame(c('Age $x$ (years)', 'Vocabulary $y$ (words)'), rbind(age, voc)), col.names = c('Child', 1:4),
+    align = 'l')
 ```
 
-Even though the plot doesn't really show a strong relationship between these two variables the covariance we compute is a whopping `r format(round(cov(samp$population, samp$median_house_value)), big.mark = ',', scientific = FALSE)`. Moreover, because our two variables have different units, the units of the covariance we computed are nonsensical. Since covariance is not straight-forward to interpret, it is not typically used to measure the strength of a linear relationship. Instead, a similar measure called **correlation** is the statistical measure that is most often used to determine the strength of the linear relationship between two quantitative variables. We can think of correlation as a type of standardized, unitless covariance. Essentially, correlation is a scaled form of covariance that allows for clearer interpretation of the relationship between two quantitative variables.
+The book only asks for the scatterplot; the covariance and correlation worked out here, and the regression line
+[later on](#the-vocabulary-line), are ours. Find the covariance, the standard deviation of age and the
+correlation, and describe the relationship. The standard deviation of vocabulary is $s_y = 1180.2$ words.
 
-For each individual there is a height $x_i$ and a weight $y_i$. Correlation is defined as
+**Solution.** The means are $\bar{x} = 5$ years and $\bar{y} = 1852.75$ words. Build a table of deviations and
+their products:
 
-\[r_{x,y} = \frac{1}{n-1}\sum_i \left(\frac{x_i - \bar{x}}{s_x}\right) \left(\frac{y_i - \bar{y}}{s_y}\right)  = \frac{Cov(X,Y)}{\sqrt{s_x^2s_y^2}}\]
-
-The symbol $r_{x,y}$ is used to denote the sample correlation between variables $X$ and $Y$. From the formula above, we can see that the correlation coefficient $r_{x,y}$ is the covariance of $X$ and $Y$ standardized by the individual standard deviations for each variable. The result is that the $r$ has no units and represents the average of the products of the standardized $X$ and $Y$ values across all $n$ observations. This gives the correlation coefficient several nice properties:
-
-  * it ranges in value from $-1$ to $+1$. Values close to $-1$ indicate strong negative associations and values close to $+1$ indicate strong positive associations. 
-  
-  * A correlation coefficient of exactly positive or negative one indicates a perfect linear relationship
-  
-  * values at or close to zero indicate little or no association between the variables. 
-  
-  * Unlike covariance, the value of the sample correlation will NOT change when the units of one or more of the variables are changed. This is because we standardize the deviations to have no units. 
-  
-
-It's important to note that correlation can only be used to measure the strength of **linear** relationships between two variables. It cannot accurately describe **non-linear** (curved) relationships. It is also not a resistant measure. Outliers will have a significant effect on the value of the correlation coefficient
-  
-  
-In the earlier example comparing population to median home value, the correlation coefficient between these two variables is $r \approx 0.2$. Now consider the first three plots from *figure 1* but this time with correlations plotted for each scatterplot
-
-
-```{r, echo=FALSE, warning=F, message=F, fig.height=6, fig.width=10, fig.alt = "The same three scatterplots, now titled with correlations: the no-trend cloud has r = -0.1, the moderate negative trend has r = -0.8, and the strong positive trend has r = 1 (rounded)."}
-set.seed(123)
-x1 = rnorm(50, 5, 2)
-x2 = rnorm(50, 10, 5)
-x3 = c(rnorm(25, 5, 0.5), rnorm(25, 10, 1))
-y1 = rnorm(50)
-y2 = -0.6*x1+rnorm(50)
-y3 = 0.9*x2+rnorm(50)
-
-df = cbind.data.frame(x1, x2, y1, y2, y3)
-
-p1 = ggplot(data =df, aes(x = x1, y = y1))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('X')+
-  ylab('Y')+
-  ggtitle(TeX(paste0('$r_{x,y} = ', round(cor(x1, y1),1), '$')))+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
-
-p2 = ggplot(data =df, aes(x = x1, y = y2))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('X')+
-  ylab('Y')+
-  ggtitle(TeX(paste0('$r_{x,y} = ', round(cor(x1, y2),1), '$')))+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
-
-p3 = ggplot(data =df, aes(x = x2, y = y3))+
-  geom_point(size = 3, shape = 21, color = 'black', fill = 'lightgrey')+
-  theme_bw()+
-  xlab('X')+
-  ylab('Y')+
-  ggtitle(TeX(paste0('$r_{x,y} = ', round(cor(x2, y3),1), '$')))+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 14))
-
-
-
-
-
-ggarrange(p1, p2, p3, nrow = 1, ncol = 3)
-
-
-
-```
-  
-
-Computing the covariance or correlation is not an easy task. The formulas are quite involved and infeasible for any large number of observations. Thus it is best to rely on software to easily compute correlations. However, we can get a feel of the mechanics of correlation by computing it for a small number of observations. Try the example below 
-
-
-
-
-**Try it out**: Consider the following dataset which is the height and weight for three adults
-
-```{r, echo=FALSE, warning=F, message=F}
-set.seed(123)
-hw = read.csv(paste0(path, 'SOCR-HeightWeight.csv'))
-samphw = hw[sample(1:dim(hw)[1], 3),2:3]
-df = rbind.data.frame(cbind.data.frame(Index = paste0('individual ', c(1:3)), 
-                      round(samphw$Height.Inches., 1), round(samphw$Weight.Pounds.,1)),
-                      `Sample Mean` = c('Sample Mean', round(c(mean(samphw$Height.Inches.), mean(samphw$Weight.Pounds.)), 1)),
-                      `Sample SD` = c('Sample SD', round(c(sd(samphw$Height.Inches.), sd(samphw$Weight.Pounds.)), 2)))
-
-kable(df, format = 'html', digits = 2, col.names = c('Index', 'Height (inches)', 'Weight (pounds)'),
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-
-
-
+```{r, echo=FALSE}
+tab(data.frame(c(age, '**Sum**'), c(voc, ''), c(neg(fmt(dx, 0)), '0'), c(neg(fmt(dy, 2)), '0'),
+               c(fmt(dx * dy, 2), '**6445**'), c(fmt(dx^2, 0), '**10**')),
+    col.names = c('Age $x_i$', 'Words $y_i$', '$x_i - \\bar{x}$', '$y_i - \\bar{y}$',
+                  '$(x_i - \\bar{x})(y_i - \\bar{y})$', '$(x_i - \\bar{x})^2$'), align = 'l')
 ```
 
-Let us start by computing the sample covariance for height and weight
+Every product is positive: the two younger children are below both means, and the two older children are above
+both. The deviations in each column add to zero, which is a good check on the arithmetic.
 
-\[Cov(\text{Height},\text{Weight}) = \frac{(69.8 - 68.3)(140.9 - 131)}{3-1}+\frac{(69.8 - 68.3)(129 - 131)}{3-1}+\frac{(65.4 - 68.3)(123.2 - 131)}{3-1} \]
-\[ \approx 17.24\]
+1. **Covariance:** $s_{xy} = \dfrac{6445}{4 - 1} = 2148.33$ year-words.
+2. **Standard deviation of age:** $s_x = \sqrt{\dfrac{10}{4 - 1}} = \sqrt{3.333} = 1.826$ years.
+3. **Correlation:**
+   $$r = \frac{s_{xy}}{s_x s_y} = \frac{2148.33}{1.826 \times 1180.2} = \frac{2148.33}{2155.0} = 0.997.$$
 
-The correlation is given by
+The relationship between age and vocabulary is **very strong, positive and linear**: the four points lie almost
+exactly on a straight line. (With only four children we should not read too much into it.)
 
-\[ r = \frac{17.24}{\sqrt{2.54^2\cdot 9.02^2}} \approx 0.75\]
+## Guess the correlation
 
-
-
-
-## Introduction to simple linear regression
-
-Correlation measures the strength of a linear relationship between two variables, but what if you want to go a step further and find the best-fit line that connects those dots? That's where linear regression comes in. It's a statistical technique that finds the straight line that best describes the relationship between two quantitative variables, often visualized on a scatterplot. The most basic version of this technique, where you fit a line to two quantitative variables, is called *simple linear regression*. 
-
-When a scatterplot shows a linear pattern we can describe the overall linear relationship by drawing a line through the points. Of course any line that we draw will not touch all of the points. But we would like any line that we draw to come as close to all of the points as possible. A regression line of this sort gives a compact description of how a response variable $y$ changes as an explanatory variable $x$ changes. 
-
-
-It turns out that the line that comes as close as possible to all of the points is the line that minimizes the squared deviations of the **residuals**. 
-
-```{r, echo=FALSE, warning=F, message=F, fig.alt = "Scatterplot of five points with a dotted upward-sloping regression line. A solid red vertical segment joins each point to the line, showing its residual; some points lie above the line and some below."}
-set.seed(222)
-X = runif(5)
-Y = 0.5*X+rnorm(5)
-
-mod = lm(Y~X)
-
-ggplot()+
-  theme_bw()+
-  geom_abline(slope = mod$coefficients[2], 
-              intercept = mod$coefficients[1],
-              linetype = 'dotted', 
-              size = 1)+
-  geom_segment(aes(x = X, y = Y, xend = X, yend = mod$fitted.values),
-               size = 1.2, color ='red')+
-  geom_point(aes(x = X, y = Y), 
-                    shape = 21, size = 4.5, 
-                    color = 'black', fill = 'grey')#+
-  #geom_text(aes(x = 0.5, y =2), label = TeX(paste0('$SS_E = ', round(sum(mod$residuals^2),2), '$')),
-  #          color= 'red')
-  
-
-
-
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "Six simulated scatterplots of 50 points each, labelled A to F. A: a tight upward band. B: a loose downward band. C: a round cloud. D: a moderately tight upward band. E: a very tight downward band. F: a loose cloud tilted slightly upward."}
+knitr::include_graphics('assets/l32_guess.png')
 ```
 
+Guess $r$ for each plot before reading on.
 
-Residuals are the vertical distances (red lines in the plot above) between each point and the regression line. If you think of the regression line as our best guess at the relationship between $X$ and $Y$, then the residuals represent the error in that guess for each point. The line that "best" fits the data is the one with the smallest average residual—essentially, the one with the least error across all the points in the plot. This line gives us the best model to describe the relationship between the $X$ and $Y$ variables. You can take a look at [this GeoGebra line-fitting activity](https://www.geogebra.org/m/xC6zq7Zv) to practice fitting the "best" line.
+**Answers.** A: 0.93. B: $-0.55$. C: $-0.14$. D: 0.71. E: $-0.94$. F: 0.40.
 
+## Cautions
 
-# Lecture 31
-
-Monday was about *describing* the association between two quantitative variables: a scatterplot to see it, and the correlation coefficient to measure its strength and direction. Today we move from describing that association to *modelling* it. We will write down a straight-line model for the relationship, find the line that fits the data best, use it to predict values of the response, and then measure how much of the variation in the response that line actually explains.
-
-## The simple linear model
-
-We learned on Monday that a scatterplot can be used to visualize and check for a **linear** relationship between two quantitative variables. We also learned that straight line fitted through the data points can be used to describe that trend. We will use the notation 
-
-\[ \hat{y}_i = \alpha + \beta x_i \]
-
-to display this line mathematically, called the **regression line**. The equation above is often referred to as the *prediction equation*. The symbol $\hat{y}_i$ represents the *predicted value* for the $i^{th}$ observation of the dependent variable $Y$ given the $i^{th}$ value of the independent variable $x_i$. The symbol $\alpha$ is called the $y$-axis intercept and $\beta$ is called the slope. The **slope** of a regression line relating $X$ and $Y$ describes how much $\hat{y}$ changes per unit change in $X$ (sometimes called *rise over run*). This is visualized in the plot below. 
-
-
-```{r, echo=FALSE, warning=F, message=F, fig.alt = "A dotted upward-sloping regression line on axes X (3 to 7) and Y, with a few points. At X = 5 a red point sits just below the line; a horizontal segment labelled 'Change in X' runs from the line to the point and a vertical segment labelled 'Change in Y' runs from the point up to the line, forming the rise-over-run triangle that defines the slope."}
-set.seed(222)
-X = 0:10
-Y = 0.5*X+rnorm(11)
-wp = 6
-mod = lm(Y~X)
-xx = (mod$fitted.values[wp] - mod$coefficients[1])/mod$coefficients[2]
-xx2 = (Y[wp] - mod$coefficients[1])/mod$coefficients[2]
-ggplot()+
-  theme_bw()+
-  geom_abline(slope = mod$coefficients[2], 
-              intercept = mod$coefficients[1],
-              linetype = 'dotted', 
-              size = 1.5)+
-  #geom_segment(aes(x = X, y = Y, xend = X, yend = mod$fitted.values),
-  #             size = 1.2, color ='red')+
-  geom_segment(aes(x = xx, y = mod$fitted.values[wp], xend = xx, yend = Y[wp]), 
-               linetype = 'solid', color = 'green', size = 1.3)+
-  geom_segment(aes(x = xx2, y = Y[wp], xend = X[wp], yend = Y[wp]), 
-               linetype = 'solid', color = 'blue', size = 1.3)+
-  geom_text(aes(x = X[wp]+0.3, y = mod$fitted.values[wp] - (mod$fitted.values[wp]-Y[wp])/2),
-            label = 'Change in Y', color = 'green')+
-  geom_text(aes(x = xx2 +(X[wp] - xx2)/2, y = Y[wp]-0.2),
-            label = 'Change in X', color = 'blue')+
-  geom_point(aes(x = X[wp], y = Y[wp]), 
-                    shape = 21, size = 4.5, 
-                    color = 'black', fill = 'red')+
-   scale_x_continuous(limits = c(3, 7), breaks = seq(0, 10, 1))+
-  scale_y_continuous(limits = c(min(Y),max(Y)))+
-  geom_point(aes(x = X[c(4:5, 7)], y = Y[c(4:5,7)]+1),
-             shape = 21, size = 4.5, 
-             color = 'black', fill = 'grey')+
-  xlab('X')+
-  ylab('Y')
-  
-
-
-
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "Two scatterplots. Left, titled a strong curve: 30 points rise and then fall in a smooth upside-down U. Right, titled one unusual point: 15 points in a shapeless cluster at the lower left and a single point far away at the upper right."}
+knitr::include_graphics('assets/l32_cautions.png')
 ```
 
+* **Correlation measures linear association only.** The left plot shows a very strong relationship, but it is a
+  curve, and $r = 0.00$. A correlation near zero does not mean "no relationship"; always look at the
+  scatterplot.
+* **Correlation is not resistant.** In the right plot, the 15 points in the cluster have $r = 0.22$. Adding the
+  one point far to the upper right raises it to $r = 0.90$. Like the mean and the standard deviation, $r$ can be
+  pulled around by a single unusual point.
+* **Correlation does not imply causation.** A strong correlation between $x$ and $y$ does not show that $x$
+  causes $y$. Both may be driven by a third, lurking variable, as in any observational study. Fires where more
+  firefighters show up do more damage, but because bigger fires bring more firefighters, not the other way round.
 
-* When the slope is negative the predicted values decrease as independent variable $X$ increases
+Whether a sample correlation is far enough from zero to conclude there is a linear relationship in the
+*population* is a hypothesis test, written up as optional reading under **Resources &rarr; Extras &rarr;
+[The Pearson Correlation Test](misc/Pearson-Correlation-Test.html)**.
 
-* When the slope is positive the predicted values increase as the independent variable $X$ increases
+# The simple linear model
 
-* When the slope is zero (or near zero) the regression line is approximately horizontal. 
+## From describing to predicting
 
-* The absolute value of the slope gives the magnitude change in $Y$ per unit change of $X$. 
+The correlation describes how strongly two variables move together. Often we want more: to **predict** one
+variable from the other. A straight line drawn through the scatterplot does that. Read off the line at a given
+$x$, and you have a prediction for $y$.
 
-* The slope is dependent on the units of $X$. A 1-unit increase in $X$ could be a trivial amount or it could be huge. 
+In regression the two variables play different roles:
 
+* The **response variable** $y$ (also called the **dependent variable**) is the one we want to predict. It goes
+  on the vertical axis.
+* The **explanatory variable** $x$ (also called the **independent variable**) is the one we predict from. It
+  goes on the horizontal axis.
 
-## Finding a regression line and the least-squares estimator
+Unlike correlation, regression **does** care which variable is which: predicting $y$ from $x$ gives a different
+line from predicting $x$ from $y$.
 
-On Monday, we also briefly introduced the idea of a **residual** - the disparity (error) between the values predicted by the regression line $\hat{y}_i$ and the actual values of the response variable $y_i$. We will use the symbol $\epsilon_i$ (called epsilon) to represent the residual for the $i^{th}$ observation of the response variable. We can write the observations of the response variable in terms of the predicted values and the residuals:
+## Lines, slopes and intercepts
 
-\[ y_i = \alpha + \beta x_i + \epsilon_i\]
-
+A straight line has the equation
+$$y = \alpha + \beta x,$$
 where
 
-\[ \epsilon_i = y_i - \hat{y}_i\]
+* $\alpha$ (alpha) is the **intercept**: the value of $y$ when $x = 0$, where the line crosses the $y$-axis;
+* $\beta$ (beta) is the **slope**: the change in $y$ for each one-unit increase in $x$ ("rise over run").
 
-Thus each observation of the response variable has a residual. Some of the residuals will be positive and some will be negative. 
+The slope carries the units "units of $y$ per unit of $x$". Its sign gives the direction of the line:
 
-  * A positive residual indicates that the actual $y_i$ is greater than predicted value $\hat{y}_i$
-  
-  * A negative residual indicates that the actual $y_i$ is less than predicted value $\hat{y}_i$
-  
-  * The smaller the absolute value of the residual the closer the predicted value is to the actual value of the response variable
-  
+* $\beta > 0$: the line rises from left to right;
+* $\beta = 0$: the line is flat, and $x$ tells us nothing about $y$;
+* $\beta < 0$: the line falls from left to right.
 
-```{r, echo=FALSE, warning=F, message=F, fig.alt = "Scatterplot of five points with a dotted upward-sloping regression line. One point, highlighted in red, lies below the line, and a red vertical segment from it up to the line is labelled 'absolute value of epsilon i', the size of its residual."}
-set.seed(222)
-X = runif(5)
-Y = 0.5*X+rnorm(5)
+The textbook writes the same line as $y = a + bx$, with $a$ the intercept and $b$ the slope.
 
-wp = 3
-mod = lm(Y~X)
+## Example: Svetlana's tutoring
 
-ggplot()+
-  theme_bw()+
-  geom_abline(slope = mod$coefficients[2], 
-              intercept = mod$coefficients[1],
-              linetype = 'dotted', 
-              size = 1.5)+
-  geom_segment(aes(x = X[wp], y = Y[wp], xend = X[wp], yend = mod$fitted.values[wp]),
-               size = 1.2, color ='red')+
-  geom_point(aes(x = X[-wp], y = Y[-wp]), 
-                    shape = 21, size = 4.5, 
-                    color = 'black', fill = 'grey')+
-  geom_point(aes(x = X[wp], y = Y[wp]), 
-                    shape = 21, size = 4.5, 
-                    color = 'black', fill = 'red')+
-  geom_text(aes(x = X[wp]+0.05, y = mod$fitted.values[wp] - (mod$fitted.values[wp] - Y[wp])/2), 
-            label = TeX('$|\\epsilon_i|$'), color = 'red', size = 8)+
-  xlab('X')+
-  ylab('Y')
-  
+*From [OpenStax Introductory Statistics 2e, Section 12.1, Example 12.4](https://openstax.org/books/introductory-statistics-2e/pages/12-1-linear-equations):*
 
+> Svetlana tutors to make extra money for college. For each tutoring session, she charges a one-time fee of \$25
+> plus \$15 per hour of tutoring. A linear equation that expresses the total amount of money Svetlana earns for
+> each session she tutors is $y = 25 + 15x$.
+>
+> What are the independent and dependent variables? What is the $y$-intercept and what is the slope? Interpret
+> them using complete sentences.
 
+**Solution** (the book's, with one more part of ours).
 
+* The independent variable $x$ is the number of hours Svetlana tutors in a session. The dependent variable $y$
+  is the amount, in dollars, she earns for the session.
+* The intercept is $\alpha = 25$: at $x = 0$ hours she has already earned the one-time fee of \$25.
+* The slope is $\beta = 15$: for each additional hour she tutors, she earns \$15 more.
+* *(Ours.)* A 3-hour session earns $y = 25 + 15(3) = 70$ dollars.
+
+Svetlana's line is **exact**: every session falls on it. Real data never do, which is why regression needs
+residuals and a rule for the best line.
+
+**Practice** ([OpenStax Try It 12.4](https://openstax.org/books/introductory-statistics-2e/pages/12-1-linear-equations)).
+
+> Ethan repairs household appliances like dishwashers and refrigerators. For each visit, he charges \$25 plus
+> \$20 per hour of work. A linear equation that expresses the total amount of money Ethan earns per visit is
+> $y = 25 + 20x$.
+>
+> What are the independent and dependent variables? What is the $y$-intercept and what is the slope? Interpret
+> them using complete sentences.
+
+**Solution** (ours). $x$ is the number of hours Ethan works on a visit and $y$ is the amount, in dollars, he
+earns for it. The intercept, 25, is the \$25 he charges for showing up ($x = 0$ hours). The slope, 20, means he
+earns \$20 more for each additional hour of work. A 2.5-hour repair would earn $25 + 20(2.5) = 75$ dollars.
+
+## The regression model
+
+Data scatter around a line instead of falling on it. Simple linear regression models each observed response as
+a point on a line plus an error:
+$$y_i = \alpha + \beta x_i + \varepsilon_i.$$
+The line $\alpha + \beta x$ is the **population regression line**, and $\varepsilon_i$ (epsilon) is how far the
+$i$th observation falls above or below it. We estimate $\alpha$ and $\beta$ from a sample, and write the fitted
+line, the **regression line** or **prediction equation**, with hats:
+$$\hat{y} = \hat{\alpha} + \hat{\beta} x.$$
+The symbol $\hat{y}$ ("y-hat") is the **predicted value** of $y$ for a given $x$. It is generally not equal to
+the observed $y$.
+
+# Residuals and least squares
+
+## Data: third exam and final exam
+
+*From [OpenStax Introductory Statistics 2e, Section 12.3, Example 12.6](https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation):*
+
+> A random sample of 11 statistics students produced the following data, where $x$ is the third exam score out
+> of 80, and $y$ is the final exam score out of 200. Can you predict the final exam score of a random student if
+> you know the third exam score?
+
+```{r, echo=FALSE}
+tab(data.frame(c('Third exam $x$', 'Final exam $y$'), rbind(x3, yF)), col.names = c('Student', 1:11), align = 'l')
 ```
 
-The length of the red line in the plot above represents the absolute value of the residual for observation $y_i$. The residuals are all vertical distances because the regression equation predicts values of the response variable. 
-
-Recall that the line of "best" fit is the one that is simultaneously as close as possible to all data points. Such a line will have the smallest possible residuals. This process involves compromise as any line we draw can perfectly predict any one point but may gravely over/under predict other points resulting in larger residuals. The actual summary measure used to evaluate and fit a regression line is called the residuals sum of squares (denoted $SS_E$)
-
-\[ SS_E = \sum_i (\hat{y}_i - y_i)^2 \]
-
-The measure above describes the variation in the residuals. The line which minimizes the residual sum of squares will have the smallest average residuals. Thus the better the line fits the data, the smaller the residuals will be and the the smaller the $SS_E$ will be. 
-
-* The regression line which minimizes the $SS_E$ will have some positive and some negative residuals, but the mean of the residuals will be $0$.
-
-* It will pass through the point $(\bar{x}, \bar{y})$. This means the line passes through the center of the data
-
-Even though we will typically rely on software to compute a regression line, the least squares line gives explict formulas for the slope and intercept:
-
-\[\hat{\beta} = r_{x,y} \left(\frac{s_y}{s_x}\right) \]
-
-\[\hat{\alpha} = \bar{y} - \hat{\beta}\bar{x}\]
-
-Notice that the slope $\hat{\beta}$ is directly related to the correlation coefficient $r$
-
-
-## Predicting values of the dependent variable: Batting averages
-
-A regression line allows us to further describe the relationship between two variables that goes beyond just stating the strength of the relationship using the correlation coefficient $r_{X,Y}$. Consider the following data which gives observations of team batting average and average score for teams in the American League of baseball.  
-
-```{r, echo=FALSE, warning=F, message=F}
-set.seed(123)
-AL = read.csv(paste0(path, 'AL_team_statistics.csv'))
-
-kable(AL, format = 'html', digits = 2, col.names = c('Team','Team Batting Average', 'Average Runs Scored'),
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-
-
-
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "Scatterplot of 11 students' final exam scores (out of 200, from 126 to 198) against their third exam scores (out of 80, from 65 to 75), with no line drawn. The points rise from lower left to upper right with moderate scatter; one student with 65 on the third exam and 175 on the final sits well above the others at that score."}
+knitr::include_graphics('assets/l33_exam_blank.png')
 ```
 
-The table below summarizes the data.
+Try drawing the "best" line through these 11 students by eye. If everyone in a class did, the lines would all be
+a little different (the book suggests exactly this exercise with pinky length and height). To get one answer we
+need a **rule** for the best line. The rule is built from residuals.
 
+## Residuals
 
-```{r, echo=FALSE, warning=F, message=F}
-set.seed(123)
-AL = read.csv(paste0(path, 'AL_team_statistics.csv'))
+For each observation, the **residual** is the observed value minus the predicted value:
+$$\hat{\varepsilon}_i = y_i - \hat{y}_i.$$
+It is the vertical distance from the point to the line. Residuals are measured **vertically** because the line
+predicts $y$.
 
-df = cbind.data.frame(`Sample Standard Deviation` = c(sd(AL$batting), sd(AL$scoring)),
-                      `Sample Mean` = c(mean(AL$batting), mean(AL$scoring)))
+* A **positive** residual means the point is **above** the line: the line under-predicted $y$.
+* A **negative** residual means the point is **below** the line: the line over-predicted $y$.
+* The smaller the residual (in absolute value), the closer the prediction.
 
-kable(t(df), format = 'html', digits = 3, col.names = c('Team Batting Average', 'Average Runs Scored'),
-      row.names = T, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-
-
-
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "The 11 students' final exam scores against their third exam scores with the least-squares line y-hat = minus 173.51 plus 4.83 x drawn through them. Each point is joined to the line by a vertical red segment, its residual. The largest is the student with 65 on the third exam and 175 on the final, labelled residual = 175 minus 140.3 = 34.7; points above the line have positive residuals and points below have negative ones."}
+knitr::include_graphics('assets/l33_residuals.png')
 ```
 
-Now consider fitting a line to estimate the relationship between team batting average (independent variable) and average runs scored per game (dependent variable). The plot below gives the least-squares regression line relating these two variables. Based on the plot, is team batting average a good predictor of the average number of runs a team will score ?
+## The least-squares criterion
 
+Any line we draw will be close to some points and far from others. The **least-squares** rule picks the line
+that makes the **sum of squared residuals** as small as possible:
+$$SSE = \sum (y_i - \hat{y}_i)^2.$$
+(The textbook calls this the Sum of Squared Errors.) Squaring keeps positive and negative residuals from
+cancelling and penalizes large misses heavily. The line that minimizes $SSE$ is called the **least-squares
+regression line**, or the **line of best fit**. For the exam data, no other line has a smaller $SSE$ than
+$2424.3$.
 
-```{r, echo=FALSE, warning=F, message=F, fig.alt = "Scatterplot titled American League Baseball of average runs scored against team batting average for 14 teams, each labelled by name, with r = 0.568 and a dotted upward-sloping least-squares line. Teams with higher batting averages tend to score more, with considerable scatter; Seattle is lowest on both."}
-set.seed(222)
-AL = read.csv(paste0(path, 'AL_team_statistics.csv'))
-mod = lm(scoring ~ batting, data = AL)
-ggplot(aes(x = batting, y = scoring), data = AL)+
-  theme_bw()+
-  geom_abline(slope = mod$coefficients[2],
-              intercept = mod$coefficients[1],
-              linetype = 'dotted',
-              size = 1.5)+
-  geom_point(shape = 21, size = 4.5, 
-             color = 'black', fill = 'grey')+
-  geom_text(aes(x = mean(AL$batting), y = max(AL$scoring)),
-            label = TeX(paste0('$ r = ', round(cor(AL$batting, AL$scoring),3), '$')))+
-  geom_text(aes(x = AL$batting, 
-                y = AL$scoring-0.1 - c(0,0,0,0,0,0,0,0.1,0,0,0,0,0,0)), label = AL$team,
-            color = 'navy')+
-  xlab('Team Batting Average')+
-  ylab('Average Runs Scored')+
-  ggtitle('American League Baseball')
-  
+The least-squares line has two useful properties:
 
+* its residuals always add to zero (some points above, some below, balancing out);
+* it always passes through the point $(\bar{x}, \bar{y})$, the center of the data.
+
+## Formulas for the slope and intercept
+
+Calculus gives the slope and intercept that minimize $SSE$:
+$$\hat{\beta} = r\,\frac{s_y}{s_x}, \qquad \hat{\alpha} = \bar{y} - \hat{\beta}\,\bar{x}.$$
+The intercept formula is just the second property above: plugging $x = \bar{x}$ into the line gives
+$\hat{y} = \bar{y}$. The slope formula says:
+
+* **the slope and the correlation always have the same sign**, because $s_y/s_x$ is positive. A positive
+  correlation gives a rising line, a negative one a falling line, and $r = 0$ a flat line;
+* **the slope is the correlation re-expressed in the units of the data.** A one-standard-deviation increase in
+  $x$ goes with an increase of $r$ standard deviations in $\hat{y}$.
+
+An equivalent form is $\hat{\beta} = s_{xy}/s_x^2$, the covariance divided by the variance of $x$; the textbook
+writes it as $\sum (x - \bar{x})(y - \bar{y}) / \sum (x - \bar{x})^2$. In practice software computes the line,
+but working the formulas once shows where the numbers come from.
+
+# Example: third exam and final exam
+
+Back to the [11 statistics students](#data-third-exam-and-final-exam): predict the final exam score from the
+third exam score. The book finds the line with a calculator. The hand computation from summary statistics is ours.
+
+## Fitting the line
+
+The summary statistics are $\bar{x} = 69.18$, $s_x = 2.857$, $\bar{y} = 160.45$, $s_y = 20.80$ and $r = 0.6631$.
+
+1. **Slope:**
+   $$\hat{\beta} = r\,\frac{s_y}{s_x} = 0.6631 \times \frac{20.80}{2.857} = 0.6631 \times 7.280 = 4.828.$$
+2. **Intercept:**
+   $$\hat{\alpha} = \bar{y} - \hat{\beta}\,\bar{x} = 160.45 - 4.828(69.18) = 160.45 - 334.00 = -173.6.$$
+3. **The line.** Software, which does not round along the way, gives $\hat{\alpha} = -173.51$ and
+   $\hat{\beta} = 4.83$, so
+   $$\hat{y} = -173.51 + 4.83x.$$
+   The small difference in the intercept is rounding: a slope multiplied by an $x$ near 70 magnifies any
+   rounding in the slope. Keep at least three decimals in the slope when computing by hand.
+
+## Interpreting the slope and intercept
+
+* **Slope** (the book's interpretation): for a one-point increase in the score on the third exam, the final exam
+  score increases by 4.83 points, **on average**. "On average" matters: individual students scatter around the
+  line.
+* **Intercept:** $-173.51$ would be the predicted final exam score for a student who scored 0 on the third exam.
+  That is impossible (a score below zero) and far outside the data (third exam scores from 65 to 75), so the
+  intercept here only positions the line; it has no meaning of its own. This is common: interpret the intercept
+  only when $x = 0$ is a sensible value inside the range of the data.
+
+## Predicting
+
+*From [OpenStax Section 12.5 and Example 12.11](https://openstax.org/books/introductory-statistics-2e/pages/12-5-prediction):*
+
+> Suppose you want to estimate, or predict, the mean final exam score of statistics students who received 73 on
+> the third exam. The exam scores ($x$-values) range from 65 to 75. Since 73 is between the $x$-values 65 and 75,
+> substitute $x = 73$ into the equation.
+>
+> a. What would you predict the final exam score to be for a student who scored a 66 on the third exam?
+>
+> b. What would you predict the final exam score to be for a student who scored a 90 on the third exam?
+
+**Solution.**
+
+* At $x = 73$: $\hat{y} = -173.51 + 4.83(73) = 179.08$. Students who score 73 on the third exam are predicted to
+  score about 179 on the final, on average.
+* **(a)** At $x = 66$: $\hat{y} = -173.51 + 4.83(66) = 145.27$.
+* **(b)** 90 is outside the observed third exam scores (65 to 75), so the line cannot be trusted there. Plugging it in
+  anyway gives $\hat{y} = -173.51 + 4.83(90) = 261.19$, which is impossible: the final exam is out of 200. (A 90
+  is not even a possible score on an 80-point exam, but the book's point stands.)
+
+**A residual.** Student 5 scored 66 on the third exam and 126 on the final. The predicted score is 145.27, so the
+residual is
+$$y - \hat{y} = 126 - 145.27 = -19.27.$$
+This student scored about 19 points **below** what the line predicts.
+
+## Interpolation and extrapolation
+
+Predicting $y$ at an $x$ **inside** the range of the observed $x$ values is called **interpolation**. Predicting
+at an $x$ **outside** that range is called **extrapolation**, and it should be avoided. The data only show that
+the relationship is linear where we have data. Beyond the smallest and largest observed $x$, the pattern may bend,
+level off or stop making sense, and the line will keep going regardless.
+
+# More worked examples
+
+## The vocabulary line
+
+Find the regression line for predicting a child's vocabulary from age, using the four children
+[from the correlation example](#example-computing-r-from-the-data) ($\bar{x} = 5$, $s_x = 1.826$, $\bar{y} = 1852.75$, $s_y = 1180.2$,
+$r = 0.9971$). Interpret the slope, and predict the vocabulary of a 5-year-old and of a 1-year-old.
+
+**Solution.**
+
+1. **Slope:** $\hat{\beta} = 0.9971 \times \dfrac{1180.2}{1.826} = 0.9971 \times 646.3 = 644.5$ words per year.
+   (Exactly, $\hat{\beta} = s_{xy}/s_x^2 = 6445/10 = 644.5$.)
+2. **Intercept:** $\hat{\alpha} = 1852.75 - 644.5(5) = 1852.75 - 3222.5 = -1369.75$.
+3. **Line:** $\hat{y} = -1369.75 + 644.5x$.
+4. **Slope:** each additional year of age goes with about 645 more words, on average, for children aged 3 to 7.
+5. **A 5-year-old:** $\hat{y} = -1369.75 + 644.5(5) = 1852.75$ words. Five is the mean age, and the line always
+   passes through $(\bar{x}, \bar{y})$.
+6. **A 1-year-old:** $\hat{y} = -1369.75 + 644.5(1) = -725.25$ words, an impossible answer. Age 1 is outside the
+   ages in the data (3 to 7). Vocabulary cannot keep falling by 645 words per year below age 3; it levels off at
+   zero. This is extrapolation.
+
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "The vocabulary regression line drawn from age 0 to 8, with the four children's points on it at ages 3, 4, 6 and 7. The range of the data, ages 3 to 7, is shaded. Below age 3 the line keeps falling, crosses zero words a little after age 2, and at age 1 reaches a red X labelled age 1: minus 725 words?"}
+knitr::include_graphics('assets/l33_extrap.png')
 ```
 
+## Amelia's jump shots
 
-* Use the plot and the summary information to compute the estimates for the slope and intercept
+*From [OpenStax Introductory Statistics 2e, Section 12.2, Try It 12.5](https://openstax.org/books/introductory-statistics-2e/pages/12-2-scatter-plots):*
 
-Using the summary table ($\bar{x} = 0.260$, $s_x = 0.013$, $\bar{y} = 4.451$, $s_y = 0.577$) and the correlation $r = 0.568$ from the plot:
+> Amelia plays basketball for her high school. She wants to improve to play at the college level. She notices
+> that the number of points she scores in a game goes up in response to the number of hours she practices her
+> jump shot each week. She records the following data:
 
-\[\hat{\beta} = r\left(\frac{s_y}{s_x}\right) = 0.568\left(\frac{0.577}{0.013}\right) \approx 25.2\]
-
-\[\hat{\alpha} = \bar{y} - \hat{\beta}\bar{x} = 4.451 - 25.2(0.260) \approx -2.10\]
-
-* Using the prediction equation, how many runs would we expect a team with a batting average of $0.25$ to score?
-
-\[\hat{y} = -2.10 + 25.2(0.25) \approx 4.20 \ \text{runs}\]
-
-* Is there a significant association between batting average and runs scored? how can you tell?
-
-The scatterplot shows a moderate positive linear trend with $r \approx 0.568$, so $r^2 \approx 0.32$ - about $32\%$ of the variation in runs scored is explained by batting average. To confirm the association is statistically significant we would test $H_0: \beta = 0$ against $H_A: \beta \neq 0$; the clear upward trend and moderate correlation indicate the slope is significantly greater than zero.
-
-**Important Note on Regression Predictions:** When applying a regression line to make predictions, it is crucial to avoid extrapolating beyond the range of values in the explanatory variable used to create the model. Extrapolation involves estimating outcomes for values of the predictor variable ($X$) that fall outside the range observed in the data. This practice is discouraged because the linear relationship between $X$ and $Y$ established by the model might not hold true beyond the observed data.
-
-In other words, regression models are built to represent trends within the scope of the available data. Once you go beyond the minimum or maximum observed values of the explanatory variable, you enter a zone where the relationship between $X$ and $Y$ could be different. This uncertainty can lead to inaccurate or misleading predictions. Therefore, always ensure that predictions are made within the range of data used to fit the model to maintain reliability and accuracy.
-
-## Coefficient of determination $r^2$
-
-When we predict a value of $Y$, why should we use the regression line? We could instead use the center of $Y$'s distribution as our prediction for $Y$ such as the sample mean $\bar{y}$. One reason is that if the explanatory variable $X$ and response $Y$ have an approximate linear relationship then the prediction equation $\hat{y}_i = \alpha + \beta x_i$ will give more accurate predictions than simply using the sample mean $\bar{y}$. Consider again the example of teams in the American League for Major League Baseball
-
-```{r, echo=FALSE, warning=F, message=F, fig.alt = "The same American League scatterplot of average runs scored against team batting average, with two prediction lines: a blue dotted upward-sloping regression line and a red dashed horizontal line at the mean runs scored, about 4.45. The points sit closer to the regression line than to the flat mean line."}
-set.seed(222)
-AL = read.csv(paste0(path, 'AL_team_statistics.csv'))
-mod = lm(scoring ~ batting, data = AL)
-ggplot(aes(x = batting, y = scoring), data = AL)+
-  theme_bw()+
-  geom_abline(slope = mod$coefficients[2],
-              intercept = mod$coefficients[1],
-              linetype = 'dotted',
-              size = 1.2, color = 'blue')+
-    #geom_segment(aes(x = AL$batting, y = AL$scoring, xend = AL$batting, yend = mod$fitted.values),
-    #           linetype = 'solid', color = 'green', size = 1)+
-  geom_hline(yintercept = mean(AL$scoring), linetype = 'dashed', color = 'red', size = 1.2)+
-  geom_point(shape = 21, size = 4.5, 
-             color = 'black', fill = 'grey')+
-  geom_text(aes(x = AL$batting, 
-                y = AL$scoring-0.1 - c(0,0,0,0,0,0,0,0.1,0,0,0,0,0,0)), label = AL$team,
-            color = 'navy')+
-  xlab('Team Batting Average')+
-  ylab('Average Runs Scored')+
-  ggtitle('American League Baseball')
-  
-
+```{r, echo=FALSE}
+tab(data.frame(c('Hours practicing jump shot $x$', 'Points scored in a game $y$'), rbind(hrs, pts)),
+    col.names = c('Week', 1:6), align = 'l')
 ```
 
-The red line gives the predictions using the sample mean and the blue line is the using the least squares regression line. In general, the stronger the linear relationship between the independent and dependent variables, the better the predictions with the regression line will become.
+> Construct a scatter plot and state if what Amelia thinks appears to be true.
 
-To judge how much better the predictions are for the regression model we can compare the residuals of the model fitting the regression line (blue line above) to the model fitting the sample mean (red line above).
+The book asks only for the scatterplot. We also find $r$ and the regression line, given $\bar{x} = 9$,
+$s_x = 2.608$, $\bar{y} = 27.5$, $s_y = 7.765$ and $r = 0.9976$.
 
-The residuals for the model using the sample mean is given by
-
-\[SS_T = \sum_i (y_i - \bar{y})^2 \]
-
-called the *total sum of squares* or $SS_T$ because it represents the total variation in the response variable. The residuals for the regression model are given by
-
-\[ SS_E = \sum_i (\hat{y}_i - y_i)^2\]
-
-The difference between the two is called the *regression sum of squares* or $SS_R$
-
-\[ SS_R = SS_T - SS_E = \sum_i (\hat{y} - \bar{y})^2 \]
-
-Notice that by rearranging the equation above, the total variation in the response can be partitioned in to two parts: the variation explained by the predictor (i.e $SS_R$) and the variation not explained by the predictor (i.e $SS_E$). 
-
-\[SS_{T} = SS_E+SS_R \]
-
-By comparing the $SS_T$ and $SS_R$, we can determine how much the regression model improves our predictions over the model fitting the sample mean. This measure is called the **coefficient of determination** denoted $r^2$ because it is the square of the correlation coefficient $r$. 
-
-\[ r^2 = \frac{SS_R}{SS_T} = \frac{\sum_i (\hat{y} - \bar{y})^2}{\sum_i (y_i - \bar{y})^2} \]
-
-The $r$-squared value is expressed as a percentage and tells us how much the overall variation in the response can be explained by the linear regression model. For the American League example we have a total sum of squares of 
-
-\[SS_T =  4.323\]
-
-and a regression sum of squares of 
-
-\[ SS_R = 1.396 \]
-
-which gives a coefficient of determination of 
-
-\[r^2 = \frac{1.396}{4.323} = 0.323 \ \ \text{or} \ \ 32.3\% \]
-
-Thus team batting average explains roughly $32\%$ of the variation in the average number of runs scored by teams in the American League of Major League Baseball.  
-
-
-
-
-
-
-
-
-
-
-
-# Lecture 32
-
-So far the regression line has been a *description* of the sample: we found the least-squares line, used it to predict, and measured its fit with $r^2$. But the slope we computed is a statistic, and like any statistic it would change if we collected a different sample. Today we treat regression as *inference*. We ask whether the association we see is strong enough to conclude that a relationship exists in the population, we test the slope, we look at a second test of the same question based on variances, and we finish by checking the assumptions that make any of those conclusions trustworthy.
-
-## Regression relates the mean of $Y$ to $X$
-
-The prediction equation $\hat{y}_i = \alpha + \beta x_i$ yields the predicted value the response $Y$ for a given value of the independent variable $X$. However, we don't expect all observations of $Y$ that depend on a given value of $X$ to have the same value because naturally there is variation among individuals in the population. For example, consider the linear regression below which relates the age of $189$ mothers in the U.S to the birth weight of their infants [@MASS].
-
-```{r, echo=FALSE, warning=F, message=F, fig.height=8, fig.width=10, fig.alt = "Two panels for 189 mothers. A: scatterplot of infant birth weight (about 700 to 5000 grams) against mother's age (14 to 45 years) with a dotted, nearly flat, slightly rising regression line and r squared = 0.008157; the points form a wide cloud. B: side-by-side boxplots of birth weight for each age, showing a wide spread of weights at every age."}
-set.seed(123)
-
-data = MASS::birthwt
-
-df = rbind.data.frame(cbind.data.frame(`Individual`=paste0('individual ', 1:5),
-                                       `Age of Mother (Years)` = data$age[1:5], 
-                                       `Infant Birth Weight (grams)` = data$bwt[1:5]),
-                      rep('$\\vdots$',3),
-                      cbind.data.frame(`Individual`=paste0('individual ', 189),
-                                       `Age of Mother (Years)` = data$age[189], 
-                                       `Infant Birth Weight (grams)` = data$bwt[189]))
-
-kable(df, format = 'html', digits = 2,
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-
-model = lm(bwt ~ age, data = MASS::birthwt)
-data$Smoker = as.factor(data$smoke)
-A = ggplot(data = data, aes(x = age, y = bwt, fill = 'lightgrey'))+#, fill = Smoker))+
-  geom_point(shape = 21, color = 'black', size = 2)+
-  geom_abline(intercept = model$coefficients[1], slope = model$coefficients[2],
-              color = 'red', size = 1.3, linetype = 'dotted')+
-  theme_bw()+
-  geom_text(aes(x=40,y=4000), label = TeX(paste0('$ r^2 = 0.008157$')))+
-  xlab('Age of Mother (Years)')+
-  ylab('Birth Weight of Infant (grams)')+
-  theme(axis.text = element_text(size =12),
-        axis.title = element_text(size = 14),
-        legend.position = 'none')
-
-
-B = ggplot(data = data, aes(x = as.factor(age), y = bwt))+
-  geom_boxplot(color = 'black')+
-  theme_bw()+
-  xlab('Age of Mother (Years)')+
-  ylab('Birth Weight of Infant (grams)')+
-  theme(axis.text = element_text(size =12),
-        axis.title = element_text(size = 14),
-        legend.position = 'top')
-
-ggarrange(A, B, labels = c('A','B'), nrow = 2)
-  
-
+```{r, echo=FALSE, out.width='60%', fig.align='center', fig.alt = "Scatterplot of Amelia's points scored in a game (15 to 36) against hours practicing her jump shot that week (5 to 12). The six points rise from lower left to upper right almost exactly along a straight line."}
+splot(hrs, pts, 'Hours practicing jump shot', 'Points scored in a game')
 ```
 
-The prediction equation for the regression model fit to the birthweight data is given by
+**Solution** (ours).
 
-\[\hat{y} = 2655.7 + 12.43x_i\]
+* The scatterplot shows a **very strong, positive, linear** relationship ($r = 0.998$), so what Amelia thinks
+  appears to be true: weeks with more practice went with games with more points.
+* **Slope:** $\hat{\beta} = 0.9976 \times 7.765/2.608 = 2.97$ points per hour of practice.
+* **Intercept:** $\hat{\alpha} = 27.5 - 2.97(9) = 0.77$, so $\hat{y} = 0.77 + 2.97x$. (Software: $0.76 + 2.97x$.)
+* **Interpretation:** each extra hour of practice in a week goes with about 3 more points in that week's game,
+  on average.
+* **Prediction:** after an 8-hour week, $\hat{y} = 0.77 + 2.97(8) = 24.53$, about 25 points. Eight hours is
+  inside the observed 5 to 12, so this is interpolation.
+* **A caution about causation.** These are Amelia's own observations, not an experiment. The data fit her idea,
+  but other things that changed over those weeks (opponents, minutes played) could also explain it.
 
-Now consider the predicted birth weight of an infant born to a mother of 21 years of age: $\hat{y} = 2916.7$ grams. We do not expect all infants born to mothers of $21$ years of age have the same weight of $2916.7$ grams. One mother may have an infant born at $3200$ grams and another at $2500$ grams and so on. As we can see from panel $\bf B$ in the plot above, for each possible age of the mother, there is a distribution of infant birth weights corresponding to all mothers of that age. Thus we can think of the predicted value $\hat{y} = 2916.7$ as estimating the mean birth weight of all mothers aged $x = 21$ years. 
+## SCUBA dive times
 
-The **population regression equation** relates the predictor $x$ to the means of $Y$ in the population.
+*From [OpenStax Introductory Statistics 2e, Section 12.3, Try It 12.6](https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation):*
 
-\[\mu_y = \alpha +\beta x \]
+> SCUBA divers have maximum dive times they cannot exceed when going to different depths. The data in Table 12.4
+> show different depths with the maximum dive times in minutes. Use your calculator to find the least squares
+> regression line and predict the maximum dive time for 110 feet.
 
-where $\alpha$, and $\beta$ are population parameters that are unknown. The quantity $\mu_y$ is the population mean of $y$ for a given value of $x$. 
-
-## Statistical inference for linear regression
-
-A linear regression model: 
-
-  * specifies the linear relationship between two quantitative variables
-  
-  * uses a straight line to relate the means of $Y$ across specific values of the predictor variable $x$ 
-  
-The **population regression equation** contains two population parameters $\alpha$ the intercept and $\beta$ the slope which are important for understanding the linear relationship between the predictor and outcome variables. We can conduct statistic inference on these two population parameters to place bounds on their values using confidence intervals or conduct hypothesis tests about specific values. However, as always, statistical inference comes with certain assumptions about the model which we will list below:
-
-Statistical inference for the least-squares simple linear regression is based on the model
-
-\[ y_i = \alpha +\beta x_i +\epsilon_i\]
-
-the key assumptions of this model mostly concern the behavior of the residuals $\epsilon_i$: 
-
-  * **Linearity** - the expected value (i.e average value) of the residuals is $0$ for all values of $x$: $E[\epsilon_i|x] = 0$
-  
-  * **Constant Variance** - the variance of the residuals is the same regardless of the value of the predictor $x$: $V[\epsilon_i | x_i] = \sigma_\epsilon^2$
-  
-  * **Normality** - residuals are normally distributed: $\epsilon_i \sim N(0, \sigma_\epsilon^2)$
-  
-  * **Independence** - the observations are sampled independently: any pair of errors $(\epsilon_i, \epsilon_j)$ are independent 
-  
-  * **Fixed $X$** - the values of the predictor $X$ are fixed values or are measured without error and are independent of the residuals
-  
-  * **$X$ is not invariant** - If the explanatory variable is fixed, then its values cannot all be the same. (i.e $x$ cannot be constant)
-  
-Under these assumptions the population parameters $\alpha$ and $\beta$ are normally distributed. We are generally more concerned with the slope than the intercept. Therefore, the $100(1 -a)\%$ confidence interval ($a$ represents the significance level) for the slope is given by
-
-\[ \beta = \hat{\beta} \pm t_{1- a/2} SE(\hat{\beta})\]
-
-In the equation above the critical value $t_{1-a/2}$ follows a $t$-distribution with $n-2$ degrees of freedom. 
-
-the standard error of the sample slope is given by
-
-\[SE(\hat{\beta}) = \sqrt{\frac{s_\epsilon^2}{(n-1)s_x^2}} \]
-
-\[= \sqrt{\frac{\frac{1}{n-2}\sum_i \hat{\epsilon}_i^{\,2}}{\sum_i (x_i - \bar{x})^2}} \]
-
-A hypothesis test on the population slope $\beta$ is usually conducted under the null hypothesis $H_0: \beta = 0$ or "no linear relationship between $X$ and $Y$". The test is generally two-sided with alternative hypothesis $H_A: \beta \neq 0$. The test statistic is the standardized estimate (with $\beta_0 = 0$ under the null)
-
-\[t_0 = \frac{\hat{\beta} - \beta_0}{SE(\hat{\beta})} \sim t(n-2) \]
-
-The calculations at this point are quite involved and it is best to rely on software to conduct inference on regression coefficients. Consider, again, the example of a regression model relating the age of mothers to the birth weight of their infants. The programming software $R$ makes fitting linear models quite easy:
-
-
-```{r, echo=T, warning=F, message=F, fig.height=8, fig.width=10}
-set.seed(123)
-
-# The data come from the R-package MASS
-data = MASS::birthwt
-
-#fit a linear model using the "lm()" function: model = lm(y ~ x, data = dataframe)
-model = lm(bwt ~ age, data = data)
-print(model)
-
-#R has a function called summary which nicely displays all of the information:
-summary(model)
-
-  
-
+```{r, echo=FALSE}
+tab(data.frame(c('Depth $x$ (feet)', 'Maximum dive time $y$ (minutes)'), rbind(dep, tm)),
+    col.names = c('', 1:6), align = 'l')
 ```
 
-In the output from $R$ above, we see that the estimate of the slope is $\hat{\beta} = 12.43$ with a standard error of $SE(\hat{\beta}) = 10.02$. Recall from earlier that the data consist of $189$ mothers and their infant birth weights. Using the estimate and standard error, we can easily construct a $95\%$ confidence interval for the slope 
+The summary statistics are $\bar{x} = 75$, $s_x = 18.71$, $\bar{y} = 43.67$, $s_y = 21.65$ and $r = -0.9629$.
 
-\[ 12.43 \pm 1.97 (10.02) \approx \big[ -7.31, 32.17 \big]\]
-
-Our confidence interval for the slope overlaps zero which indicates that there is not a strong linear relationship between age of the mother and infant birth weight. The output from above also gives the test statistic and $p$-value for the hypothesis tests on each coefficient under the null that their values are zero i.e $H_0: \beta = 0$. The test statistic for the slope in our example is given by
-
-\[ t_0 = \frac{12.43}{10.02} = 1.24\]
-
-You can confirm the $p$-value is $\approx 0.22$ using the $t$-table on the resources tab of the course website. As we can see from the $R$ output, the hypothesis test also confirms that age of mother and infant birth weight are not significantly associated. 
-
-
-
-
-
-## An alternative way to test association
-
-Consider the following dataset containing information about 1,143 social media ads from an anonymous company, detailing the number of times each ad was viewed and the total number of customers who made a purchase after viewing each ad [@liver].
-
-```{r, echo=FALSE, warning=F, message=F}
-set.seed(123)
-library(liver)
-data("advertising")
-dat = advertising
-end = dim(dat)[1]
-
-df = rbind.data.frame(cbind.data.frame(`Index`= c(1:10),
-                                       `Total Customers Purchasing Product` = dat$approved[1:10],
-                                       `Number of Times Ad Shown` = dat$impressions[1:10]),
-                      rep('$\\vdots$', 3),
-                      cbind.data.frame(`Index`= c((end-1):end),
-                                       `Total Customers Purchasing Product` = dat$approved[(end-1):end],
-                                       `Number of Times Ad Shown` = dat$impressions[(end-1):end]))
-
-
-kable(df, format = 'html', digits = 2,
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-
- 
+```{r, echo=FALSE, out.width='60%', fig.align='center', fig.alt = "Scatterplot of maximum dive time in minutes (22 to 80) against depth in feet (50 to 100), with the least-squares line. The six points fall from upper left to lower right; the first point, 80 minutes at 50 feet, sits above the line and the pattern flattens a little at the deepest depths."}
+splot(dep, tm, 'Depth (feet)', 'Maximum dive time (minutes)')
+abline(fs, col = NAVY, lwd = 2)
 ```
 
+**Solution.**
 
-Let's consider a linear regression model where the response variable is the number of customers who purchased the product after viewing an ad, and the predictor variable is the number of times each ad was viewed. The least-squares regression output for this model is presented below.
+* **Correlation:** $r = -0.963$, a **very strong, negative, linear** relationship: deeper dives allow less time.
+* **Slope:** $\hat{\beta} = -0.9629 \times 21.65/18.71 = -1.114$ minutes per foot.
+* **Intercept:** $\hat{\alpha} = 43.67 - (-1.114)(75) = 43.67 + 83.55 = 127.22$. Software gives
+  $\hat{y} = 127.24 - 1.11x$, the book's answer.
+* **Interpretation:** each additional foot of depth lowers the maximum dive time by about 1.11 minutes, on
+  average (about 11 minutes per 10 feet).
+* **The book's prediction** is $\hat{y} = 127.24 - 1.11(110) = 5.14$ minutes. Notice that **110 feet is outside
+  the observed depths (50 to 100 feet)**, so this is an extrapolation. The scatterplot already shows the times
+  leveling off at the deepest depths (25 then 22 minutes), so a straight line carried past 100 feet probably
+  predicts too little time. A prediction inside the data, such as 65 feet ($\hat{y} = 127.24 - 1.11(65) = 55.09$ minutes), is on much safer
+  ground.
 
-```{r, echo=F, warning=F, message=F, fig.height=8, fig.width=10}
-set.seed(123)
+## Ice cream cones and temperature
 
-# The data come from the R-package Liver
-library(liver)
-data("advertising")
-data = advertising
-data$`Customers Purchasing Product` = data$approved
-data$`Number of Times Ad Shown` = data$impressions
+*From [OpenStax Introductory Statistics 2e, Section 12.3, "Residuals Plots"](https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation):*
+
+> A shop owner uses a straight-line regression to estimate the number of ice cream cones that would be sold in a
+> day based on the temperature at noon. The owner has data for a 2-year period and chose nine days at random. A
+> scatter plot of the data is shown, together with a residuals plot.
+
+```{r, echo=FALSE}
+tab(data.frame(c('Noon temperature $x$ (&deg;F)', 'Cones sold $y$'), rbind(tF, cones)),
+    col.names = c('Day', 1:9), align = 'l')
 ```
 
-```{r, echo=T, warning=F, message=F, fig.height=8, fig.width=10}
+The least-squares line (ours; the book shows only the graphs) is $\hat{y} = -567.48 + 9.78x$, with $r = 0.975$.
 
-#fit a linear model using the "lm()" function: model = lm(y ~ x, data = dataframe)
-model = lm(`Customers Purchasing Product` ~ `Number of Times Ad Shown`, data = data)
-
-#R has a function called summary which nicely displays all of the information:
-summary(model)
-
-  
-
+```{r, echo=FALSE, out.width='60%', fig.align='center', fig.alt = "Scatterplot of ice cream cones sold (38 to 240) against noon temperature (61 to 85 degrees Fahrenheit), with the least-squares line rising steeply from lower left to upper right. The nine points lie close to the line, some above and some below."}
+splot(tF, cones, 'Noon temperature (°F)', 'Cones sold')
+abline(fi, col = NAVY, lwd = 2)
 ```
 
-The last line of the output in the example above reports something called an $F$-statistic. This statistic comes from an alternative test for the association between the response and predictor variable. This alternative hypothesis test is based on the relative variation explained by the predictor, similar to the $r^2$ coefficient, called an **Analysis of Variance** or **ANOVA**. The $F$-statistic is a test statistic based on the ratio of the *average squared residual* for the regression to *average squared residual for the error*. Recall the relationship between the total variation in the response, the regression and the residuals
+* **Slope:** each extra degree at noon goes with about 9.78 more cones sold, on average.
+* **Intercept:** $-567.48$ cones at 0 &deg;F is impossible, and 0 &deg;F is far outside the data (61 to 85 &deg;F),
+  so the intercept has no meaning here.
+* **A prediction and a residual.** On a 75 &deg;F day the line predicts
+  $\hat{y} = -567.48 + 9.78(75) = 166.0$ cones. That day the shop actually sold 193, so the residual is
+  $193 - 166.0 = 27.0$: the point is 27 cones **above** the line, and the line under-predicted that day.
+* **Every residual.** The full set shows the residuals scattered above and below zero with no pattern, as the
+  book's residuals plot shows:
 
-\[ SS_T = SS_E + SS_R \]
-
-\[ \sum_i (y_i - \bar{y})^2 = \sum_i (y_i - \hat{y}_i)^2 + \sum_i (\hat{y}_i - \bar{y})^2 \]
-
-The $F$-statistic compares the relative size of the *mean square* of the regression 
-
-\[MS_R = \frac{SS_R}{k} \]
-
-to the mean square of the residuals 
-
-\[ MS_E = \frac{SS_E}{n-k-1} \]
-
-where $k$ and $n - k - 1$ are the respective degrees of freedom for each estimated sum of squares. In simple linear regression between two *quantitative* variables $k$ is always $1$. This gives the $F$-statistic as
-
-\[F_0 = \frac{\text{Mean square for regression}}{\text{Mean square of error}} \]
-
-\[ = \frac{SS_R/k}{SS_E/(n-k-1)} \sim F(k, n-k-1)\]
-
-The above statistic is a ratio of two variances, which follows a special type of distribution called an $F$-distribution, named by George Snedecor in honor of Sir Ronald Fisher, one of the founders of modern statistics. The $F$ distribution has two degrees of freedom parameters, one for the variance in the numerator and one for the variance in the denominator. Similar to the coefficient of determination, ANOVA evaluates how much of the total variation in the response variable is attributed to the regression model. If there is a linear relationship between the predictor and the response variable, it implies that the predictor accounts for a significant portion of the response's variance, leading to a large $F$-test statistic.
-
-
-For simple linear regression between two quantitative variables, the $F$-test is always
-
-\[ = \frac{SS_R}{SS_E/(n-2)} \sim F(1, n-2) \]
-
-which is exactly the squared value of the $t$ statistic from the $t$-test on the slope. The results of an ANOVA are usually displayed in an ANOVA table:
-
-```{r, echo=F, warning=F, message=F, fig.height=8, fig.width=10}
-set.seed(123)
-
-df = cbind.data.frame(Term = c('Predictor', 'Error', 'Total'),
-                 `Sum of Squares` = c('$SS_R = \\sum (\\hat{y} - \\bar{y})^2$',
-                                      '$SS_E = \\sum (y - \\hat{y})^2$', 
-                                      '$SS_T = \\sum (y - \\bar{y})^2$'),
-                 `Degrees of Fredom` = c('$k$', '$n-k-1$', '$n-1$'),
-                 `Mean Square` = c('$SS_R/k$', '$SS_E/(n-k-1)$', ''),
-                 `F-statistic` = c('$F_0 = \\frac{(SS_R/k)}{SS_E/(n-k-1)}$','',''),
-                 `$p$-value` = c('$P(F > F_0|H_0)$', '', ''))
-
-kable(df, format = 'html', digits = 2,
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-
+```{r, echo=FALSE}
+tab(data.frame(tF, cones, fmt(ic_fit, 2), neg(fmt(ic_res, 2))),
+    col.names = c('Temp $x$', 'Cones $y$', '$\\hat{y} = -567.48 + 9.78x$', 'Residual $y - \\hat{y}$'), align = 'l')
 ```
 
+* **Extrapolation.** For a 40 &deg;F day the line gives $-567.48 + 9.78(40) = -176.28$ cones, which is
+  meaningless. The owner should not use the line outside 61 to 85 &deg;F.
 
-**Example**: Consider again the advertising data from earlier. Below is the ANOVA table for the regression relating the number of customers who purchases a product and the number of times each ad was shown. 
+## Batting average and runs scored
 
-```{r, echo=F, warning=F, message=F, fig.height=8, fig.width=10}
-set.seed(123)
+The 14 American League baseball teams of one season, with $x$ = team batting average (the fraction of at-bats
+that end in a hit) and $y$ = average runs scored per game. The summary statistics are $\bar{x} = 0.2597$,
+$s_x = 0.01257$, $\bar{y} = 4.451$, $s_y = 0.5767$ and $r = 0.568$.
 
-
-# The data come from the R-package Liver
-library(liver)
-data("advertising")
-data = advertising
-data$`Customers Purchasing Product` = data$approved
-data$`Number of Times Ad Shown` = data$impressions
-
-
-
+```{r, echo=FALSE}
+tab(data.frame(al$team, fmt(al$batting, 3), fmt(al$scoring, 2)),
+    col.names = c('Team', 'Batting average $x$', 'Runs per game $y$'), align = 'l')
 ```
 
-```{r, echo=T, warning=F, message=F, fig.height=8, fig.width=10}
-set.seed(123)
-
-
-#fit a linear model using the "lm()" function: model = lm(y ~ x, data = dataframe)
-model = lm(`Customers Purchasing Product` ~ `Number of Times Ad Shown`, data = data)
-
-#R has a function called "anova" which nicely displays all of the information:
-anova(model)
-
-  
-
+```{r, echo=FALSE, out.width='70%', fig.align='center', fig.alt = "Scatterplot of average runs scored per game (3.2 to 5.3) against team batting average (0.236 to 0.276) for 14 American League teams, with an upward-sloping least-squares line. The points rise from lower left to upper right with considerable scatter; Seattle is lowest on both."}
+splot(al$batting, al$scoring, 'Team batting average', 'Average runs scored per game')
+abline(fa, col = NAVY, lwd = 2)
 ```
 
-## An Application Example 
-
-**Example:** Consider the following dataset which records the nutrition information for nearly 80 popular brands of cereal [@liver]. 
-
-
-```{r, echo=FALSE, warning=F, message=F, fig.height=5, fig.width=10}
-set.seed(123)
-
-library(liver)
-data('cereal')
-data = cereal[-58, -14]
-
-# df = rbind.data.frame(cbind.data.frame(`Index`= c(1:10),
-#                                        `Total Customers Purchasing Product` = dat$approved[1:10],
-#                                        `Number of Times Ad Shown` = dat$impressions[1:10]),
-#                       rep('$\\vdots$', 2),
-#                       cbind.data.frame(`Index`= c((end-2):end),
-#                                        `Total Customers Purchasing Product` = data$approved[(end-2):end],
-#                                        `Number of Times Ad Shown` = dat$impressions[(end-2):end]))
-
-
-# df = rbind.data.frame(cbind.data.frame(`Brand`= data$name[1:10],
-#                                        `Customer Rating` = data$rating[1:10],
-#                                        `` = data$sugars[1:10]))
-
-kable(data, format = 'html', digits = 2, col.names = c('Brand', 'Manuf.', "Type","Calories","Protein (g)","Fat (g)","Sodium (mg)","Fiber (g)","Carbo. (g)","Added Sugars (g)","Potassium (g)","Vitamins","Shelf Number", "Cups Per Serv.","Customer Rating"),
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-
-```
-
-
-The final column, *Customer Rating*, represents the percentage of customers who gave a favorable rating to each cereal in consumer reports. Now consider the question, *"Do sugary cereals tend to receive higher ratings?"*. To answer this question, we will fit a linear model using the variable *Added Sugar* as a predictor of *Customer Rating*. The fitted linear model is displayed in the plot below. 
-
-```{r, echo=FALSE, warning=F, message=F, fig.height=8, fig.width=10, fig.alt = "Two panels for the cereal data. A: scatterplot of customer rating against added sugars (0 to 15 grams) with a dotted downward-sloping least-squares line; larger translucent red dots mark the mean rating at each sugar value and lie close to the line. B: boxplots of customer rating for each sugar value, with centres that generally fall as sugar increases."}
-library(liver)
-data('cereal')
-data = cereal[-58, -14]
-
-cereal.model = lm(rating ~ sugars, data = data)
-
-means = unlist(lapply(unique(data$sugars), function(x,y,z) mean(y[z == x]), y = data$rating, z=data$sugars))
-values = unique(data$sugars)
-
-A = ggplot()+
-  geom_point(aes(x = values, y = means),
-             color = 'red', shape = 21, fill = 'red', size = 5, alpha = 0.5)+
-  geom_point(aes(x = data$sugars, y = data$rating), shape = 21, color = 'black', size = 2, fill = 'grey')+
-  geom_abline(intercept = cereal.model$coefficients[1], slope = cereal.model$coefficients[2],
-              color = 'red', size = 1.3, linetype = 'dotted')+
-  #geom_text(aes(x = shelf+0.5, y = sugars), label = data$X)+
-  #scale_x_continuous(limits = c(1,3), breaks = c(1,2,3))+
-  theme_bw()+
-  #geom_text(aes(x=40,y=4000), label = TeX(paste0('$ r^2 = 0.008157$')))+
-  xlab('Added Sugars (g)')+
-  ylab('Customer Rating')+
-  theme(axis.text = element_text(size =12),
-        axis.title = element_text(size = 14),
-        legend.position = 'top')
-
-dat = data
-dat$sugars = as.factor(dat$sugars)
-B = ggplot(aes(x = sugars, y = rating), data = dat)+
-  geom_boxplot(color = 'black', fill = 'grey')+
-  xlab('Added Sugars (g)')+
-  ylab('Customer Rating')+
-  theme(axis.text = element_text(size =12),
-        axis.title = element_text(size = 14),
-        legend.position = 'top')
-  
-ggarrange(A,B, labels = c('A', 'B'), nrow = 2)
-```
-
-In panel $\bf A$ above, the red line indicates the least-squares regression line. The red dots give the mean of the distribution of customer ratings for each value of added sugars. As is illustrated in plot, the least squares model relates the mean of each conditional distribution $y | x$ across all values of the predictor. Panel $\bf B$ gives the boxplots for each conditional distribution. 
-
-* Do you believe there's a significant linear relationship between customer rating and the amount of added sugars? 
-
-* What does the fitted linear model indicate about the relationship between customer rating and added sugar?
-
-
-Some summary statistics regarding each variable is given in the table below
-```{r, echo=F, warning=F, message=F, fig.height=5, fig.width=10}
-# Read in the data
-library(liver)
-data('cereal')
-data = cereal[-58, -14]
-
-#fit the linear model
-model = lm(rating ~ sugars, data = data)
-
-#print out summary
-output = summary(model)
-n = dim(data)[1]
-df = cbind.data.frame(c('Avg. Customer Rating', 'Avg. Added Sugars (g)',
-                        'StDev Customer Rating', 'StDev. Added Sugars (g)',
-                        '$r_{x,y}$','Total SS', 'Regression SS','Error SS',
-                        '$SE(\\hat{\\beta})$', '$SE(\\hat{\\alpha})$'),
-     c(round(mean(data$rating),2),
-       round(mean(data$sugars),2),
-       round(sd(data$rating),2),
-       round(sd(data$sugars),2),
-       round(cor(data$rating, data$sugars),2),
-       round(var(data$rating)*(n-1),2),
-       round(sum((model$fitted.values - mean(data$rating))^2),2),
-       round(sum(model$residuals^2), 2),
-       round(output$coefficients[2,2],2),
-       round(output$coefficients[1,2],2)))
-colnames(df) = c('Statistic', 'Value')
-
-kable(t(df), format = 'html', digits = 2, 
-      row.names = T, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-```
-
-* Using the table above, compute the *intercept*, *slope*, and $r^2$ for the regression model treating customer rating as the response and interpret them
-
-\[\hat{\beta} = -0.76\left(\frac{14.11}{4.38}\right) \approx -2.46\]
-
-\[\hat{\alpha} = 42.56 - (-2.46)\cdot 7.03 = 59.85\]
-
-\[r^2 = \frac{8711.93}{14929.29} = (-0.76)^2 = 0.58 \ \ \text{or} \ \ 58\%\]
-
-* Test the hypothesis that the slope is significantly different than zero and interpret your results
-
-The null and alternative hypotheses are 
-
-\[H_0: \beta = 0, \ \ H_A: \beta \neq 0 \]
-
-The test statistic is 
-
-\[ t_0 = \frac{-2.46}{0.24} = -10.25 \sim t(76-2)\]
-
-The $p$-value is
-
-\[ P(|t| \geq |t_0| |H_0 \ \text{True}) = 2P(t \geq 10.25|H_0 \ \text{True}) \approx 0 \]
-
-* Compute the $F$-statistic for the ANOVA test using the table above:
-
-\[F_0 = \frac{8711.93/1}{6217.36/(76-2)} = 103.69 \sim F(1, 74)\]
-
-## Checking Assumptions 
-
-Checking assumptions in simple linear regression is crucial because it ensures the validity and reliability of your model's predictions and conclusions. Recall that the least-squares estimator makes several strong assumptions about the structure of the data (*linearity*, *independence*, *constant variance*, and *normality* of residuals). If these assumptions are violated, it can lead to biased estimates of the slope and intercept, incorrect inferences, or unreliable predictions. Our estimates for the slope and intercept can also be biased by influential points such as outliers in the data. Thus, when fitting the least-squares model, it is best to pair results with a thorough investigation of the residuals and any potential outliers.
-
-
-
-A common plot used to check the assumptions of residuals in linear regression is the quantile-quantile, or "Q-Q," plot. This plot compares the distribution of the computed residuals to the theoretical quantiles of a standard normal distribution. Below is the Q-Q plot and histogram for the residuals of the linear regression model fitting customer ratings as a response of added sugar content:
-
-
-```{r, echo=F, warning=F, message=F, fig.height=5, fig.width=10}
-library(liver)
-data('cereal')
-data = cereal[-58, -14]
-#fit the linear model
-model = lm(rating ~ sugars, data = data)
-```
-
-```{r, echo=F, warning=F, message=F, fig.height=5, fig.width=10, fig.alt = "Left: normal Q-Q plot of the regression residuals; points follow the diagonal line through the middle but bend above it in the upper tail, with two large positive residuals near 23 and 34. Right: histogram of the residuals, peaked just below 0 with a long right tail out to about 35, so the residuals are right-skewed."}
-par(mfrow = c(1,2))
-# creates qq plot
-qqnorm(model$residuals)
-# add diagonal line
-qqline(model$residuals)
-#plot a histogram of the residuals
-hist(model$residuals)
-par(mfrow= c(1,1))
-```
-
-
-
-
-If the residuals are approximately normally distributed, the points on the Q-Q plot will align along a diagonal line, indicating a one-to-one correspondence with the standard normal quantiles. However, if the residuals deviate from this diagonal, especially at the ends, it may indicate skewness or other departures from normality. Outliers and extreme values in the residuals will appear as points that are significantly distant from the diagonal line. 
-
-* If residuals are non-normal, often rescaling the response $y$ with a *non-linear* transformation such as taking the $\log$ or square-root can help
-
-Another common plot is called a "residual-leverage" plot. *Leverage* is a measure that can help assess the influence a data point has on the regression line. A high leverage value indicates that the data point has a greater potential to affect the fit of the regression model. Often the residuals are given as the *standardized residuals* (denoted $\epsilon_i^*$) - the raw residuals divided by the estimated residual standard deviation $\hat{\sigma}_\epsilon$. 
-
-\[ \hat{\epsilon_i}^* = \frac{\hat{\epsilon}_i}{\hat{\sigma_\epsilon}} \]
-
-Residuals are typically standardized to help improve the ability to identify outliers - especially if the raw residuals have non-constant variance. Software like $R$ makes it easy to quickly produce several diagnostic plots to assess assumptions and outliers. The residual-leverage plot for the cereal example is shown below:
-
-
-
-```{r, echo=F, warning=F, message=F, fig.height=8, fig.width=10, fig.alt = "Four R diagnostic plots for the cereal regression. Residuals vs Fitted: a cloud of points around zero; the red trend line starts a little above zero at low fitted values, then stays close to zero. Scale-Location: the red trend line is a shallow U, nearly flat. Q-Q Residuals: points near the line except points 4 and 1, far above it at the top. Residuals vs Leverage: all leverages below about 0.06; point 4 has a large standardized residual, about 3.8, but stays below the 0.5 Cook's distance dashed line."}
-library(liver)
-data('cereal')
-data = cereal[-58, -14]
-#fit the linear model
-model = lm(rating ~ sugars, data = data)
-# creates qq plot
-par(mfrow = c(2,2))
-plot(model)
-par(mfrow= c(1,1))
-```
-
-In the four plots above, the residuals vs leverage plot is given in the bottom-right panel. The $x$-axis is *leverage* or influence that each data point has on the regression line. This plot also features something called **Cook's Distance** given by the dashed lines on the plot. Cook's distance is another metric to assess the influence of individual points. Generally speaking, points that fall above or below the dashed lines (i.e the Cook's distance) are potential outliers. As we can see from the residual vs leverage plot above, the data point labeled "4" is close but not above the dashed line indicating there are no outliers. Another example of a residual vs leverage plot and how to address potential outliers can be found here [Statology: How to Interpret a Residuals vs. Leverage Plot](https://www.statology.org/residuals-vs-leverage-plot/) 
-
-The last two plots we will discuss are the *Scale-Location plot* (bottom left panel in the figure above) and the *Residuals vs Fitted plot* (top left panel in the figure above). These two plots are crucial for assessing the constant variance assumption of the residuals in a linear model.
-
-In both plots, the x-axis represents the predicted values $\hat{y}_i$, while the y-axis represents either the residuals (for the Residuals vs Fitted plot) or the scaled residuals (for the Scale-Location plot). The objective of these plots is to check whether the residuals maintain a constant variance as the predicted values change.
-
-In the Residuals vs Fitted plot, the residuals should form a cloud-like shape around the horizontal line representing zero. If the red line, which represents a smooth trend through the residuals, is roughly horizontal, this suggests that the variance is constant across the predicted values. However, if the red line exhibits a discernible pattern, such as a curve or slope, this could indicate non-constant variance.
-
-Similarly, in the Scale-Location plot, the y-axis represents the square root of the absolute standardized residuals, and the red line shows the trend of these scaled residuals. The interpretation is the same as it is for the Residuals vs Fitted plot, however scaling the residuals in this way can make it easier to visually identify patterns that might suggest non-constant variance. You can see another example of these two plot types here [Statology: How to Interpret a Scale-Location Plot](https://www.statology.org/scale-location-plot/)
-
-<br>
-<br>
-<br>
-<br>
-
-## References
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+1. **Strength.** $r = 0.568$: a **moderate, positive, linear** relationship. Teams that hit for a higher average
+   tend to score more, but with a lot of scatter.
+2. **Slope:** $\hat{\beta} = 0.568 \times 0.5767/0.01257 = 26.06$, and **intercept:**
+   $\hat{\alpha} = 4.451 - 26.06(0.2597) = -2.32$, so $\hat{y} = -2.32 + 26.07x$ (software).
+3. **Interpreting a slope when one unit is huge.** "26 more runs per game for each one-unit increase in batting
+   average" is a true statement about the line, but a one-unit increase (from 0.250 to 1.250) is impossible.
+   Rescale to a sensible step: a **0.010** increase in batting average (say, from .250 to .260) goes with
+   $26.07 \times 0.010 = 0.26$ more runs per game, on average.
+4. **Prediction:** a team batting .250 is predicted to score $\hat{y} = -2.32 + 26.07(0.250) = 4.20$ runs per game.
+   That is inside the observed .236 to .276, so it is interpolation.
+
+# Sources
+
+* Textbook: OpenStax *Introductory Statistics 2e*, Sections 12.1&ndash;12.3 and 12.5 (pp. 617&ndash;631 and
+  635&ndash;636). Svetlana is Example 12.4 and Ethan Try It 12.4 (p. 620); the vocabulary data are Example 12.5
+  (Table 12.1, p. 620); Amelia is Try It 12.5 (p. 621); the third-exam/final-exam data are Example 12.6 (Table 12.3,
+  p. 623), with the line on p. 628 and the predictions in Section 12.5 and Example 12.11 (pp. 635&ndash;636); the
+  SCUBA data are Try It 12.6 (Table 12.4, p. 624); the ice cream data are Table 12.5 (p. 626). Where the book asks
+  only for a scatterplot or gives only graphs, the correlations, lines and residuals here are ours.
+* The 2010 National League team statistics are in the course data folder (`Data/NL_team_statistics.csv`). The
+  American League batting data (`Data/AL_team_statistics.csv`) carry over from the 2024 course notes.
+* The guess-the-correlation and cautions scatterplots are simulated (`assets/make_lecture32_figures.R`); the other
+  figures are drawn by `assets/make_lecture33_figures.R`.
