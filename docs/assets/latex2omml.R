@@ -19,13 +19,13 @@ it_char <- function(ch) {
   if (cp >= 97 && cp <= 122) return(intToUtf8(0x1D44E + cp - 97))
   if (cp >= 65 && cp <= 90)  return(intToUtf8(0x1D434 + cp - 65))
   greek <- c('α' = 0x1D6FC, 'β' = 0x1D6FD, 'γ' = 0x1D6FE, 'δ' = 0x1D6FF, 'θ' = 0x1D703, 'μ' = 0x1D707,
-             'π' = 0x1D70B, 'ρ' = 0x1D70C, 'σ' = 0x1D70E, 'χ' = 0x1D712, 'λ' = 0x1D706)
+             'π' = 0x1D70B, 'ρ' = 0x1D70C, 'σ' = 0x1D70E, 'χ' = 0x1D712, 'λ' = 0x1D706, 'ε' = 0x1D700)
   if (ch %in% names(greek)) return(intToUtf8(greek[[ch]]))
   ch
 }
 
 SYM <- c(alpha = 'α', beta = 'β', gamma = 'γ', delta = 'δ', theta = 'θ', mu = 'μ', pi = 'π', rho = 'ρ',
-         sigma = 'σ', chi = 'χ', lambda = 'λ', Sigma = 'Σ', pm = '±', times = '×', neq = '≠', ne = '≠',
+         sigma = 'σ', chi = 'χ', lambda = 'λ', epsilon = 'ε', varepsilon = 'ε', Sigma = 'Σ', pm = '±', times = '×', neq = '≠', ne = '≠',
          leq = '≤', le = '≤', geq = '≥', ge = '≥', approx = '≈', sim = '∼', cdot = '⋅', to = '→',
          infty = '∞', mid = '|', ldots = '…', lt = '<', gt = '>', minus = '−', sum = '∑')
 UPRIGHT_FUN <- c('min', 'max', 'log', 'ln')

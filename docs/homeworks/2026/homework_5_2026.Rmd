@@ -1,0 +1,254 @@
+---
+title: "Homework 5"
+output:
+  html_document:
+    keep_md: false   ## no-op; keeps html_document a MAP so _output.yml merges in
+  pdf_document: default
+always_allow_html: true
+header-includes:
+  - \usepackage{float}
+  - \usepackage{booktabs}
+  - \usepackage{longtable}
+  - \usepackage{array}
+  - \usepackage{multirow}
+  - \usepackage{colortbl}
+  - \usepackage{wrapfig}
+  - \usepackage{tabu}
+  - \usepackage{threeparttable}
+  - \usepackage{threeparttablex}
+  - \usepackage[normalem]{ulem}
+  - \usepackage{makecell}
+bibliography: ../../misc/hw5_2026bibs.bib
+---
+
+<!--
+  FALL 2026 HOMEWORK 5 (written Nov 30 2026), due Sunday Dec 6 at 11:59PM per
+  Course_Schedule.Rmd. Covers the end of the term: the chi-square test of
+  independence with Cramer's V (Week 13), covariance and correlation (Nov 30),
+  and simple linear regression with inference and prediction (Nov 30 - Dec 4:
+  least squares, r^2, the slope t-test and CI, the omnibus F-test, assumptions).
+  Dec 2 2026: the fill-in deviations table in 2(b) was cut (Jarred: busy work)
+  and replaced with interpreting a given covariance, then computing r. Then
+  trimmed to four parts per problem with no subparts (Jarred: too long). Cut:
+  the 10x-sample question, the 9.1 L outlier, explanatory/response, intercept,
+  the slope CI, the ANOVA/F-test, the assumption plots, the outlier residual
+  and the 6-story extrapolation.
+
+  Not on it (Jarred's choice, Nov 30 2026): McNemar's test, which stays optional
+  reading and off every exam; the Pearson correlation test (Extras only), so
+  Problem 2 has no significance part; prediction intervals, which are not taught.
+
+  Sources - all three are OpenStax Introductory Statistics 2e homework exercises,
+  checked Nov 30 2026 to be unused anywhere else on the site (notes, decks,
+  Extras, homeworks, exams, review problems):
+    1: Homework 11.90 (sports club). The book gives no alpha; we use 0.05.
+       Parts (e) and (f), Cramer's V and "significant is not strong", are ours.
+    2: (a) is new: six simulated scatterplots in the style of Practice 17-19,
+       drawn from a fixed seed with the correlations set exactly.
+       (b)-(d) are Homework 12.74 (coffee and heart disease). The book asks
+       for the regression line; here s_xy, s_x and s_y are given, students
+       interpret the covariance and compute r. Part (d) (removing the 9.1 L country)
+       is ours.
+    3: Homework 12.72 (tall buildings). The book asks for the line, r, the
+       predictions at 32 and 94 stories, outliers and 6 stories; the slope
+       test, CI, F-test and assumption plots are ours. 72 is an even-numbered
+       exercise, so the book prints no solution for it.
+-->
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(fig.width=12, fig.height=10, fig.pos = "H")
+library(kableExtra)
+library(ggplot2)
+# emit tables in the native format of whichever output is being rendered
+# (hardcoding 'html' made kable dump raw HTML into the PDF, which LaTeX
+#  flattened into a vertical list of cell values instead of a table)
+tbl_fmt <- if (knitr::is_latex_output()) "latex" else "html"
+# write the printed table out as a downloadable .csv (linked from the
+# Homeworks > Data & PDF Downloads menu). Returns its input unchanged, so the
+# rendered table is exactly what it was before and the .csv can never drift
+# from the assignment -- both come from this same object.
+export_tbl <- function(x, file, names = NULL, digits = NULL) {
+  d <- as.data.frame(x, check.names = FALSE)
+  if (!is.null(names)) colnames(d) <- names
+  # round to match what the rendered table shows
+  if (!is.null(digits))
+    d[] <- lapply(d, function(cl) if (is.numeric(cl)) round(cl, digits) else cl)
+  # strip inline LaTeX from cells that carry it, so they read plainly in Excel
+  d[] <- lapply(d, function(cl) {
+    if (is.character(cl) || is.factor(cl)) {
+      cl <- as.character(cl)
+      m <- grepl('\\$', cl)
+      cl[m] <- gsub('[${}\\\\_]', '', cl[m])
+    }
+    cl
+  })
+  dir <- '../../Data/homework_tables'
+  dir.create(dir, showWarnings = FALSE, recursive = TRUE)
+  write.csv(d, file.path(dir, file), row.names = FALSE)
+  # invisible(), not a bare `x`: this helper is always called as a bare
+  # statement for its CSV side effect. Returning x visibly made knitr echo
+  # the entire data frame as ## console output above the real kable table.
+  invisible(x)
+}
+# every table on this page is styled the same way
+# wide = TRUE shrinks a table to the PDF page width (scale_down would also
+# stretch narrow tables, so it is only switched on for the wide ones)
+ktab <- function(x, caption = NULL, digits = 2, wide = FALSE, ...) {
+  lo <- c('striped', 'HOLD_position', if (wide) 'scale_down')
+  kable(x, format = tbl_fmt, digits = digits, row.names = FALSE, booktabs = TRUE,
+        escape = FALSE, caption = caption, ...) %>%
+    kable_classic(full_width = FALSE, html_font = "Cambria") %>%
+    kable_styling(bootstrap_options = 'striped', latex_options = lo)
+}
+library(knitr)
+
+# ---- the data (typed in from the OpenStax tables) ----
+# (1) OpenStax Homework 11.90, Table 11.47: rows = sport, columns = age group
+sport_obs <- matrix(c(42, 58, 30, 46,
+                      58, 76, 38, 65,
+                      72, 60, 65, 33), nrow = 3, byrow = TRUE)
+sports <- c('Racquetball', 'Tennis', 'Swimming')
+ages <- c('18-25', '26-30', '31-40', '41 and over')
+# (2) OpenStax Homework 12.74, Table 12.26
+coffee <- c(2.5, 3.9, 2.9, 2.4, 2.9, 0.8, 9.1, 2.7, 0.8, 0.7)
+heart <- c(221, 167, 131, 191, 220, 297, 71, 172, 211, 300)
+# (3) OpenStax Homework 12.72, Table 12.25 (the book's row order)
+height <- c(1050, 428, 362, 529, 790, 401, 380, 1454, 1127, 700)
+stories <- c(57, 28, 26, 40, 60, 22, 38, 110, 100, 46)
+bfit <- lm(height ~ stories)
+
+# ---- Problem 2(a): six simulated scatterplots ----
+# Linear panels are built so the SAMPLE correlation is exactly the target:
+# y is a mix of standardized x and a standardized residual orthogonal to x.
+exact_r <- function(n, r, seed) {
+  set.seed(seed)
+  x <- rnorm(n)
+  e <- resid(lm(rnorm(n) ~ x))
+  data.frame(x = x, y = r * as.vector(scale(x)) + sqrt(1 - r^2) * as.vector(scale(e)))
+}
+# The arch: x is symmetric, so -x^2 alone has r = 0 exactly; the noise has its
+# linear part removed so the panel's r stays exactly 0.
+set.seed(2026)
+xc <- seq(-2, 2, length.out = 50)
+curve_panel <- data.frame(x = xc, y = -xc^2 + 0.35 * as.vector(scale(resid(lm(rnorm(50) ~ xc)))))
+panels <- list(A = exact_r(50, 0.65, 11), B = curve_panel, C = exact_r(50, -0.95, 12),
+               D = exact_r(50, 0.03, 13), E = exact_r(50, 0.92, 14), F = exact_r(50, -0.48, 15))
+scat <- do.call(rbind, lapply(names(panels), function(k) cbind(panels[[k]], Plot = k)))
+stopifnot(abs(cor(curve_panel$x, curve_panel$y)) < 0.05)
+```
+
+Show how you compute each answer: write the formula, put in the numbers, and give the result.
+Use the [t-table](../../misc/t_table.html) and [chi-square table](../../misc/chisq_table.html) from the
+course website. You can check your answers with the [course calculators](https://stat-tools.jmks-homelab.dev/).
+
+Every significance test on this assignment has **five steps**: (1) check the assumptions,
+(2) state the null and alternative hypotheses, defining each parameter in words, (3) compute the
+test statistic, (4) compute the $p$-value, and (5) make a decision at the stated significance level
+and interpret it in the context of the problem.
+
+
+# Part I: The Chi-Square Test of Independence and Cramér's V
+
+
+$\bf (1)$
+A manager of a sports club keeps information on the main sport each member plays and the member's age. The manager wants to know whether there is a relationship between a member's age and their choice of sport: for example, do younger members lean toward one sport and older members toward another? To find out, $643$ members of the club are randomly selected and classified by main sport and age group. The results are in the table below [@illowsky2023introductory, Homework 11.90; see [OpenStax Section 11.3, Test of Independence](https://openstax.org/books/introductory-statistics-2e/pages/11-3-test-of-independence)].
+
+```{r, echo=F, warning=F, message=F}
+df = cbind.data.frame(Sport = c(sports, 'Column Total'),
+                      rbind(sport_obs, colSums(sport_obs)),
+                      `Row Total` = c(rowSums(sport_obs), sum(sport_obs)))
+names(df)[2:5] = ages
+export_tbl(df, 'hw5_2026_sports_club.csv')
+ktab(df, caption = 'Main sport by age group for 643 randomly selected sports club members')
+```
+
+(a) Compute the expected count for every cell, rounding to two decimal places, and check the assumption that every expected count is at least $5$. (Hint: expected count $= \frac{\text{row total} \times \text{column total}}{\text{grand total}}$.)
+
+(b) At the $\alpha = 0.05$ significance level, test whether a member's choice of sport depends on their age. Address all five steps, and use the chi-square table to find the $p$-value (a range is fine).
+
+(c) Use your $\chi^2_{obs}$ from part (b) to compute **Cramér's V**,
+$$V = \sqrt{\frac{\chi^2_{obs}}{n\,(k - 1)}}, \qquad k = \text{the smaller of the number of rows and the number of columns,}$$
+and use the guide below to describe the strength of the association between age and choice of sport.
+
+```{r, echo=F, warning=F, message=F}
+ktab(data.frame(c('1', '2', '3'), c('0.10', '0.07', '0.06'), c('0.30', '0.21', '0.17'), c('0.50', '0.35', '0.29')),
+     col.names = c('$k - 1$', 'Small', 'Medium', 'Large'),
+     caption = 'A rough guide to the size of Cramér\'s V (Cohen, 1988)')
+```
+
+(d) Explain how the test in part (b) can find a statistically significant association while Cramér's V in part (c) describes the same association as small.
+
+
+
+# Part II: Linear Relationships and the Correlation Coefficient
+
+
+$\bf (2)$
+
+(a) The six scatterplots below were drawn from simulated data.
+
+```{r, echo=F, warning=F, message=F, fig.width=10, fig.height=6.5, out.width='100%', fig.align='center', fig.alt="Six scatterplots of 50 points each, labelled A to F, with no axis numbers. A: the points drift upward from left to right in a fairly wide band. B: the points trace a smooth arch, rising from the lower left to a peak in the middle and falling to the lower right. C: the points fall from upper left to lower right in a very narrow band. D: a round cloud with no visible tilt. E: the points rise from lower left to upper right in a narrow band. F: the points drift downward from left to right in a wide, loose band."}
+ggplot(scat, aes(x, y)) +
+  geom_point(shape = 21, size = 2.3, fill = 'grey60', colour = 'black') +
+  facet_wrap(~ Plot, ncol = 3, scales = 'free') +
+  theme_bw(base_size = 15) +
+  theme(axis.text = element_blank(), axis.ticks = element_blank(),
+        strip.text = element_text(face = 'bold', size = 16)) +
+  labs(x = 'x', y = 'y')
+```
+
+Five of the plots have the correlations $r = 0.92$, $r = -0.48$, $r = 0.03$, $r = 0.65$ and $r = -0.95$. Match each value to its plot, describing each as linear or not and giving its direction and strength. The remaining plot has $r \approx 0$: explain why $r$ is a poor summary of that plot.
+
+<br>
+
+For parts (b)–(d), use the following data, which show average yearly coffee consumption per person and the death rate from heart disease in a random sample of $10$ countries [@illowsky2023introductory, Homework 12.74; see [OpenStax Section 12.6, Outliers](https://openstax.org/books/introductory-statistics-2e/pages/12-6-outliers)]. A health blogger posts these numbers as proof that "drinking coffee protects your heart". Let $x$ = yearly coffee consumption (liters per person) and $y$ = death rate from heart disease.
+
+```{r, echo=F, warning=F, message=F}
+cf = cbind.data.frame(Country = 1:10, `Coffee $x_i$ (liters)` = coffee, `Heart disease deaths $y_i$` = heart)
+export_tbl(cf, 'hw5_2026_coffee_heart.csv',
+           names = c('Country', 'Coffee (liters per person per year)', 'Heart disease deaths'))
+ktab(cf, caption = 'Coffee consumption and heart disease deaths in 10 countries')
+```
+
+(b) Software gives the covariance between coffee consumption and heart disease deaths as $s_{xy} = -142.05$. Interpret it in context: what does its sign say about countries that drink more coffee than average, and why can't its size tell you how strong the relationship is?
+
+(c) The standard deviations are $s_x = 2.44$ liters and $s_y = 69.67$ deaths. Compute the correlation coefficient $r = \dfrac{s_{xy}}{s_x\, s_y}$ and describe the direction and strength of the linear relationship in context.
+
+(d) Does this correlation show that drinking coffee protects people from heart disease, as the blogger claims? Explain.
+
+
+
+# Part III: Simple Linear Regression
+
+
+$\bf (3)$
+Taller buildings have more floors, but how many feet of height does each extra floor add, and how well can the number of stories predict a building's height? The table below gives the height (in feet, from the sidewalk to the roof) and the number of stories (counted from street level) for $10$ notable tall buildings in America [@illowsky2023introductory, Homework 12.72; see [OpenStax Section 12.6, Outliers](https://openstax.org/books/introductory-statistics-2e/pages/12-6-outliers)].
+
+```{r, echo=F, warning=F, message=F}
+bd = cbind.data.frame(Building = 1:10, Stories = stories, `Height (feet)` = height)
+export_tbl(bd, 'hw5_2026_tall_buildings.csv')
+ktab(bd, caption = 'Number of stories and height of 10 notable tall buildings in America')
+```
+
+```{r, echo=F, warning=F, message=F, fig.width=7, fig.height=4.5, out.width='75%', fig.align='center', fig.alt="Scatterplot of height in feet, from about 360 to 1,450, against number of stories, from 22 to 110, for 10 buildings, with no line drawn. Most buildings have between 22 and 60 stories and heights between 360 and 1,050 feet; two buildings, with 100 and 110 stories, sit at the upper right at 1,127 and 1,454 feet."}
+ggplot(bd, aes(Stories, `Height (feet)`)) +
+  geom_point(shape = 21, size = 3.5, fill = 'grey60', colour = 'black') +
+  theme_bw(base_size = 14) +
+  labs(x = 'Number of stories', y = 'Height (feet)', title = 'Tall buildings in America')
+```
+
+The summary statistics are
+$$\bar{x} = 52.7 \text{ stories}, \quad s_x = 30.33 \text{ stories}, \quad \bar{y} = 722.1 \text{ feet}, \quad s_y = 377.98 \text{ feet}, \quad r = 0.9436.$$
+
+(a) Compute the least-squares slope $\hat{\beta} = r\,\frac{s_y}{s_x}$ and intercept $\hat{\alpha} = \bar{y} - \hat{\beta}\,\bar{x}$, write the regression line $\hat{y} = \hat{\alpha} + \hat{\beta}x$, and interpret the slope in context.
+
+(b) Compute the coefficient of determination $r^2$ and interpret it in context.
+
+(c) Software gives the standard error of the slope as $SE(\hat{\beta}) = 1.459$. Test at the $\alpha = 0.05$ significance level whether there is a linear relationship between the number of stories and height, using $H_0: \beta = 0$ against $H_A: \beta \neq 0$. Address all five steps, using $t_{obs} = \frac{\hat{\beta} - 0}{SE(\hat{\beta})}$ with $df = n - 2$.
+
+(d) Use your regression line to predict the height of a building with $32$ stories.
+
+
+\newpage
+# References

@@ -27,8 +27,14 @@ always_allow_html: true
   correlation were moved here from the Week 13 page and simplified to r = s_xy / (s_x s_y) (Jarred's choice).
   The Pearson correlation test is NOT taught; it is optional reading under Resources -> Extras
   (misc/Pearson-Correlation-Test.Rmd) and not on any exam.
-  Still to come on this page: Wed Dec 2 (coefficient of determination, tests for the slope) and Fri Dec 4 (the
-  F-test, checking assumptions).
+  Wed Dec 2 (Lecture 34; deck lecture_slides/Week 15/2026/Week15_Lecture34_Slides_12_02_2026.pptx; figures and
+  number checks: assets/make_lecture34_figures.R). Assumed carry-over: Lecture 33 was delivered through slide 15
+  (Svetlana), so Lecture 34 opens with a 3-question review (alpha/beta, the error term, y-hat vs y; Jarred's choice),
+  re-runs L33 slides 16-26 (residuals, least squares, fitting/interpreting the exam line, extrapolation, vocabulary
+  line), then the coefficient of determination (SST/SSE/SSR, r^2) and the start of inference for the slope (the
+  population line, conditions, SE of the slope, t-test, CI). The L33 ice cream practice slides (27-28) and summary
+  (29) were NOT carried. Sections added: "How well does the line fit?" and "Inference for the slope".
+  Still to come on this page: Fri Dec 4 (the F-test, checking assumptions with residual plots).
   Notation follows the 2024 notes: y = alpha + beta x + epsilon, fitted line y-hat = alpha-hat + beta-hat x.
   Nov 30 2026 reorder (Jarred): open with Cramer V on two shaded tables vs three levels of linear association,
   then covariance (sign + its weaknesses, no covariance example on the slides), r, and the linear model; the
@@ -128,6 +134,29 @@ stopifnot(nrow(al) == 14, round(mean(al$batting), 4) == 0.2597, round(sd(al$batt
           round(coef(fa)[[2]], 2) == 26.07, round(coef(fa)[[1]], 2) == -2.32,
           round(-2.32 + 26.07 * 0.250, 2) == 4.20, round(26.07 * 0.010, 2) == 0.26,
           min(al$batting) == 0.236, max(al$batting) == 0.276)
+
+# coefficient of determination and inference for the slope (figures: assets/make_lecture34_figures.R)
+sx3 <- summary(fx)
+SST3 <- sum((yF - mean(yF))^2); SSR3 <- sum((fitted(fx) - mean(yF))^2)
+stopifnot(round(SST3, 1) == 4326.7, round(SSR3, 1) == 1902.4, all.equal(SST3, SSR3 + sum(resid(fx)^2)),
+          round(4326.7 - 2424.3, 1) == 1902.4, round(1902.4 / 4326.7, 4) == 0.4397, round(1 - 2424.3 / 4326.7, 2) == 0.44,
+          round(0.6631^2, 4) == 0.4397, round(sx3$r.squared, 4) == 0.4397,
+          round(sqrt(2424.3 / 9), 2) == 16.41, round(sx3$sigma, 2) == 16.41, round(sqrt(10), 3) == 3.162,
+          round(2.857 * sqrt(10), 3) == 9.035, round(16.41 / 9.035, 3) == 1.816, round(sx3$coefficients[2, 2], 3) == 1.816,
+          round(4.83 / 1.816, 2) == 2.66, round(sx3$coefficients[2, 3], 3) == 2.658, round(sx3$coefficients[2, 4], 3) == 0.026,
+          round(0.6631 * sqrt(9) / sqrt(1 - 0.6631^2), 2) == 2.66,
+          round(qt(0.975, 9), 3) == 2.262, round(qt(0.995, 9), 3) == 3.250, round(pt(-2.66, 9), 3) == 0.013,
+          round(2.262 * 1.816, 2) == 4.11, identical(round(unname(confint(fx)[2, ]), 2), c(0.72, 8.94)))
+sa <- summary(fa)
+stopifnot(round(sum((al$scoring - mean(al$scoring))^2), 3) == 4.323, round(sum(resid(fa)^2), 3) == 2.926,
+          round(sum((fitted(fa) - mean(al$scoring))^2), 3) == 1.397, round(1.397 / 4.323, 3) == 0.323,
+          round(0.568^2, 3) == 0.323, round(sa$r.squared, 3) == 0.323,
+          round(sqrt(2.926 / 12), 4) == 0.4938, round(sqrt(13), 4) == 3.6056, round(0.01257 * sqrt(13), 5) == 0.04532,
+          round(0.4938 / 0.04532, 2) == 10.90, round(sa$coefficients[2, 2], 2) == 10.89,
+          round(26.07 / 10.90, 2) == 2.39, round(sa$coefficients[2, 4], 3) == 0.034,
+          round(qt(0.975, 12), 3) == 2.179, round(qt(0.995, 12), 3) == 3.055,
+          round(2.179 * 10.90, 2) == 23.75, round(26.07 - 23.75, 2) == 2.32, round(26.07 + 23.75, 2) == 49.82,
+          identical(round(unname(confint(fa)[2, ]), 1), c(2.3, 49.8)))
 ```
 
 This chapter is about two **quantitative** variables measured on the same individuals. The
@@ -135,11 +164,14 @@ This chapter is about two **quantitative** variables measured on the same indivi
 described in words as positive or negative, linear or curved, strong or weak. Here we first put a **number** on
 the strength of a linear relationship (the covariance and the correlation coefficient $r$), and then go one step
 further and **fit a straight line** to it, so that one variable can be used to predict the other. That second
-step is **simple linear regression**.
+step is **simple linear regression**. Finally we measure how well the line fits (the coefficient of determination
+$r^2$) and ask whether the relationship it describes is real in the population (the $t$-test and confidence interval
+for the slope).
 
 The textbook sections are
 [OpenStax 12.1](https://openstax.org/books/introductory-statistics-2e/pages/12-1-linear-equations),
-[12.3](https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation) and
+[12.3](https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation),
+[12.4](https://openstax.org/books/introductory-statistics-2e/pages/12-4-testing-the-significance-of-the-correlation-coefficient) and
 [12.5](https://openstax.org/books/introductory-statistics-2e/pages/12-5-prediction).
 
 # Measuring strength of association
@@ -721,6 +753,331 @@ abline(fa, col = NAVY, lwd = 2)
 4. **Prediction:** a team batting .250 is predicted to score $\hat{y} = -2.32 + 26.07(0.250) = 4.20$ runs per game.
    That is inside the observed .236 to .276, so it is interpolation.
 
+# How well does the line fit?
+
+## Predicting with and without x
+
+The correlation tells us how strong a linear relationship is, but there is a second way to judge a regression line:
+how much better it predicts than doing without it. Suppose we had to predict a student's final exam score *without*
+knowing the third exam score. The sensible guess for everyone is the mean final exam score, $\bar{y} = 160.45$. With
+the third exam score in hand, we can use the line instead.
+
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "Two scatterplots of the 11 students' final exam scores against their third exam scores. Left, titled predict the mean, SST = 4326.7: a dashed horizontal line at the mean final exam score, 160.45, with a red vertical segment from each point to it; several segments are long, up to about 38 points. Right, titled predict with the line, SSE = 2424.3: the rising least-squares line, with a red vertical segment from each point to the line; most segments are shorter than on the left."}
+knitr::include_graphics('assets/l34_two_predictions.png')
+```
+
+In each panel the red segments are the misses. They are shorter, on the whole, when we predict with the line. To
+measure how much shorter, we add up the squared misses in each panel.
+
+## Sums of squares
+
+Regression splits the variation in $y$ into three pieces, each measured by a **sum of squares**: the **total**
+variation, the part the line explains (**regression**), and the part it leaves unexplained (**error**).
+
+* **Total: the total sum of squares** measures how far the observations are from their mean, the squared misses
+  when every prediction is $\bar{y}$:
+  $$SST = \sum (y_i - \bar{y})^2.$$
+  It is the total variation in $y$, before $x$ is used at all. (It is the numerator of the sample variance:
+  $SST = (n - 1)s_y^2$.)
+* **Regression: the regression sum of squares** measures how far the line's predictions are from the mean:
+  $$SSR = \sum (\hat{y}_i - \bar{y})^2.$$
+  It is the part of the variation in $y$ that the line on $x$ **explains**: how much better the line predicts than
+  $\bar{y}$ does.
+* **Error: the error sum of squares** measures how far the observations are from the line, the sum of the squared
+  residuals:
+  $$SSE = \sum (y_i - \hat{y}_i)^2.$$
+  It is the part of the variation the line **does not explain**: the scatter of the points about the line.
+
+The three are linked. The total variation is the explained part plus the unexplained part:
+$$SST = SSR + SSE,$$
+so any one of them can be found from the other two; for example, $SSR = SST - SSE$.
+Because the least-squares line has the smallest possible $SSE$, and the flat line at $\bar{y}$ is one of the lines it
+could have chosen, $SSE$ is never larger than $SST$.
+
+## The coefficient of determination
+
+The **coefficient of determination** is the ratio of the regression sum of squares to the total sum of squares:
+$$r^2 = \frac{SSR}{SST} = \frac{\text{variation explained by the line}}{\text{total variation in } y}.$$
+It is the fraction of the total variation in $y$ that the line on $x$ explains. Because $SSR = SST - SSE$, it can
+also be written $r^2 = 1 - SSE/SST$: one minus the fraction left unexplained.
+For simple linear regression it is exactly the square of the correlation coefficient $r$, which is where the name
+comes from. From the textbook
+([OpenStax 12.3, The Coefficient of Determination](https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation)):
+
+> The variable $r^2$ is called the coefficient of determination and is the square of the correlation coefficient, but
+> is usually stated as a percent, rather than in decimal form. It has an interpretation in the context of the data:
+>
+> * $r^2$, when expressed as a percent, represents the percent of variation in the dependent (predicted) variable $y$
+>   that can be explained by variation in the independent (explanatory) variable $x$ using the regression
+>   (best-fit) line.
+> * $1 - r^2$, when expressed as a percentage, represents the percent of variation in $y$ that is NOT explained by
+>   variation in $x$ using the regression line. This can be seen as the scattering of the observed data points
+>   about the regression line.
+
+* **$0 \leq r^2 \leq 1$.** $r^2 = 1$ when every point is on the line ($SSE = 0$), and $r^2 = 0$ when the line does no
+  better than $\bar{y}$ (a flat line, $r = 0$).
+* **$r^2$ has no sign.** Squaring loses the direction: $r = 0.8$ and $r = -0.8$ both give $r^2 = 0.64$. Read the
+  direction from $r$ or the slope.
+* **$r^2$ is easier to interpret than $r$.** $r = 0.7$ sounds like "70%", but it means the line explains
+  $0.7^2 = 49\%$ of the variation.
+
+## Example: how well does the exam line fit?
+
+*From [OpenStax Introductory Statistics 2e, Section 12.3](https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation):*
+
+> Consider the third exam/final exam example introduced in the previous section
+>
+> * The line of best fit is: $\hat{y} = -173.51 + 4.83x$
+> * The correlation coefficient is $r = 0.6631$
+> * The coefficient of determination is $r^2 = 0.6631^2 = 0.4397$
+> * Interpretation of $r^2$ in the context of this example:
+> * Approximately 44% of the variation (0.4397 is approximately 0.44) in the final-exam grades can be explained by
+>   the variation in the grades on the third exam, using the best-fit regression line.
+> * Therefore, approximately 56% of the variation ($1 - 0.44 = 0.56$) in the final exam grades can NOT be explained by
+>   the variation in the grades on the third exam, using the best-fit regression line. (This is seen as the
+>   scattering of the points about the line.)
+
+The book squares $r$. Here is the same answer from the sums of squares (ours), which shows what the 44% is a
+fraction *of*. For the [11 students](#data-third-exam-and-final-exam), $SST = 4326.7$ and $SSE = 2424.3$, so
+$$SSR = 4326.7 - 2424.3 = 1902.4, \qquad r^2 = \frac{1902.4}{4326.7} = 0.4397.$$
+Predicting with the line instead of the mean removes about 44% of the squared prediction error. The other 56% is the
+scatter of the students about the line: things other than the third exam score that affect the final.
+
+## Practice: runs or ERA?
+
+Analysts compared two predictors of wins for the 16 National League teams in 2010: runs scored in the season, and
+team ERA (the runs its pitchers allow per nine innings). [Earlier](#practice-runs-era-and-wins) we found $r = 0.62$ for
+runs and wins, and $r = -0.85$ for ERA and wins. Find $r^2$ for each, interpret the one for ERA, and say which line
+predicts wins better.
+
+**Solution.** For runs, $r^2 = 0.62^2 = 0.38$; for ERA, $r^2 = (-0.85)^2 = 0.72$. About 72% of the variation in wins
+among these teams is explained by the regression line on team ERA, and only about 38% by the line on runs scored. The
+ERA line predicts wins better. Its negative $r$ does not matter: $r^2$ measures how close the points are to the line,
+whichever way it slopes.
+
+## Example: how much does batting average explain?
+
+For the [14 American League teams](#batting-average-and-runs-scored), the sums of squares are $SST = 4.323$ and
+$SSR = 1.397$ (in squared runs per game). Then
+$$r^2 = \frac{1.397}{4.323} = 0.323, \qquad \text{and as a check} \qquad 0.568^2 = 0.323.$$
+Team batting average explains about 32% of the variation in runs scored per game. The other 68% comes from
+everything batting average leaves out: walks, home runs, stolen bases, and luck.
+
+# Inference for the slope
+
+## Could the slope be luck?
+
+The exam line has slope $\hat{\beta} = 4.83$, but it comes from only 11 students. A different sample of 11 would give
+a different line. Could the third exam score actually tell us *nothing* about the final in the population of all
+students, with the slope of 4.83 just a fluke of this sample?
+
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "Four simulated scatterplots of 11 points each, drawn from a population in which the response does not depend on x, so the true line is flat (shown dashed in each panel). Each panel's fitted line has a different, nonzero slope: beta-hat = minus 2.56, 1.49, 3.01 and minus 1.45."}
+knitr::include_graphics('assets/l34_luck.png')
+```
+
+The four panels are simulated samples of 11 students from a population in which the third exam really says nothing
+about the final: the population line is flat (dashed). Every sample's fitted line still has a nonzero slope, some up,
+some down, just from which students happened to be sampled. So a nonzero sample slope proves nothing by itself. The
+question is whether 4.83 is *too far* from 0 to be explained this way. That is a hypothesis test, and it needs the
+same ingredients as every other test: a parameter, a null value, a standard error and a null distribution.
+
+## The population regression line
+
+The regression model treats the fitted line as an estimate of a line in the population. At each value of $x$ there
+is a whole distribution of $y$ values: not every student with 70 on the third exam scores the same on the final. The
+**population regression line** passes through the **means** of those distributions:
+$$\mu_y = \alpha + \beta x.$$
+Here $\alpha$ and $\beta$ are **parameters**, fixed but unknown, like $\mu$ and $p$ in earlier chapters. The fitted
+line $\hat{y} = \hat{\alpha} + \hat{\beta}x$ is computed from one sample; $\hat{\alpha}$ and $\hat{\beta}$ are
+**statistics** that change from sample to sample, and $\hat{y}$ estimates the mean of $y$ at that $x$. (This is why the
+book phrases a prediction as what students with a 73 "will earn ... on average".)
+
+In this language, "**no linear relationship**" is the statement $\beta = 0$: the mean of $y$ is the same at every $x$,
+so knowing $x$ does not help predict $y$.
+
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "A rising straight line labelled mu sub y equals alpha plus beta x. At three values of x, labelled x1, x2 and x3, a normal curve is drawn sideways, centred on the line, with a few points scattered along each vertical. The three curves have the same width, labelled same spread, sigma at every x."}
+knitr::include_graphics('assets/l34_model.png')
+```
+
+The model for each observation is the line plus an error, $y_i = \alpha + \beta x_i + \varepsilon_i$. For inference
+we assume the errors are normal with mean 0 and the same standard deviation $\sigma$ at every $x$. Equivalently, at each
+$x$,
+$$y \sim N(\alpha + \beta x,\ \sigma) \quad \text{(normal)}.$$
+
+## Conditions for inference
+
+From the textbook's
+[assumptions for the test](https://openstax.org/books/introductory-statistics-2e/pages/12-4-testing-the-significance-of-the-correlation-coefficient)
+(Figure 12.19 there is the picture above):
+
+> * The relationship between the variables being correlated should be linear. The data points should fall along an
+>   approximate straight-line pattern when plotted as $(x, y)$ data points on a scatter plot.
+> * The $y$ values for any particular $x$ value are normally distributed about the line. This implies that there are
+>   more $y$ values scattered closer to the line than are scattered farther away. Assumption (1) implies that these
+>   normal distributions are centered on the line: the means of these normal distributions of $y$ values lie on the
+>   line.
+> * The standard deviations of the population $y$ values about the line are equal for each value of $x$. In other
+>   words, each of these normal distributions of $y$ values has the same shape and spread about the line.
+> * The residual errors are mutually independent (no pattern).
+> * The data are produced from a well-designed, random sample or randomized experiment.
+
+In short: **linear**, **normal** about the line, **equal spread** at every $x$, and **independent** observations from a
+random sample or randomized experiment. Because these conditions are about the errors, they are checked with the
+residuals; residual plots for doing that are described in a later section.
+
+## The standard error of the slope
+
+The test statistic needs the standard error of $\hat{\beta}$, which is built from two pieces.
+
+**The residual standard deviation** $s$ estimates $\sigma$, the typical distance of a point from the line:
+$$s = \sqrt{\frac{SSE}{n - 2}}.$$
+It is the standard deviation of the residuals, with $n - 2$ in place of $n - 1$ because the line uses up **two**
+estimated parameters, $\hat{\alpha}$ and $\hat{\beta}$, before we can compute the residuals. (A sample standard
+deviation divides by $n - 1$ for the same reason: it estimates one parameter, $\bar{x}$, first.)
+
+**The standard error of the slope** measures how much $\hat{\beta}$ varies from sample to sample:
+$$SE(\hat{\beta}) = \frac{s}{s_x\sqrt{n - 1}} = \sqrt{\frac{s^2}{\sum (x_i - \bar{x})^2}}.$$
+The slope is pinned down more precisely (a smaller standard error) when
+
+* the points are close to the line (small $s$);
+* the $x$ values are spread out (large $s_x$): a line through points spread across a wide range of $x$ is hard to tilt;
+* there is more data (large $n$).
+
+In practice software reports $SE(\hat{\beta})$, as the homework does, but working it once by hand shows what it
+depends on.
+
+## The t-test for the slope
+
+The five steps, for the parameter $\beta$:
+
+1. **Assumptions.** The conditions above.
+2. **Hypotheses.** The null value is almost always $\beta_0 = 0$, no linear relationship:
+   $$H_0: \beta = 0.$$
+   The alternative is usually two-sided, $H_A: \beta \neq 0$ (there is a linear relationship, in either direction).
+   When there is a reason to suspect a direction before seeing the data, it can be upper-tailed, $H_A: \beta > 0$, or
+   lower-tailed, $H_A: \beta < 0$.
+3. **Test statistic.** The estimate minus its null value, in standard errors:
+   $$t_{obs} = \frac{\hat{\beta} - 0}{SE(\hat{\beta})}.$$
+   If $H_0$ is true, $t_{obs} \sim t(n - 2)$ (Student's $t$ with $n - 2$ degrees of freedom).
+4. **P-value.** For the two-sided test, $2P(T \geq |t_{obs}| \mid H_0 \text{ true})$; for an upper-tailed test,
+   $P(T \geq t_{obs} \mid H_0 \text{ true})$; for a lower-tailed test, $P(T \leq t_{obs} \mid H_0 \text{ true})$.
+5. **Decision.** If the P-value is less than the significance level, reject $H_0$: there is evidence of a linear
+   relationship between $x$ and $y$ in the population. Otherwise do not reject $H_0$.
+
+*A note on notation.* In regression the Greek letter $\alpha$ already stands for the intercept, so in this chapter we
+write the significance level as a number ("the 0.05 level") wherever the two could be confused.
+
+*Why test the slope?* If $\beta = 0$ the population line is flat and the regression line is useless for prediction,
+however good $r^2$ might look in a small sample. The textbook says the same thing through the correlation: "If $r$ is
+not significant OR if the scatter plot does not show a linear trend, the line should not be used for prediction."
+
+## Example: is the exam slope significant?
+
+*From [OpenStax Introductory Statistics 2e, Section 12.4, "Third-exam vs final-exam example: p-value method"](https://openstax.org/books/introductory-statistics-2e/pages/12-4-testing-the-significance-of-the-correlation-coefficient):*
+
+> * Consider the third exam/final exam example.
+> * The line of best fit is: $\hat{y} = -173.51 + 4.83x$ with $r = 0.6631$ and there are $n = 11$ data points.
+> * Can the regression line be used for prediction? **Given a third exam score ($x$ value), can we use the line to
+>   predict the final exam score (predicted $y$ value)?**
+>
+> $H_0: \rho = 0$
+>
+> $H_a: \rho \neq 0$
+>
+> $\alpha = 0.05$
+>
+> * The $p$-value is 0.026 (from LinRegTTest on your calculator or from computer software).
+> * The $p$-value, 0.026, is less than the significance level of $\alpha = 0.05$.
+> * Decision: Reject the Null Hypothesis $H_0$
+> * Conclusion: There is sufficient evidence to conclude that there is a significant linear relationship between the
+>   third exam score ($x$) and the final exam score ($y$) because the correlation coefficient is significantly
+>   different from zero.
+
+The book states the hypotheses about the population correlation $\rho$ and gets the P-value from a calculator. We test
+the slope instead, by hand; the two tests are the same test (see the note at the end of this example). The numbers
+are $\hat{\beta} = 4.83$, $SSE = 2424.3$, $s_x = 2.857$ and $n = 11$.
+
+1. **Assumptions.** A random sample of students; the scatterplot looks roughly linear. (With 11 points the normality
+   and equal-spread conditions are hard to judge.)
+2. **Hypotheses.** $H_0: \beta = 0$ (the third exam score has no linear relationship with the final exam score);
+   $H_A: \beta \neq 0$.
+3. **Test statistic.**
+   $$s = \sqrt{\frac{2424.3}{11 - 2}} = \sqrt{269.37} = 16.41, \qquad
+     SE(\hat{\beta}) = \frac{16.41}{2.857\sqrt{10}} = \frac{16.41}{9.035} = 1.816,$$
+   $$t_{obs} = \frac{4.83 - 0}{1.816} = 2.66, \qquad df = 11 - 2 = 9.$$
+4. **P-value.** In the [t-table](misc/t_table.html) row for $df = 9$, $t_{obs} = 2.66$ falls between 2.262 (two-tail
+   0.05) and 3.250 (two-tail 0.01), so $0.01 < \text{P-value} < 0.05$. Software gives $2P(T \geq 2.66) = 0.026$, the
+   book's value.
+5. **Decision.** The P-value is less than 0.05, so we reject $H_0$. There is evidence of a linear relationship between
+   third exam and final exam scores in the population of students, and the line can be used to predict final exam
+   scores, for third exam scores inside the 65 to 75 range of the data.
+
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "The t distribution with 9 degrees of freedom, labelled if H0 is true, t obs follows t of 9. Vertical red lines at minus 2.66 and t obs = 2.66; the two tails beyond them are shaded red and each labelled 0.013."}
+knitr::include_graphics('assets/l34_t_pvalue.png')
+```
+
+The P-value is the area in both tails: $2(0.013) = 0.026$.
+
+**The same test through $r$.** The book computes its test statistic from the correlation:
+$t = r\sqrt{n - 2}/\sqrt{1 - r^2} = 0.6631\sqrt{9}/\sqrt{1 - 0.4397} = 2.66$. This is always exactly the slope's
+$t_{obs}$, because $\beta = 0$ and $\rho = 0$ say the same thing: a flat population line. The correlation version is
+written up in **Resources &rarr; Extras &rarr; [The Pearson Correlation Test](misc/Pearson-Correlation-Test.html)**.
+
+## A confidence interval for the slope
+
+The test only says whether $\beta$ is 0. A **confidence interval** says how large the slope plausibly is. It has the
+usual form, point estimate $\pm$ critical value $\times$ standard error:
+$$\hat{\beta} \pm t_{n-2,\,1-\alpha/2}\, SE(\hat{\beta}),$$
+where $1 - \alpha$ is the confidence level (here $\alpha$ is the significance level, not the intercept).
+
+For the exam line, a 95% interval uses $t_{9,\,0.975} = 2.262$:
+$$4.83 \pm 2.262(1.816) = 4.83 \pm 4.11 = (0.72,\ 8.94).$$
+We are 95% confident that, in the population of students, each additional point on the third exam goes with between
+0.72 and 8.94 more points on the final exam, on average. The interval is wide because there are only 11 students, but
+it does not contain 0, which agrees with the test: a two-sided test at the 0.05 level rejects $H_0: \beta = 0$ exactly
+when the 95% interval misses 0.
+
+## Example: is batting average a significant predictor?
+
+Is there a linear relationship between team batting average and runs scored per game, in American League seasons like
+this one? For the [14 teams](#batting-average-and-runs-scored), $\hat{\beta} = 26.07$, $SSE = 2.926$,
+$s_x = 0.01257$ and $n = 14$. Test at the 0.05 level and give a 95% confidence interval for the slope.
+
+**Solution.**
+
+1. **Hypotheses.** $H_0: \beta = 0$; $H_A: \beta \neq 0$.
+2. **Standard error.** $s = \sqrt{2.926/12} = 0.4938$ runs per game, and
+   $$SE(\hat{\beta}) = \frac{0.4938}{0.01257\sqrt{13}} = \frac{0.4938}{0.04532} = 10.90.$$
+   (Software, without rounding: 10.89.)
+3. **Test statistic.** $t_{obs} = 26.07/10.90 = 2.39$, with $df = 14 - 2 = 12$.
+4. **P-value.** In the $df = 12$ row, 2.39 falls between 2.179 (two-tail 0.05) and 3.055 (two-tail 0.01), so
+   $0.01 < \text{P-value} < 0.05$ (software: 0.034).
+5. **Decision.** The P-value is less than 0.05, so we reject $H_0$: there is evidence of a linear relationship between
+   team batting average and runs scored.
+6. **Interval.** With $t_{12,\,0.975} = 2.179$,
+   $$26.07 \pm 2.179(10.90) = 26.07 \pm 23.75 = (2.32,\ 49.82).$$
+   In the more sensible units of a 0.010 rise in batting average, that is 0.02 to 0.50 more runs per game, on average.
+   The interval is very wide, and with only 14 teams and $r^2 = 0.32$ the relationship, though significant, is not
+   precisely estimated.
+
+## Reading regression output from software
+
+Software does all of this at once. In R, `lm(y ~ x)` fits the line and `summary()` prints the inference:
+
+```{r}
+# third exam (x3) and final exam (yF) scores for the 11 students
+exam_fit <- lm(yF ~ x3)
+summary(exam_fit)
+```
+
+* The `x3` row of the **Coefficients** table is the slope: `Estimate` is $\hat{\beta} = 4.827$, `Std. Error` is
+  $SE(\hat{\beta}) = 1.816$, `t value` is $t_{obs} = 2.658$ and `Pr(>|t|)` is the two-sided P-value, 0.026.
+* The `(Intercept)` row is $\hat{\alpha} = -173.51$, with a test of $H_0: \alpha = 0$ that is rarely of interest.
+* `Residual standard error: 16.41 on 9 degrees of freedom` is $s$, with $df = n - 2$.
+* `Multiple R-squared: 0.4397` is $r^2$.
+* The last line, the $F$-statistic, is a second test of $H_0: \beta = 0$ (for simple regression, $F = t_{obs}^2$).
+* `confint(exam_fit)` gives the 95% confidence intervals for $\alpha$ and $\beta$.
+
 # Sources
 
 * Textbook: OpenStax *Introductory Statistics 2e*, Sections 12.1&ndash;12.3 and 12.5 (pp. 617&ndash;631 and
@@ -728,8 +1085,14 @@ abline(fa, col = NAVY, lwd = 2)
   (Table 12.1, p. 620); Amelia is Try It 12.5 (p. 621); the third-exam/final-exam data are Example 12.6 (Table 12.3,
   p. 623), with the line on p. 628 and the predictions in Section 12.5 and Example 12.11 (pp. 635&ndash;636); the
   SCUBA data are Try It 12.6 (Table 12.4, p. 624); the ice cream data are Table 12.5 (p. 626). Where the book asks
-  only for a scatterplot or gives only graphs, the correlations, lines and residuals here are ours.
+  only for a scatterplot or gives only graphs, the correlations, lines and residuals here are ours. The coefficient
+  of determination is in Section 12.3 (pp. 630&ndash;631) and the significance test, its assumptions and
+  Figure 12.19 in Section 12.4 (pp. 631&ndash;635); the book's calculator output for the exam data (Figure 12.14,
+  p. 629) gives $t = 2.658$, $p = 0.026$, $s = 16.41$ and $r^2 = 0.4397$, which match the hand computations here. The
+  slope test, its standard error and the confidence interval for the slope follow the 2024 course notes.
 * The 2010 National League team statistics are in the course data folder (`Data/NL_team_statistics.csv`). The
   American League batting data (`Data/AL_team_statistics.csv`) carry over from the 2024 course notes.
-* The guess-the-correlation and cautions scatterplots are simulated (`assets/make_lecture32_figures.R`); the other
-  figures are drawn by `assets/make_lecture33_figures.R`.
+* The guess-the-correlation and cautions scatterplots are simulated (`assets/make_lecture32_figures.R`). The
+  sums-of-squares, "could the slope be luck?", regression-model and P-value figures are drawn by
+  `assets/make_lecture34_figures.R` (the four samples in the luck figure are simulated); the other figures are drawn
+  by `assets/make_lecture33_figures.R`.

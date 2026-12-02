@@ -1,0 +1,242 @@
+---
+title: "Homework 5 Solutions"
+output:
+  html_document:
+    keep_md: false   ## no-op; keeps html_document a MAP so _output.yml merges in
+  pdf_document: default
+always_allow_html: true
+header-includes:
+  - \usepackage{float}
+  - \usepackage{booktabs}
+  - \usepackage{longtable}
+  - \usepackage{array}
+  - \usepackage{multirow}
+  - \usepackage{colortbl}
+  - \usepackage{wrapfig}
+  - \usepackage{tabu}
+  - \usepackage{threeparttable}
+  - \usepackage{threeparttablex}
+  - \usepackage[normalem]{ulem}
+  - \usepackage{makecell}
+---
+
+<!--
+  Key for homework_5_2026.Rmd (see the comment there for where each problem comes
+  from). Every number written into the text is checked against R in the `checks`
+  chunk below, so a change to a problem that is not carried into the key stops
+  the render. Table look-ups use the course t- and chi-square tables
+  (misc/*_table.Rmd); exact values are from R.
+-->
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(fig.width=12, fig.height=10, fig.pos = "H")
+library(kableExtra)
+library(ggplot2)
+# emit tables in the native format of whichever output is being rendered
+# (hardcoding 'html' made kable dump raw HTML into the PDF, which LaTeX
+#  flattened into a vertical list of cell values instead of a table)
+tbl_fmt <- if (knitr::is_latex_output()) "latex" else "html"
+
+# Answers are printed in red so they cannot be mistaken for part of the
+# question. Write `r RA` on its own line before an answer and `r RZ` after it.
+# (See homework_2_2026_solns.Rmd for why this has to be format-aware.)
+latex_out <- knitr::is_latex_output()
+RA <- if (latex_out) knitr::raw_latex("\\begingroup\\color{red}") else knitr::raw_html('<div style="color: red;">')
+RZ <- if (latex_out) knitr::raw_latex("\\endgroup") else knitr::raw_html('</div>')
+
+ktab <- function(x, caption = NULL, digits = 2, wide = FALSE, ...) {
+  lo <- c('striped', 'HOLD_position', if (wide) 'scale_down')
+  kable(x, format = tbl_fmt, digits = digits, row.names = FALSE, booktabs = TRUE,
+        escape = FALSE, caption = caption, ...) %>%
+    kable_classic(full_width = FALSE, html_font = "Cambria") %>%
+    kable_styling(bootstrap_options = 'striped', latex_options = lo)
+}
+library(knitr)
+
+
+# the same data as homework_5_2026.Rmd
+sport_obs <- matrix(c(42, 58, 30, 46,
+                      58, 76, 38, 65,
+                      72, 60, 65, 33), nrow = 3, byrow = TRUE)
+sports <- c('Racquetball', 'Tennis', 'Swimming')
+ages <- c('18-25', '26-30', '31-40', '41 and over')
+coffee <- c(2.5, 3.9, 2.9, 2.4, 2.9, 0.8, 9.1, 2.7, 0.8, 0.7)
+heart <- c(221, 167, 131, 191, 220, 297, 71, 172, 211, 300)
+height <- c(1050, 428, 362, 529, 790, 401, 380, 1454, 1127, 700)
+stories <- c(57, 28, 26, 40, 60, 22, 38, 110, 100, 46)
+bfit <- lm(height ~ stories)
+```
+
+```{r checks, include=FALSE}
+near <- function(a, b, tol = 5e-3) abs(a - b) < tol
+# (1) sports club
+e1 <- outer(rowSums(sport_obs), colSums(sport_obs))/sum(sport_obs); c1 <- (sport_obs - e1)^2/e1
+X2 <- sum(c1)
+stopifnot(rowSums(sport_obs) == c(176, 237, 230), colSums(sport_obs) == c(172, 194, 133, 144), sum(sport_obs) == 643,
+          round(e1[1, ], 2) == c(47.08, 53.10, 36.40, 39.42), round(e1[2, ], 2) == c(63.40, 71.51, 49.02, 53.08),
+          round(e1[3, ], 2) == c(61.52, 69.39, 47.57, 51.51), round(min(e1), 2) == 36.40,
+          round(c1[1, ], 2) == c(0.55, 0.45, 1.13, 1.10), round(c1[2, ], 2) == c(0.46, 0.28, 2.48, 2.68),
+          round(c1[3, ], 2) == c(1.78, 1.27, 6.38, 6.65), round(X2, 2) == 25.21, round(sum(round(c1, 2)), 2) == 25.21,
+          round(qchisq(0.95, 6), 3) == 12.592, round(qchisq(0.9995, 6), 3) == 24.103,
+          round(1 - pchisq(X2, 6), 4) == 0.0003,
+          round(25.21/1286, 4) == 0.0196, round(sqrt(X2/(643*2)), 3) == 0.140)
+# (2) coffee and heart disease
+stopifnot(round(cov(coffee, heart), 2) == -142.05, round(sd(coffee), 2) == 2.44, round(sd(heart), 2) == 69.67,
+          round(2.44*69.67, 2) == 169.99, round(-142.05/169.99, 2) == -0.84, round(cor(coffee, heart), 2) == -0.84)
+# (3) tall buildings
+cf <- summary(bfit)$coefficients
+stopifnot(mean(stories) == 52.7, round(sd(stories), 2) == 30.33, mean(height) == 722.1, round(sd(height), 2) == 377.98,
+          round(cor(stories, height), 4) == 0.9436, round(377.98/30.33, 4) == 12.4622,
+          round(0.9436*12.4622, 3) == 11.759, round(11.759*52.7, 2) == 619.70, round(722.1 - 619.70, 2) == 102.40,
+          round(coef(bfit), 2) == c(102.43, 11.76), round(cf[2, 2], 3) == 1.459,
+          round(0.9436^2, 4) == 0.8904, round(summary(bfit)$r.squared, 3) == 0.890,
+          round(11.76/1.459, 2) == 8.06, round(qt(0.975, 8), 3) == 2.306, round(qt(0.9995, 8), 3) == 5.041,
+          2*pt(-cf[2, 3], 8) < 0.001, signif(2*pt(-cf[2, 3], 8), 2) == 4.1e-05,
+          round(102.43 + 11.76*32, 2) == 478.75, round(102.40 + 11.759*32, 2) == 478.69)
+```
+
+The [course calculators](https://stat-tools.jmks-homelab.dev/) give the same answers as the hand computations below.
+
+
+
+# Part I: The Chi-Square Test of Independence and Cramér's V
+
+
+$\bf (1)$
+Sports club, $3 \times 4$ table, $n = 643$, $\alpha = 0.05$.
+
+(a) Expected counts and the expected-count assumption.
+
+```{r, echo=F, warning=F, message=F}
+et = cbind.data.frame(Sport = sports, matrix(sprintf('%.2f', e1), nrow = 3))
+names(et)[2:5] = ages
+ktab(et, caption = 'Expected counts: row total times column total, divided by 643')
+```
+
+`r RA`
+The row totals are $176$, $237$ and $230$; the column totals are $172$, $194$, $133$ and $144$. For example, the expected count for racquetball players aged 18–25 is $\frac{176 \times 172}{643} = 47.08$. All twelve expected counts are in the table above. The smallest is $36.40$ (racquetball, 31–40), so every expected count is at least $5$ and the assumption holds.
+`r RZ`
+
+(b) The five-step test of independence.
+
+```{r, echo=F, warning=F, message=F}
+ct = cbind.data.frame(Sport = sports, matrix(sprintf('%.2f', c1), nrow = 3))
+names(ct)[2:5] = ages
+ktab(ct, caption = 'Each cell\'s contribution (O - E) squared over E')
+```
+
+`r RA`
+1. **Assumptions.** The members were randomly selected, and every expected count is at least $5$ (part a).
+2. **Hypotheses.** $H_0$: a member's choice of sport is independent of their age group. $H_A$: a member's choice of sport depends on their age group.
+3. **Test statistic.** Adding the twelve contributions in the table above,
+\[ \chi^2_{obs} = \sum \frac{(O - E)^2}{E} = 25.21, \qquad df = (3 - 1)(4 - 1) = 6 \]
+4. **$p$-value.** In the $6$ df row of the chi-square table, $25.21$ is beyond $24.103$ (upper tail $0.0005$), so
+\[ \text{$p$-value} = P(\chi^2 \geq 25.21 \mid H_0 \ \text{true}) < 0.0005 \]
+(the exact value is about $0.0003$).
+5. **Decision.** The $p$-value $< 0.0005 < \alpha = 0.05$, so we **reject $H_0$**. There is convincing evidence that members' main sport is related to their age.
+`r RZ`
+
+(c) Cramér's V.
+
+`r RA`
+The table has $3$ rows and $4$ columns, so $k = 3$ and $k - 1 = 2$:
+\[ V = \sqrt{\frac{\chi^2_{obs}}{n\,(k - 1)}} = \sqrt{\frac{25.21}{643 \times 2}} = \sqrt{\frac{25.21}{1286}} = \sqrt{0.0196} = 0.140 \]
+For $k - 1 = 2$, the guide puts small at $0.07$ and medium at $0.21$. $V = 0.140$ is between them, so this is a **small** association: age and choice of sport are related, but not strongly.
+`r RZ`
+
+(d) Significant but small.
+
+`r RA`
+They answer different questions. The test asks whether there is **evidence** of any association: could differences this large be due to chance alone if sport and age were independent? Cramér's V asks how **strong** the association is. With $643$ members, even modest differences between age groups are hard to blame on chance, so the test rejects $H_0$; but the age groups' sport distributions are not very different, so V is small. A large sample can make a weak association statistically significant: significant does not mean strong.
+`r RZ`
+
+
+
+# Part II: Linear Relationships and the Correlation Coefficient
+
+
+$\bf (2)$
+
+(a) Six simulated scatterplots.
+
+`r RA`
+(On the common rough guide: $|r|$ below about $0.3$ is weak, $0.3$ to $0.7$ moderate, above $0.7$ strong.)
+
+* **A:** linear, positive, moderate; $r = 0.65$.
+* **C:** linear, negative, strong; $r = -0.95$.
+* **D:** no linear relationship (direction none, strength none); $r = 0.03$.
+* **E:** linear, positive, strong; $r = 0.92$.
+* **F:** linear, negative, moderate; $r = -0.48$.
+
+The remaining plot is **B**, which is **not linear**: the points follow an arch. The relationship is **strong** (knowing $x$ tells you $y$ quite precisely), but $r$ measures only **linear** association. On the left half $y$ rises with $x$ and on the right half it falls, so the two halves cancel and $r \approx 0$. A correlation near zero means no *linear* relationship, not no relationship.
+`r RZ`
+
+(b) Interpreting the covariance $s_{xy} = -142.05$.
+
+`r RA`
+The covariance is **negative**, so coffee consumption and heart disease deaths move in opposite directions: countries that drink more coffee than average tend to have **fewer** heart disease deaths than average, and countries that drink less coffee than average tend to have more.
+
+Its size cannot tell us the strength, because it depends on the units of both variables (here liters $\times$ deaths). Measuring coffee in cups instead of liters, for example, would make the covariance about four times larger without changing the relationship at all.
+`r RZ`
+
+(c) The correlation coefficient.
+
+`r RA`
+\[ r = \frac{s_{xy}}{s_x\, s_y} = \frac{-142.05}{2.44 \times 69.67} = \frac{-142.05}{169.99} = -0.84 \]
+$r = -0.84$ is a **strong, negative, linear** relationship: countries that drink more coffee per person tend to have lower heart disease death rates.
+`r RZ`
+
+(d) Does coffee protect the heart?
+
+`r RA`
+**No.** Correlation does not imply causation. These are observational data: no one was assigned to drink coffee. A **lurking variable** could drive both; for example, wealthier countries may drink more coffee *and* have better health care and diets. The data are also about countries, not people, so they do not tell us whether the individual people who drink more coffee are the ones with less heart disease.
+`r RZ`
+
+
+
+# Part III: Simple Linear Regression
+
+
+$\bf (3)$
+Tall buildings, $n = 10$.
+
+(a) The regression line and the slope.
+
+`r RA`
+\[ \hat{\beta} = r\,\frac{s_y}{s_x} = 0.9436 \times \frac{377.98}{30.33} = 0.9436 \times 12.4622 = 11.759 \]
+\[ \hat{\alpha} = \bar{y} - \hat{\beta}\,\bar{x} = 722.1 - 11.759(52.7) = 722.1 - 619.70 = 102.40 \]
+Software, which does not round along the way, gives $\hat{\alpha} = 102.43$ and $\hat{\beta} = 11.76$, so
+\[ \hat{y} = 102.43 + 11.76x \]
+(An intercept of $102.40$ from the hand computation is correct; the difference is rounding. The rest of this key uses the software values.)
+
+**Slope:** each additional story adds about $11.76$ feet to a building's height, **on average**.
+`r RZ`
+
+(b) $r^2$.
+
+`r RA`
+\[ r^2 = 0.9436^2 = 0.890 \]
+About $89\%$ of the variation in the heights of these buildings is explained by the linear relationship with the number of stories.
+`r RZ`
+
+(c) The five-step slope test.
+
+`r RA`
+1. **Assumptions.** The scatterplot looks linear, and we assume the residuals are independent, normal and have constant variance. $n = 10$, so $df = n - 2 = 8$.
+2. **Hypotheses.** Let $\beta$ be the population slope: the mean change in height for each additional story.
+\[ H_0: \beta = 0 \ (\text{no linear relationship}) \qquad H_A: \beta \neq 0 \]
+3. **Test statistic.**
+\[ t_{obs} = \frac{\hat{\beta} - 0}{SE(\hat{\beta})} = \frac{11.76}{1.459} = 8.06, \qquad df = 8 \]
+4. **$p$-value.** In the $8$ df row of the $t$-table, the largest value is $5.041$ (upper tail $0.0005$). $8.06 > 5.041$, so the upper tail is less than $0.0005$, and for the two-sided test
+\[ \text{$p$-value} = 2\,P(t \geq 8.06 \mid H_0 \ \text{true}) < 2(0.0005) = 0.001 \]
+(the exact value is about $0.00004$).
+5. **Decision.** The $p$-value $< 0.001 < \alpha = 0.05$, so we **reject $H_0$**. There is convincing evidence of a linear relationship between the number of stories and height: buildings with more stories are taller, on average.
+`r RZ`
+
+(d) Predict the height at 32 stories.
+
+`r RA`
+\[ \hat{y} = 102.43 + 11.76(32) = 478.75 \text{ feet} \]
+(Using the hand-computed line, $102.40 + 11.759(32) = 478.69$ feet; either is fine.)
+`r RZ`

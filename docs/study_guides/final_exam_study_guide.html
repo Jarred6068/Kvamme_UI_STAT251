@@ -437,277 +437,442 @@ display: none;
 </div>
 
 
-<div id="final-exam-information" class="section level1">
-<h1>Final Exam Information</h1>
-<p>The final examination is held during finals week on <strong>Monday,
-December 14, 2026 from 12:45PM–2:45PM</strong> in <strong>TLC
-040</strong>. You will have two hours (120 minutes) to complete it.</p>
-<p>It is university policy that if you have more than two final
-examinations scheduled on the same day based on the official final
-examination schedule, then you may have the extra final examination(s)
-rescheduled. If you need to have your final examination rescheduled, you
-must make arrangements with me before the final examination.</p>
-<p>The format for the final examination is similar to the other
-examinations, except that it will be longer (about 25-30 questions), and
-all questions will be multiple choice. The final examination focuses
-more on concepts and definitions and less on computations. However, you
-should be familiar with some calculations (see the study guide below).
-The final will have some multiple-choice questions where you need to
-identify either the correct formula or expression to compute, for
-example, a certain test statistic or confidence interval.</p>
-<p>You may need a calculator for the final examination. You may also use
-up to five pages of notes (<span class="math inline">\(8.5\)</span> by
-<span class="math inline">\(11\)</span> inches maximum, writing on both
-sides is fine). All formulas listed on the final exam study guide will
-be provided.</p>
-<p>As stated on the syllabus, the final examination is worth <span class="math inline">\(20\%\)</span> of your course grade. The final
-examination cannot be dropped. Also, please note the grading scheme
-listed on the course syllabus when determining what grade you might get
-in the course after taking the final.</p>
-<p>While the final examination is comprehensive, it is also limited to
-the topics mentioned in the study guide below. I will not ask any
-questions about topics not mentioned below. If you want to know if a
-particular topic might be on the examination, just ask.</p>
-<p>I will be available during my normal office hours (Mondays, 2:00PM -
-5:00PM, Brink Hall B11A) in the weeks leading up to the final
-examination. Feel free to drop by, but if you want to be sure I will be
-there before you come to my office, please email me.</p>
-</div>
-<div id="final-exam-study-guide" class="section level1">
-<h1>Final Exam Study Guide</h1>
-<p>I have organized the study guide according to the material covered on
-each exam.</p>
-<div id="exam-1-concepts" class="section level2">
-<h2>Exam 1 Concepts</h2>
+<!--
+  SCOPE (written Dec 2 2026, Jarred's instructions). The final is Mon Dec 14, 12:45-2:45PM, TLC 040, delivered
+  in Canvas like Exams 1-3; up to five 8.5x11 sheets of notes (syllabus.Rmd). About 30-40 questions plus two
+  harder bonus questions (Jarred, Dec 2). It has two parts:
+    * 5-10 NEW questions on the end-of-term material: mainly simple linear regression, plus Cramer's V and
+      correlation, chi-square tests, and possibly the basics of ANOVA (conceptual only - Jarred's choice).
+    * The rest are CUMULATIVE questions taken from the Fall 2026 Canvas exams
+      (docs/Examinations/Fall_2026/Exam_1.Rmd, Exam_2.Rmd, Exam_3.Rmd). The three "Exam N topics" sections below
+      list the topics of those exams' scored questions (from their "## Q" headings), not the 2024 lists; they
+      never quote question text. Bonus-question-only topics (e.g. the Poisson pmf, Exam 2 B1) are left out.
+  New material comes from the notes (lecturemenu13.Rmd for Cramer's V, lecturemenu15.Rmd, lecturemenu16.Rmd)
+  and Homework 5. Notation follows the notes: y = alpha + beta x + epsilon, y-hat = alpha-hat + beta-hat x,
+  r = s_xy / (s_x s_y), SE(beta-hat), t* with df = n - 2.
+  NOT on the final: McNemar's test (optional reading), the Pearson correlation test (Extras only), Fisher's exact
+  test, prediction intervals, the sign and rank-sum tests, the binning formulas (bins are always given), ANOVA
+  tables, Tukey's HSD and other multiple comparisons, and the regression omnibus F-test (cut from Homework 5).
+  ANOVA is taught Dec 7 and 9, after this guide was written; trim the ANOVA section if those lectures slip.
+  TODO when released: Homework 5 (homeworks/2026/homework_5_2026.html) is still hidden pending review, and the
+  Week 16 notes (lecturemenu16.html) are still commented out in _site.yml. Add links to both once they are live.
+-->
+<div id="exam-logistics" class="section level1">
+<h1>Exam Logistics</h1>
 <ul>
-<li>Understand the distinction between a <strong>sample</strong> and a
-<strong>population</strong> of observations.</li>
-<li>Understand the distinction between a <strong>statistic</strong> and
-a <strong>parameter</strong>.</li>
-<li>Understand what is meant by <em>descriptive</em> versus
-<em>inferential statistics</em>.</li>
-<li>Understand what is meant by a <strong>distribution</strong>.</li>
-<li>Understand how to construct and interpret a <em>frequency
-table</em>.</li>
-<li>Understand the distinction between <strong>quantitative</strong> and
-<strong>qualitative variables</strong></li>
-<li>Understand the distinction between <strong>nominal</strong> and
-<strong>ordinal</strong> variables</li>
-<li>Understand the distinction between <strong>discrete</strong> vs
-<strong>continuous</strong> variables</li>
-<li>Know the various measures of spread (range, IQR, variance, standard
-deviation) and how they are computed</li>
-<li>Know the various measures of location/center (mean, median, mode)
-and how they are computed.</li>
-<li>Know the <em>five-number summary</em> and how it relates to a
-<strong>boxplot</strong>.</li>
-<li>Know how to apply the <span class="math inline">\(1.5 \times
-IQR\)</span> rule for identifying outliers.</li>
-<li>Understand what it means to say that a summary measure is
-<em>resistant</em> to outliers, and which summary measures we have
-discussed that are resistant and which are not</li>
+<li>The final examination is on <strong>Monday, December 14, 2026, from
+12:45PM to 2:45PM</strong> in <strong>TLC 040</strong>, our usual
+classroom. You will have two hours (120 minutes).</li>
+<li>Like the other exams, it is <strong>proctored in class and delivered
+through Canvas</strong>, so bring a <strong>fully charged
+laptop</strong>. A calculator is allowed (and sometimes needed), but it
+must not be capable of wireless communication and may not be
+shared.</li>
+<li>You may use up to <strong>five pages of notes</strong> (8.5 by 11
+inches maximum, writing on both sides is fine). The formulas listed at
+the end of this guide will also be displayed on the projector in class
+during the exam.</li>
+<li>The final examination is worth <strong>20%</strong> of your course
+grade and cannot be dropped. Please see the grading scheme on the
+syllabus when working out what grade you might get in the course after
+the final.</li>
+<li>If you have more than two final examinations scheduled on the same
+day, university policy allows you to have the extra final examination(s)
+rescheduled. If you need to reschedule this one, you must make
+arrangements with me <strong>before</strong> the final examination. #
+How the Final Is Built</li>
 </ul>
-<div id="exam-1-equations" class="section level3">
-<h3>Exam 1 Equations</h3>
+<p>The final has about <strong>30 to 40 questions</strong>, plus
+<strong>two harder bonus questions</strong> (as on the other exams). It
+has two parts:</p>
+<ul>
+<li><strong>About 5 to 10 questions on the new material</strong> covered
+after Exam 3: Cramér’s V and correlation, simple linear regression (the
+main focus) and the basic ideas of ANOVA. Chi-square tests may also
+appear here.</li>
+<li><strong>The rest are cumulative questions like the ones on Exams 1,
+2 and 3.</strong> They come in the same styles you have already seen:
+multiple choice, true/false, matching, “show how to compute” questions
+(a short story problem with every number given, where you choose the
+set-up with the correct values filled in) and a few short written
+explanations.</li>
+</ul>
+<p>The final asks you to <strong>interpret</strong> values,
+<strong>identify</strong> the correct formula, and
+<strong>choose</strong> the right method for a situation. You will not
+have to carry out long calculations by hand. The final is comprehensive,
+but <strong>it is limited to the topics on this guide</strong>. I will
+not ask about anything not listed below. If you want to know whether a
+particular topic might be on the final, just ask.</p>
+<p><strong>How to prepare:</strong> use the lists below to check that
+your notes cover everything, and make sure you can explain each item in
+your own words. Your homework is the best practice: <a href="../homeworks/2026/homework_1_2026.html">Homework 1</a>, <a href="../homeworks/2026/homework_2_2026.html">Homework 2</a>, <a href="../homeworks/2026/homework_3_2026.html">Homework 3</a> and <a href="../homeworks/2026/homework_4_2026.html">Homework 4</a>. The study
+guides for <a href="exam1_study_guide.html">Exam 1</a>, <a href="exam2_study_guide.html">Exam 2</a> and <a href="exam3_study_guide.html">Exam 3</a> go into more detail on the
+earlier material.</p>
+<p><strong>Not on the final:</strong> McNemar’s test, the Pearson
+correlation test, Fisher’s exact test, prediction intervals, the sign
+test and the rank-sum test, ANOVA tables and multiple comparisons (such
+as Tukey’s method), and the <span class="math inline">\(F\)</span>-test
+for a regression. You will never be asked to choose the number or width
+of bins for a frequency table; the bins are always given.</p>
+</div>
+<div id="new-material" class="section level1">
+<h1>New Material</h1>
+<p>The new material runs from <strong>Wednesday, November 18</strong>
+through <strong>Wednesday, December 9</strong>. The notes for <a href="../lecturemenu13.html">Week 13</a> (Cramér’s V) and <a href="../lecturemenu15.html">Week 15</a> are the reference, along with
+the Week 16 notes on ANOVA.</p>
+<div id="chi-square-tests-and-cramérs-v" class="section level2">
+<h2>Chi-square Tests and Cramér’s V</h2>
+<ol style="list-style-type: decimal">
+<li>Know how to <strong>choose</strong> between the goodness-of-fit
+test, the test of independence and the test for homogeneity, and how to
+find the expected counts and <span class="math inline">\(df\)</span> for
+each (see the Exam 3 topics below)</li>
+<li>Know what <strong>Cramér’s V</strong> measures: the
+<strong>strength</strong> of the association between two
+<strong>categorical</strong> variables, on a scale from <span class="math inline">\(0\)</span> (no association) to <span class="math inline">\(1\)</span> (a perfect association)</li>
+<li>Know why a chi-square test alone cannot tell you how strong an
+association is: <span class="math inline">\(X^2\)</span> grows with the
+sample size, so a very large study can give a tiny P-value for a weak
+association. <span class="math inline">\(V\)</span> divides by <span class="math inline">\(n\)</span>, so it does not grow with the sample
+size</li>
+<li>Know that <strong>statistically significant is not the same as
+strong</strong>: the chi-square test says whether there is evidence of
+an association, and <span class="math inline">\(V\)</span> describes how
+strong it is. Report both. <span class="math inline">\(V\)</span> has no
+P-value of its own</li>
+</ol>
+</div>
+<div id="scatterplots-covariance-and-correlation" class="section level2">
+<h2>Scatterplots, Covariance and Correlation</h2>
+<ol style="list-style-type: decimal">
+<li>Know the difference between the <strong>explanatory</strong>
+variable (<span class="math inline">\(x\)</span>) and the
+<strong>response</strong> variable (<span class="math inline">\(y\)</span>)</li>
+<li>Know how to describe a <strong>scatterplot</strong> by its
+<strong>direction</strong> (positive or negative), <strong>form</strong>
+(linear or curved), <strong>strength</strong> (how tightly the points
+follow the pattern) and any <strong>outliers</strong></li>
+<li>Know what the <strong>covariance</strong> <span class="math inline">\(s_{xy}\)</span> measures and why its
+<strong>sign</strong> gives the direction of a linear association
+(points above average on both variables, or below average on both,
+contribute positive products)</li>
+<li>Know why the covariance is a <strong>poor measure of
+strength</strong>: its units are the product of the two variables’
+units, it has no fixed range, and its size changes when the units
+change</li>
+<li>Know how the <strong>correlation coefficient</strong> <span class="math inline">\(r = s_{xy}/(s_x s_y)\)</span> fixes this, and its
+properties: <span class="math inline">\(-1 \leq r \leq 1\)</span>; the
+sign gives the direction; <span class="math inline">\(r = \pm 1\)</span>
+only when every point lies exactly on a line; <span class="math inline">\(r\)</span> has no units, so changing units does
+not change it; and the correlation of <span class="math inline">\(x\)</span> with <span class="math inline">\(y\)</span> equals the correlation of <span class="math inline">\(y\)</span> with <span class="math inline">\(x\)</span></li>
+<li>Know how to match a value of <span class="math inline">\(r\)</span>
+to a scatterplot, and the rough guide for describing <span class="math inline">\(|r|\)</span>: below about <span class="math inline">\(0.3\)</span> weak, <span class="math inline">\(0.3\)</span> to <span class="math inline">\(0.7\)</span> moderate, above <span class="math inline">\(0.7\)</span> strong</li>
+<li>Know the <strong>cautions</strong>: <span class="math inline">\(r\)</span> measures only <strong>linear</strong>
+association, so <span class="math inline">\(r\)</span> near <span class="math inline">\(0\)</span> does not mean there is no relationship
+(a curve can have <span class="math inline">\(r = 0\)</span>); <span class="math inline">\(r\)</span> is sensitive to outliers; and
+<strong>correlation does not imply causation</strong></li>
+</ol>
+</div>
+<div id="simple-linear-regression" class="section level2">
+<h2>Simple Linear Regression</h2>
+<ol style="list-style-type: decimal">
+<li>Know the difference between the <strong>population regression
+line</strong> <span class="math inline">\(y = \alpha + \beta x +
+\varepsilon\)</span> (the parameters <span class="math inline">\(\alpha\)</span> and <span class="math inline">\(\beta\)</span> are unknown) and the
+<strong>prediction equation</strong> <span class="math inline">\(\hat{y}
+= \hat{\alpha} + \hat{\beta}x\)</span> estimated from a sample, and what
+<span class="math inline">\(\hat{y}\)</span> means</li>
+<li>Know what a <strong>residual</strong> <span class="math inline">\(y
+- \hat{y}\)</span> is (observed minus predicted), what a positive or
+negative residual means in context, and how it appears on a scatterplot
+(the vertical distance from the point to the line)</li>
+<li>Know the <strong>least-squares</strong> criterion: the regression
+line is the line that makes the sum of the squared residuals as small as
+possible</li>
+<li>Know how to find the least-squares slope and intercept from summary
+statistics: <span class="math inline">\(\hat{\beta} =
+r\,(s_y/s_x)\)</span> and <span class="math inline">\(\hat{\alpha} =
+\bar{y} - \hat{\beta}\bar{x}\)</span>. Know that the slope has the same
+sign as <span class="math inline">\(r\)</span></li>
+<li>Know how to <strong>interpret the slope</strong> in context (the
+predicted change in <span class="math inline">\(y\)</span> for a
+one-unit increase in <span class="math inline">\(x\)</span>), and when
+the <strong>intercept</strong> has a meaningful interpretation (only
+when <span class="math inline">\(x = 0\)</span> makes sense and is near
+the data)</li>
+<li>Know how to use the line to <strong>predict</strong> <span class="math inline">\(y\)</span> for a given <span class="math inline">\(x\)</span>, and the difference between
+<strong>interpolation</strong> (predicting within the range of the
+observed <span class="math inline">\(x\)</span> values) and
+<strong>extrapolation</strong> (predicting outside it), and why
+extrapolation is risky</li>
+<li>Know the sums of squares <span class="math inline">\(SS_T\)</span>
+(total variation of <span class="math inline">\(y\)</span> around <span class="math inline">\(\bar{y}\)</span>), <span class="math inline">\(SS_R\)</span> (the part explained by the line) and
+<span class="math inline">\(SS_E\)</span> (the part left over in the
+residuals), and that <span class="math inline">\(SS_T = SS_R +
+SS_E\)</span></li>
+<li>Know how to compute and interpret the <strong>coefficient of
+determination</strong> <span class="math inline">\(r^2 =
+SS_R/SS_T\)</span>: the proportion of the variation in <span class="math inline">\(y\)</span> explained by the linear relationship
+with <span class="math inline">\(x\)</span>. In simple linear regression
+it is the square of the correlation coefficient</li>
+<li>Know how to write the hypotheses <span class="math inline">\(H_0:
+\beta = 0\)</span> against <span class="math inline">\(H_A: \beta \neq
+0\)</span> for a test of the slope, what each one says about a
+<strong>linear relationship</strong> between <span class="math inline">\(x\)</span> and <span class="math inline">\(y\)</span>, and how to carry out the test with
+<span class="math inline">\(t_{obs} = (\hat{\beta} -
+0)/SE(\hat{\beta})\)</span> and <span class="math inline">\(df = n -
+2\)</span> (the standard error of the slope will be given)</li>
+<li>Know how to construct and interpret a <strong>confidence interval
+for the slope</strong>, <span class="math inline">\(\hat{\beta} \pm t^*
+\, SE(\hat{\beta})\)</span> with <span class="math inline">\(df = n -
+2\)</span>, and how it agrees with the two-sided test: we reject <span class="math inline">\(H_0: \beta = 0\)</span> exactly when the interval
+does not contain <span class="math inline">\(0\)</span></li>
+<li>Know the <strong>assumptions</strong> of the simple linear
+regression model (a linear relationship, independent observations,
+constant spread of the residuals, and normally distributed residuals),
+and how to judge them from a <strong>residual plot</strong> (residuals
+against fitted values: no curve, no funnel shape) and a <strong>normal
+Q-Q plot</strong> of the residuals</li>
+<li>Know how to spot a possible <strong>outlier</strong> from its
+residual: the rule of thumb flags a residual more than <span class="math inline">\(2s_e\)</span> from <span class="math inline">\(0\)</span>, where <span class="math inline">\(s_e\)</span> is the residual standard error (it
+will be given)</li>
+</ol>
+</div>
+<div id="analysis-of-variance-anova-the-basic-ideas" class="section level2">
+<h2>Analysis of Variance (ANOVA): the Basic Ideas</h2>
+<ol style="list-style-type: decimal">
+<li>Know when ANOVA is used: comparing the <strong>means of three or
+more groups</strong>, with hypotheses <span class="math inline">\(H_0:
+\mu_1 = \mu_2 = \cdots = \mu_k\)</span> (all the means are equal)
+against <span class="math inline">\(H_A\)</span>: at least one mean
+differs</li>
+<li>Know why we do not just run a two-sample <span class="math inline">\(t\)</span>-test on every pair of groups: each test
+has its own chance of a Type I error, so running many of them makes it
+much more likely that at least one rejects a true <span class="math inline">\(H_0\)</span></li>
+<li>Know the idea behind ANOVA: compare the variation
+<strong>between</strong> the group means with the variation
+<strong>within</strong> the groups. The same difference in group means
+is convincing when the groups have little spread and unconvincing when
+they have a lot</li>
+<li>Know that the <span class="math inline">\(F\)</span>-statistic is
+the ratio of the between-group variation to the within-group variation,
+so it is never negative and only a <strong>large</strong> <span class="math inline">\(F\)</span> is evidence against <span class="math inline">\(H_0\)</span> (the test is upper-tailed). Know that
+rejecting <span class="math inline">\(H_0\)</span> says the means are
+not all equal, but <strong>not which</strong> means differ</li>
+<li>Know the assumptions of ANOVA: independent random samples, a normal
+distribution in each group, and equal population standard
+deviations</li>
+</ol>
+</div>
+</div>
+<div id="cumulative-material" class="section level1">
+<h1>Cumulative Material</h1>
+<p>The cumulative questions come from Exams 1, 2 and 3. Each list below
+covers the topics those exams tested. For more detail, see the study
+guide for each exam.</p>
+<div id="exam-1-topics" class="section level2">
+<h2>Exam 1 Topics</h2>
+<ol style="list-style-type: decimal">
+<li>Know the types of variables: <strong>quantitative</strong> vs
+<strong>categorical</strong> (qualitative), <strong>discrete</strong> vs
+<strong>continuous</strong>, and <strong>nominal</strong> vs
+<strong>ordinal</strong>. Know that whether a quantitative variable is
+discrete or continuous can depend on <strong>how it was
+measured</strong></li>
+<li>Know the difference between a <strong>statistic</strong> (describes
+a sample) and a <strong>parameter</strong> (describes a population), and
+between a sample and a population</li>
+<li>Know the difference between <strong>descriptive</strong> and
+<strong>inferential</strong> statistics</li>
+<li>Know the structure of a data table (each row is an observation, each
+column is a variable)</li>
+<li>Know how to read and complete <strong>frequency</strong>,
+<strong>relative frequency</strong> and <strong>cumulative relative
+frequency</strong> tables, including tables with binned values for a
+continuous variable, and how to match a frequency table to its
+<strong>histogram</strong></li>
+<li>Know how to choose a suitable graph for a variable’s type (for
+example, a bar chart for a categorical variable and a histogram for a
+quantitative one)</li>
+<li>Know the measures of center (<strong>mean</strong>,
+<strong>median</strong> and <strong>mode</strong>), how to identify the
+formula for the mean from a list of values or from a frequency or
+relative frequency table, and how <strong>skew</strong> affects the mean
+compared with the median</li>
+<li>Know how to interpret a <strong>percentile</strong> and how to read
+a <strong>cumulative distribution</strong></li>
+<li>Know the measures of spread (<strong>range</strong>,
+<strong>IQR</strong>, <strong>variance</strong> and <strong>standard
+deviation</strong>), how to identify their formulas, and their
+<strong>units</strong> (the variance is in squared units; the standard
+deviation is in the original units)</li>
+<li>Know why we cannot measure spread by adding up the deviations <span class="math inline">\(x_i - \bar{x}\)</span> (they always sum to <span class="math inline">\(0\)</span>), and how squaring them fixes this</li>
+<li>Know how quartiles are found, the <strong>five-number
+summary</strong>, how to read a <strong>boxplot</strong> and match a
+five-number summary to its boxplot</li>
+<li>Know how to explain and apply the <strong><span class="math inline">\(1.5 \times IQR\)</span> rule</strong> for
+identifying outliers</li>
+</ol>
+</div>
+<div id="exam-2-topics" class="section level2">
+<h2>Exam 2 Topics</h2>
+<ol style="list-style-type: decimal">
+<li>Know the sampling designs (<strong>simple random</strong>,
+<strong>systematic</strong>, <strong>stratified</strong>,
+<strong>cluster</strong> and two-stage cluster sampling) and how to
+identify each one from the description of a study. Know why
+<strong>convenience</strong> samples and <strong>voluntary
+response</strong> samples are biased</li>
+<li>Know the difference between <strong>bias</strong> and
+<strong>precision</strong> (variability), and why a larger sample
+improves precision but <strong>does not remove bias</strong></li>
+<li>Know the difference between an <strong>experiment</strong> and an
+<strong>observational study</strong>, and why only an experiment can
+show cause and effect</li>
+<li>Know the experimental designs (<strong>completely
+randomized</strong>, <strong>randomized block</strong> and
+<strong>matched pairs</strong>) and how to identify each one from the
+description of a study</li>
+<li>Know the basic principles of <strong>research ethics</strong>:
+informed consent, confidentiality, and why practices such as fabricating
+or selectively reporting data are unethical</li>
+<li>Know what a <strong>normal distribution</strong> is, the
+<strong>empirical rule</strong> (about 68%, 95% and 99.7% of values
+within 1, 2 and 3 standard deviations of the mean) and how to compute
+and interpret a <strong><span class="math inline">\(z\)</span>-score</strong></li>
+<li>Know what the <strong>Law of Large Numbers</strong> says: the
+relative frequency of an event approaches its true probability as the
+number of trials grows</li>
+<li>Know the difference between <strong>disjoint</strong> and
+<strong>independent</strong> events, and how to use the
+<strong>complement</strong>, <strong>addition</strong> and
+<strong>multiplication</strong> rules</li>
+<li>Know how to compute the <strong>mean of a discrete random
+variable</strong> from its probability distribution, and how to use the
+<strong>binomial</strong> probability mass function</li>
+<li>Know what the <strong>standard error</strong> of the mean measures
+and how it depends on the sample size, and the difference between the
+distribution of the data, the sampling distribution, the standard error
+and the margin of error</li>
+<li>Know what it means for a result to be <strong>statistically
+significant</strong></li>
+</ol>
+</div>
+<div id="exam-3-topics" class="section level2">
+<h2>Exam 3 Topics</h2>
+<ol style="list-style-type: decimal">
+<li>Know how to find <strong>normal probabilities</strong> from <span class="math inline">\(z\)</span>-scores (the area below, above or
+between values) and what the <strong>central limit theorem</strong> says
+about the sampling distribution of <span class="math inline">\(\bar{x}\)</span></li>
+<li>Know how to <strong>interpret a confidence interval</strong> and its
+confidence level, the “anatomy” of an interval (point estimate, critical
+value, standard error and margin of error), the <strong><span class="math inline">\(t\)</span> interval</strong> for a mean, how the
+confidence level and sample size affect the <strong>width</strong>, and
+how to find the <strong>minimum sample size</strong></li>
+<li>Know how to write the <strong>null and alternative
+hypotheses</strong> (upper-tailed, lower-tailed or two-sided) about a
+parameter, using <span class="math inline">\(p_0\)</span> or <span class="math inline">\(\mu_0\)</span> for the claimed value</li>
+<li>Know what a <strong>P-value</strong> means: the probability of a
+test statistic at least as extreme as the one observed, <strong>assuming
+<span class="math inline">\(H_0\)</span> is true</strong>. Know the test
+statistic for a <strong>proportion</strong> (its SE uses <span class="math inline">\(p_0\)</span>), and how to decide by comparing the
+<strong>P-value with <span class="math inline">\(\alpha\)</span></strong></li>
+<li>Know what a <strong>composite hypothesis</strong> is (for example,
+<span class="math inline">\(H_0: \mu \leq \mu_0\)</span>) and why it is
+tested at the boundary value <span class="math inline">\(\mu_0\)</span></li>
+<li>Know the difference between statistical significance and practical
+importance, and how the sample size affects significance</li>
+<li>Know <strong>Type I</strong> and <strong>Type II errors</strong> in
+context, how <span class="math inline">\(\alpha\)</span> relates to
+them, what <strong>power</strong> is and what raises it, and how to read
+a power diagram (conceptual only: no power calculations)</li>
+<li>Know how to <strong>choose the correct test</strong> for a study
+(one sample or two; independent or paired; a proportion, a mean or a
+table of counts)</li>
+<li>Know the <strong>two-proportion <span class="math inline">\(z\)</span> test</strong> (the pooled proportion is
+used only to test <span class="math inline">\(H_0: p_1 = p_2\)</span>),
+the <strong>two independent means <span class="math inline">\(t\)</span>
+test</strong> (unpooled SE with <span class="math inline">\(df =
+\min(n_1 - 1, n_2 - 1)\)</span>, pooled only when equal standard
+deviations can be assumed) and the <strong>matched-pairs <span class="math inline">\(t\)</span> test</strong> (a one-sample <span class="math inline">\(t\)</span> test on the differences)</li>
+<li>Know how to <strong>choose a chi-square test</strong> (goodness of
+fit, independence or homogeneity), how to compute the <strong>expected
+counts</strong> and the <strong>degrees of freedom</strong> for
+each</li>
+</ol>
+<p><br> <br></p>
+</div>
+</div>
+<div id="formulas" class="section level1">
+<h1>Formulas</h1>
+<ul>
+<li>Be sure you understand the notation (symbols) we have used (e.g.,
+<span class="math inline">\(n, N, \bar{x}, \mu, s, \sigma, p, \hat{p},
+p_0, \mu_0, SE, \alpha, df, O, E, r, s_{xy}, \hat{y}, \hat{\alpha},
+\hat{\beta}\)</span>)</li>
+</ul>
+<p>These formulas will be displayed on the projector in class during the
+final. Know what each one computes and when to use it.</p>
+<p><strong>Exam 1 material</strong></p>
 <p><span class="math display">\[\bar{x} = \frac{1}{n} \sum_{i=1}^n x_i,
-\ \ \bar{x} = \frac{1}{n}\sum_{x} xF(x), \ \  \bar{x} = \sum_{x}
-xRF(x)\]</span></p>
+\ \ \mu = \frac{1}{N} \sum_{i=1}^N x_i, \ \ \bar{x} =
+\frac{1}{n}\sum_{x} xF(x), \ \ \bar{x} = \sum_{x} xRF(x)\]</span></p>
 <p><span class="math display">\[s^2 = \frac{1}{n-1}\sum_{i=1}^n (x_i -
-\bar{x})^2, \ \ s = \sqrt{\frac{1}{n-1}\sum_{i=1}^n (x_i -
-\bar{x})^2}\]</span></p>
-<p><span class="math display">\[ \text{range}(x) = \text{max}(x) -
-\text{min}(x), \ \ IQR = Q3 - Q1 \]</span></p>
-<p><span class="math display">\[x &lt; Q1 - 1.5 \times (Q3 - Q1), \ \  x
-&gt; Q3 + 1.5\times(Q3-Q1)\]</span></p>
-</div>
-</div>
-<div id="exam-2-concepts" class="section level2">
-<h2>Exam 2 Concepts</h2>
-<ul>
-<li>Understand the <strong>empirical rule</strong> and how it applies to
-bell-shaped distributions.</li>
-<li>Know how to compute and interpret a <strong><span class="math inline">\(z\)</span>-score</strong> and how it relates to
-the <em>standard normal distribution</em></li>
-<li>Know the difference between <strong>sampling error</strong> and
-<strong>margin of error</strong>.</li>
-<li>Know the defining characteristics of the various sampling designs
-we’ve discussed i.e Convenience Sampling, Systematic Sampling, Simple
-Random Sampling, Cluster Sampling, Stratified Random Sampling</li>
-<li>Know the defining characteristics of the various experimental
-designs we’ve discussed i.e Completely Randomized Design, Randomized
-Block Design, Matched Pairs Design</li>
-<li>Know the difference between a <strong>population
-distribution</strong> and a <strong>sampling distribution</strong></li>
-<li>Be comfortable with the language of probability theory: e.g know how
-to define Probability, Sample Space, Event, Random Trial</li>
-<li>Know what is implied by the <strong>Law of Large Numbers</strong>
-(e.g the relative frequency of an event will approach the true
-probability of an event as the number of observations of the event
-increases)</li>
-<li>Know the definition of a <strong>random variable</strong>, and the
-difference between <em>discrete random variables</em> versus
-<em>continuous random variables</em>.</li>
-<li>Understand what is meant by the probability distribution of a
-discrete random variable</li>
-<li>Know how to compute the mean, variance, and standard deviation of a
-discrete random variable from its probability distribution (when given
-as a table of values and probabilities).</li>
-<li>Know how to compute a probability concerning a continuous random
-variable based on a plot of the probability density function (i.e.,
-using the area under the curve).</li>
-<li>Understand the key features that define Bernoulli, Poisson, and
-Binomial random variables.</li>
-<li>Understand what is stated by the <strong>central limit
-theorem</strong> and how it relates to the <em>shape</em> of the
-sampling distributions of <span class="math inline">\(\bar{x}\)</span>
-and <span class="math inline">\(\hat{p}\)</span></li>
-<li>Know the means and standard deviations of sampling distributions of
-<span class="math inline">\(\bar{x}\)</span> and <span class="math inline">\(\hat{p}\)</span>.</li>
-</ul>
-<div id="exam-2-equations" class="section level3">
-<h3>Exam 2 Equations</h3>
-<p><span class="math display">\[ z = \frac{x - \mu}{\sigma}
+\bar{x})^2, \ \ s = \sqrt{\frac{1}{n-1}\sum_{i=1}^n (x_i - \bar{x})^2},
+\ \ \text{range} = \text{max} - \text{min}, \ \ IQR = Q3 -
+Q1\]</span></p>
+<p><span class="math display">\[x &lt; Q1 - 1.5 \times IQR, \ \  x &gt;
+Q3 + 1.5 \times IQR\]</span></p>
+<p><strong>Exam 2 material</strong></p>
+<p><span class="math display">\[ z = \frac{x - \mu}{\sigma}, \ \
+P(A&#39;) = 1-P(A), \ \ P(A\cup B) = P(A)+P(B)-P(A\cap B), \ \ P(A\cap
+B) = P(A)\cdot P(B) \]</span></p>
+<p><span class="math display">\[\mu = \sum_x x\cdot P(x), \ \ P(X = k) =
+\frac{n!}{k!(n-k)!}\cdot p^k \cdot (1-p)^{n-k} \]</span></p>
+<p><span class="math display">\[ \mu_{\bar{x}} = \mu, \ \ SE_{\bar{x}} =
+\frac{\sigma}{\sqrt{n}}, \ \ \text{margin of error} = 2\cdot SE
 \]</span></p>
-<p><span class="math display">\[\mu = \sum_x x\cdot P(x) \]</span></p>
-<p><span class="math display">\[ \sigma^2 = \sum_x (x-\mu)^2\cdot P(x)
+<p><strong>Exam 3 material</strong></p>
+<p><span class="math display">\[ SE_{\hat{p}} = \sqrt{\frac{p(1-p)}{n}},
+\ \ \hat{p} \pm z^* \sqrt{\frac{\hat{p}(1-\hat{p})}{n}}, \ \ \bar{x} \pm
+z^* \frac{\sigma}{\sqrt{n}}, \ \ \bar{x} \pm t^* \frac{s}{\sqrt{n}}
 \]</span></p>
-<p><span class="math display">\[\sigma = \sqrt{\sum_x (x-\mu)^2\cdot
-P(x)} \]</span></p>
-<p>Binomial and Poisson probability mass functions:</p>
-<p><span class="math display">\[ P(X = k) = \frac{n!}{k!(n-k)!}\cdot p^k
-\cdot (1-p)^{n-k} \]</span></p>
-<p><span class="math display">\[ P(X = k) = \frac{\lambda^k\cdot
-e^{-\lambda}}{k!} \]</span></p>
-<p>Means and standard deviations of the sampling distributions:</p>
-<p><span class="math display">\[ \mu_{\bar{x}} = \mu, \ \
-\sigma_{\bar{x}} = \frac{\sigma}{\sqrt{n}} \]</span></p>
-<p><span class="math display">\[ \mu_{\hat{p}} = p, \ \ \sigma_{\hat{p}}
-= \sqrt{\frac{p(1-p)}{n}} \]</span></p>
-</div>
-</div>
-<div id="exam-3-concepts" class="section level2">
-<h2>Exam 3 Concepts</h2>
-<ul>
-<li><p>Understand the “anatomy” of a confidence interval (i.e., point
-estimate, standard score, standard error, and margin of error). <span class="math display">\[ \text{point estimate} \pm \text{standard score}
-\times \text{standard error} \]</span> or <span class="math display">\[
-\text{point estimate} \pm \text{margin of error}\]</span></p></li>
-<li><p>Know what is meant by the term <strong>confidence level</strong>
-and how it relates to the <em>width</em> of a confidence interval.</p>
-<ul>
-<li>What effect does increasing the confidence level have on the margin
-of error and the width of a confidence interval?</li>
-<li>What effect does increasing the sample size have on the margin of
-error and the width of a confidence interval?</li>
-</ul></li>
-<li><p>Know how to compute the sample size required for estimating <span class="math inline">\(p\)</span> with <span class="math inline">\(\hat{p}\)</span> for a desired margin of error
-<span class="math inline">\(m\)</span> <span class="math display">\[n =
-\frac{p(1-p)z^2}{m^2} \]</span></p></li>
-<li><p>Understand when and how you would use each of the following
-<strong>one-sample</strong> confidence interval formulas: <span class="math display">\[ \hat{p} \pm z_{1-\alpha/2}\times
-\sqrt{\frac{\hat{p}(1-\hat{p})}{n}} \]</span> <span class="math display">\[ \bar{x} \pm t_{1-\alpha/2}\times
-\frac{s}{\sqrt{n}} \]</span></p></li>
-<li><p>Understand when and how you would use each of the following
-<strong>two-sample</strong> confidence interval formulas: <span class="math display">\[ (\hat{p}_1 - \hat{p}_2) \pm z_{1-\alpha/2}
-\times
-\sqrt{\frac{\hat{p}_1(1-\hat{p}_1)}{n_1}+\frac{\hat{p}_2(1-\hat{p}_2)}{n_2}}
-\]</span> <span class="math display">\[ (\bar{x}_1 - \bar{x}_2) \pm
-t_{1-\alpha/2} \times \sqrt{\frac{s_1^2}{n_1}+\frac{s_2^2}{n_2}}
-\]</span></p></li>
-<li><p>Understand what is meant by the term <strong>statistical
-significance</strong>.</p></li>
-<li><p>Know what is meant by the term <span class="math inline">\(p\)</span>-value</p></li>
-<li><p>Know the meaning of <em>critical value</em>, <em>significance
-level</em> and <em>rejection region</em> and how they relate to a
-significance test.</p></li>
-<li><p>Understand the roles of the <em>null</em> and
-<em>alternative</em> hypothesis in a statistical test.</p></li>
-<li><p>Know how to decide if we reject or do not reject a null
-hypothesis (i.e., the <em>decision rule</em> that we use to decide
-whether or not we reject the null hypothesis).</p></li>
-<li><p>Understand how a confidence interval relates to a significance
-test.</p></li>
-<li><p>Understand what is meant by the <strong>power</strong> of a
-significance test and what affects the power of a significance
-test.</p></li>
-<li><p>Know the two types of errors in statistical testing: <strong>type
-I</strong> and <strong>type II</strong>.</p></li>
-<li><p>Understand when and how you would use each of the following
-<strong>one-sample</strong> test statistics: <span class="math display">\[ z_{\text{obs}} =
-\frac{\hat{p}-p_0}{\sqrt{p_0(1-p_0)/n}} \sim N(0,1) \]</span> <span class="math display">\[ t_{\text{obs}} =
-\frac{\bar{x}-\mu_0}{s/\sqrt{n}} \sim t(n-1) \]</span></p></li>
-<li><p>Understand when and how you would use each of the following
-<strong>two-sample</strong> test statistics: <span class="math display">\[ Z_{obs} = \frac{(\hat{p}_1 - \hat{p}_2) -
-0}{\sqrt{\hat{p}(1-\hat{p})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}}\sim
-N(0,1) \]</span> <span class="math display">\[ t_{obs} =
-\frac{(\bar{x}_1 - \bar{x}_2) -
-0}{\sqrt{\frac{s_1^2}{n_1}+\frac{s_2^2}{n_2}}}\sim t\big(\min(n_1 - 1,
-n_2 - 1)\big) \]</span></p></li>
-</ul>
-</div>
-</div>
-<div id="new-material-lectures-28---32" class="section level1">
-<h1>New Material (Lectures 28 - 32)</h1>
-<div id="categorical-data-analysis" class="section level2">
-<h2>Categorical Data Analysis</h2>
-<ul>
-<li><p>Know how to define the null and alternative hypotheses for the
-<span class="math inline">\(\chi^2\)</span> <em>goodness-of-fit</em> and
-<em>test of independence</em></p></li>
-<li><p>Understand when and how you would use each of the following
-formulas for the <span class="math inline">\(\chi^2\)</span>
-goodness-of-fit and independence test statistics: <span class="math display">\[ \chi_{obs}^2 = \sum_{i=1}^c
-\frac{(\text{observed count}_i - \text{expected
-count}_i)^2}{\text{expected count}_i} \sim \chi^2(c-1)\]</span> <span class="math display">\[ \chi_{obs}^2 = \sum_{i=1}^r\sum_{j=1}^c
-\frac{(o_{ij} - e_{ij})^2}{e_{ij}} \sim \chi^2\big((r-1)(c-1)\big)
-\]</span></p></li>
-<li><p>Understand how to compute the <em>expected counts</em> for a
-goodness-of-fit test and a test of independence <span class="math display">\[ E_i = np_i \ \ \text{and} \ \  E_{ij} =
-\frac{\text{Row}_i \text{ Total} \times \text{Column}_j \text{
-Total}}{n}\]</span></p></li>
-</ul>
-</div>
-<div id="correlation-and-linear-regression" class="section level2">
-<h2>Correlation and Linear Regression</h2>
-<ul>
-<li><p>Understand how the <em>correlation coefficient</em> <span class="math inline">\(r\)</span> corresponds to patterns in a
-<strong>scatterplot</strong>.</p></li>
-<li><p>Know how the value of the correlation coefficient <span class="math inline">\(r\)</span> relates to <em>linear</em> relationship
-between two variables.</p></li>
-<li><p>Know why <strong>covariance</strong> is a poor measure of
-association and how it relates to the correlation coefficient <span class="math inline">\(r\)</span>.</p></li>
-<li><p>Know the difference between the <em>prediction equation</em> and
-the <em>population regression equation</em></p></li>
-<li><p>Understand what is meant by the term <strong>residual</strong>
-and how it relates to a linear regression model</p></li>
-<li><p>Know how to compute and interpret the <em>least-squares</em>
-estimates of the intercept <span class="math inline">\(\alpha\)</span>
-and slope <span class="math inline">\(\beta\)</span> from summary
-statistics.</p></li>
-<li><p>Understand the terms <strong>Error Sum of Squares</strong> (<span class="math inline">\(SS_E\)</span>), <strong>Regression Sum of
-Squares</strong> (<span class="math inline">\(SS_R\)</span>), and
-<strong>Total Sum of Squares</strong> (<span class="math inline">\(SS_T\)</span>), how they relate to a linear
-regression model and the variation of the response variable.</p></li>
-<li><p>Know how to compute and interpret the <strong>coefficient of
-determination</strong> <span class="math inline">\(r^2\)</span>.</p></li>
-<li><p>Know how to interpret the <em>slope</em> of a regression
-line.</p></li>
-<li><p>Know how to specify the null and alternative hypotheses for a
-significance test on the slope coefficient <span class="math inline">\(\beta\)</span> and how it relates to linear
-dependence between the response and explanatory variables.</p></li>
-</ul>
-</div>
-<div id="formulas-for-correlation-and-linear-regression" class="section level2">
-<h2>Formulas for Correlation and Linear Regression</h2>
-<p><span class="math display">\[y_i = \alpha + \beta x_i
-+\epsilon_i\]</span> <span class="math display">\[\hat{\beta} =
-r\left(\frac{s_y}{s_x}\right) \]</span> <span class="math display">\[\hat{\alpha} = \bar{y} -
-\hat{\beta}\bar{x}\]</span> <span class="math display">\[SS_T = \sum
-(y-\bar{y})^2 = SS_R + SS_E \]</span> <span class="math display">\[SS_R
-= \sum (\hat{y}-\bar{y})^2\]</span> <span class="math display">\[SS_E =
-\sum (y-\hat{y})^2\]</span> <span class="math display">\[r^2 =
-\frac{SS_R}{SS_T}\]</span></p>
-</div>
+<p><span class="math display">\[ n = \frac{p(1-p)\,(z^*)^2}{m^2}, \ \ n
+= \frac{\sigma^2 (z^*)^2}{m^2} \]</span></p>
+<p><span class="math display">\[ z_{obs} = \frac{\hat{p} -
+p_0}{\sqrt{p_0(1-p_0)/n}}, \ \ z_{obs} = \frac{\bar{x} -
+\mu_0}{\sigma/\sqrt{n}}, \ \ t_{obs} = \frac{\bar{x} -
+\mu_0}{s/\sqrt{n}} \]</span></p>
+<p><span class="math display">\[ z_{obs} = \frac{(\hat{p}_1 - \hat{p}_2)
+- 0}{\sqrt{\hat{p}(1-\hat{p})\left(\frac{1}{n_1} +
+\frac{1}{n_2}\right)}}, \ \ \hat{p} = \frac{X_1 + X_2}{n_1 + n_2}, \ \
+(\hat{p}_1 - \hat{p}_2) \pm z^* \sqrt{\frac{\hat{p}_1(1-\hat{p}_1)}{n_1}
++ \frac{\hat{p}_2(1-\hat{p}_2)}{n_2}} \]</span></p>
+<p><span class="math display">\[ t_{obs} = \frac{(\bar{x}_1 - \bar{x}_2)
+- 0}{\sqrt{\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}}}, \ \ (\bar{x}_1 -
+\bar{x}_2) \pm t^* \sqrt{\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}}, \ \
+s_p^2 = \frac{(n_1 - 1)s_1^2 + (n_2 - 1)s_2^2}{n_1 + n_2 - 2}, \ \
+t_{obs} = \frac{\bar{d} - 0}{s_d/\sqrt{n}} \]</span></p>
+<p><span class="math display">\[ X^2 = \sum \frac{(O - E)^2}{E}, \ \ E =
+n\,p_{i,0}, \ \ E = \frac{(\text{row total})(\text{column total})}{n}
+\]</span></p>
+<p><strong>New material</strong></p>
+<p><span class="math display">\[ V = \sqrt{\frac{X^2_{obs}}{n\,(k -
+1)}}, \ \ k = \text{the smaller of the number of rows and the number of
+columns} \]</span></p>
+<p><span class="math display">\[ s_{xy} = \frac{\sum (x_i - \bar{x})(y_i
+- \bar{y})}{n - 1}, \ \ r = \frac{s_{xy}}{s_x\, s_y} \]</span></p>
+<p><span class="math display">\[ y = \alpha + \beta x + \varepsilon, \ \
+\hat{y} = \hat{\alpha} + \hat{\beta}x, \ \ \hat{\beta} =
+r\left(\frac{s_y}{s_x}\right), \ \ \hat{\alpha} = \bar{y} -
+\hat{\beta}\bar{x}, \ \ \text{residual} = y - \hat{y} \]</span></p>
+<p><span class="math display">\[ SS_T = \sum (y-\bar{y})^2, \ \ SS_R =
+\sum (\hat{y}-\bar{y})^2, \ \ SS_E = \sum (y-\hat{y})^2, \ \ SS_T = SS_R
++ SS_E, \ \ r^2 = \frac{SS_R}{SS_T} \]</span></p>
+<p><span class="math display">\[ t_{obs} = \frac{\hat{\beta} -
+0}{SE(\hat{\beta})}, \ \ \hat{\beta} \pm t^* \, SE(\hat{\beta}), \ \ df
+= n - 2 \]</span></p>
 </div>
 
 <!--

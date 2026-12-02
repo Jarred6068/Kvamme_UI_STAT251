@@ -494,6 +494,9 @@ div.tocify {
         <li>
           <a href="homeworks/2026/homework_4_2026.html">Homework 4</a>
         </li>
+        <li>
+          <a href="homeworks/2026/homework_5_2026.html">Homework 5</a>
+        </li>
       </ul>
     </li>
     <li class="dropdown-submenu">
@@ -507,6 +510,9 @@ div.tocify {
         </li>
         <li>
           <a href="homeworks/2026/homework_3_2026_solns.html">Hmwk 3 Solutions</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_4_2026_solns.html">Hmwk 4 Solutions</a>
         </li>
       </ul>
     </li>
@@ -524,6 +530,9 @@ div.tocify {
         </li>
         <li>
           <a href="homeworks/homework_downloads.html#hw4">Homework 4</a>
+        </li>
+        <li>
+          <a href="homeworks/homework_downloads.html#hw5">Homework 5</a>
         </li>
         <li>
           <a href="homeworks/homework_downloads.html">All downloads</a>
@@ -561,6 +570,9 @@ div.tocify {
     </li>
     <li>
       <a href="study_guides/exam3_study_guide.html">Exam 3 Study Guide</a>
+    </li>
+    <li>
+      <a href="study_guides/final_exam_study_guide.html">Final Exam Study Guide</a>
     </li>
   </ul>
 </li>
@@ -687,8 +699,14 @@ div.tocify {
   correlation were moved here from the Week 13 page and simplified to r = s_xy / (s_x s_y) (Jarred's choice).
   The Pearson correlation test is NOT taught; it is optional reading under Resources -> Extras
   (misc/Pearson-Correlation-Test.Rmd) and not on any exam.
-  Still to come on this page: Wed Dec 2 (coefficient of determination, tests for the slope) and Fri Dec 4 (the
-  F-test, checking assumptions).
+  Wed Dec 2 (Lecture 34; deck lecture_slides/Week 15/2026/Week15_Lecture34_Slides_12_02_2026.pptx; figures and
+  number checks: assets/make_lecture34_figures.R). Assumed carry-over: Lecture 33 was delivered through slide 15
+  (Svetlana), so Lecture 34 opens with a 3-question review (alpha/beta, the error term, y-hat vs y; Jarred's choice),
+  re-runs L33 slides 16-26 (residuals, least squares, fitting/interpreting the exam line, extrapolation, vocabulary
+  line), then the coefficient of determination (SST/SSE/SSR, r^2) and the start of inference for the slope (the
+  population line, conditions, SE of the slope, t-test, CI). The L33 ice cream practice slides (27-28) and summary
+  (29) were NOT carried. Sections added: "How well does the line fit?" and "Inference for the slope".
+  Still to come on this page: Fri Dec 4 (the F-test, checking assumptions with residual plots).
   Notation follows the 2024 notes: y = alpha + beta x + epsilon, fitted line y-hat = alpha-hat + beta-hat x.
   Nov 30 2026 reorder (Jarred): open with Cramer V on two shaded tables vs three levels of linear association,
   then covariance (sign + its weaknesses, no covariance example on the slides), r, and the linear model; the
@@ -706,11 +724,17 @@ put a <strong>number</strong> on the strength of a linear relationship
 class="math inline">\(r\)</span>), and then go one step further and
 <strong>fit a straight line</strong> to it, so that one variable can be
 used to predict the other. That second step is <strong>simple linear
-regression</strong>.</p>
+regression</strong>. Finally we measure how well the line fits (the
+coefficient of determination <span class="math inline">\(r^2\)</span>)
+and ask whether the relationship it describes is real in the population
+(the <span class="math inline">\(t\)</span>-test and confidence interval
+for the slope).</p>
 <p>The textbook sections are <a
 href="https://openstax.org/books/introductory-statistics-2e/pages/12-1-linear-equations">OpenStax
 12.1</a>, <a
-href="https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation">12.3</a>
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation">12.3</a>,
+<a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-4-testing-the-significance-of-the-correlation-coefficient">12.4</a>
 and <a
 href="https://openstax.org/books/introductory-statistics-2e/pages/12-5-prediction">12.5</a>.</p>
 <div id="measuring-strength-of-association" class="section level1">
@@ -2426,6 +2450,577 @@ so it is interpolation.</li>
 </ol>
 </div>
 </div>
+<div id="how-well-does-the-line-fit" class="section level1">
+<h1>How well does the line fit?</h1>
+<div id="predicting-with-and-without-x" class="section level2">
+<h2>Predicting with and without x</h2>
+<p>The correlation tells us how strong a linear relationship is, but
+there is a second way to judge a regression line: how much better it
+predicts than doing without it. Suppose we had to predict a student’s
+final exam score <em>without</em> knowing the third exam score. The
+sensible guess for everyone is the mean final exam score, <span
+class="math inline">\(\bar{y} = 160.45\)</span>. With the third exam
+score in hand, we can use the line instead.</p>
+<p><img src="assets/l34_two_predictions.png" alt="Two scatterplots of the 11 students' final exam scores against their third exam scores. Left, titled predict the mean, SST = 4326.7: a dashed horizontal line at the mean final exam score, 160.45, with a red vertical segment from each point to it; several segments are long, up to about 38 points. Right, titled predict with the line, SSE = 2424.3: the rising least-squares line, with a red vertical segment from each point to the line; most segments are shorter than on the left." width="100%" style="display: block; margin: auto;" /></p>
+<p>In each panel the red segments are the misses. They are shorter, on
+the whole, when we predict with the line. To measure how much shorter,
+we add up the squared misses in each panel.</p>
+</div>
+<div id="sums-of-squares" class="section level2">
+<h2>Sums of squares</h2>
+<p>Regression splits the variation in <span
+class="math inline">\(y\)</span> into three pieces, each measured by a
+<strong>sum of squares</strong>: the <strong>total</strong> variation,
+the part the line explains (<strong>regression</strong>), and the part
+it leaves unexplained (<strong>error</strong>).</p>
+<ul>
+<li><strong>Total: the total sum of squares</strong> measures how far
+the observations are from their mean, the squared misses when every
+prediction is <span class="math inline">\(\bar{y}\)</span>: <span
+class="math display">\[SST = \sum (y_i - \bar{y})^2.\]</span> It is the
+total variation in <span class="math inline">\(y\)</span>, before <span
+class="math inline">\(x\)</span> is used at all. (It is the numerator of
+the sample variance: <span class="math inline">\(SST = (n -
+1)s_y^2\)</span>.)</li>
+<li><strong>Regression: the regression sum of squares</strong> measures
+how far the line’s predictions are from the mean: <span
+class="math display">\[SSR = \sum (\hat{y}_i - \bar{y})^2.\]</span> It
+is the part of the variation in <span class="math inline">\(y\)</span>
+that the line on <span class="math inline">\(x\)</span>
+<strong>explains</strong>: how much better the line predicts than <span
+class="math inline">\(\bar{y}\)</span> does.</li>
+<li><strong>Error: the error sum of squares</strong> measures how far
+the observations are from the line, the sum of the squared residuals:
+<span class="math display">\[SSE = \sum (y_i - \hat{y}_i)^2.\]</span> It
+is the part of the variation the line <strong>does not explain</strong>:
+the scatter of the points about the line.</li>
+</ul>
+<p>The three are linked. The total variation is the explained part plus
+the unexplained part: <span class="math display">\[SST = SSR +
+SSE,\]</span> so any one of them can be found from the other two; for
+example, <span class="math inline">\(SSR = SST - SSE\)</span>. Because
+the least-squares line has the smallest possible <span
+class="math inline">\(SSE\)</span>, and the flat line at <span
+class="math inline">\(\bar{y}\)</span> is one of the lines it could have
+chosen, <span class="math inline">\(SSE\)</span> is never larger than
+<span class="math inline">\(SST\)</span>.</p>
+</div>
+<div id="the-coefficient-of-determination" class="section level2">
+<h2>The coefficient of determination</h2>
+<p>The <strong>coefficient of determination</strong> is the ratio of the
+regression sum of squares to the total sum of squares: <span
+class="math display">\[r^2 = \frac{SSR}{SST} = \frac{\text{variation
+explained by the line}}{\text{total variation in } y}.\]</span> It is
+the fraction of the total variation in <span
+class="math inline">\(y\)</span> that the line on <span
+class="math inline">\(x\)</span> explains. Because <span
+class="math inline">\(SSR = SST - SSE\)</span>, it can also be written
+<span class="math inline">\(r^2 = 1 - SSE/SST\)</span>: one minus the
+fraction left unexplained. For simple linear regression it is exactly
+the square of the correlation coefficient <span
+class="math inline">\(r\)</span>, which is where the name comes from.
+From the textbook (<a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation">OpenStax
+12.3, The Coefficient of Determination</a>):</p>
+<blockquote>
+<p>The variable <span class="math inline">\(r^2\)</span> is called the
+coefficient of determination and is the square of the correlation
+coefficient, but is usually stated as a percent, rather than in decimal
+form. It has an interpretation in the context of the data:</p>
+<ul>
+<li><span class="math inline">\(r^2\)</span>, when expressed as a
+percent, represents the percent of variation in the dependent
+(predicted) variable <span class="math inline">\(y\)</span> that can be
+explained by variation in the independent (explanatory) variable <span
+class="math inline">\(x\)</span> using the regression (best-fit)
+line.</li>
+<li><span class="math inline">\(1 - r^2\)</span>, when expressed as a
+percentage, represents the percent of variation in <span
+class="math inline">\(y\)</span> that is NOT explained by variation in
+<span class="math inline">\(x\)</span> using the regression line. This
+can be seen as the scattering of the observed data points about the
+regression line.</li>
+</ul>
+</blockquote>
+<ul>
+<li><strong><span class="math inline">\(0 \leq r^2 \leq
+1\)</span>.</strong> <span class="math inline">\(r^2 = 1\)</span> when
+every point is on the line (<span class="math inline">\(SSE =
+0\)</span>), and <span class="math inline">\(r^2 = 0\)</span> when the
+line does no better than <span class="math inline">\(\bar{y}\)</span> (a
+flat line, <span class="math inline">\(r = 0\)</span>).</li>
+<li><strong><span class="math inline">\(r^2\)</span> has no
+sign.</strong> Squaring loses the direction: <span
+class="math inline">\(r = 0.8\)</span> and <span class="math inline">\(r
+= -0.8\)</span> both give <span class="math inline">\(r^2 =
+0.64\)</span>. Read the direction from <span
+class="math inline">\(r\)</span> or the slope.</li>
+<li><strong><span class="math inline">\(r^2\)</span> is easier to
+interpret than <span class="math inline">\(r\)</span>.</strong> <span
+class="math inline">\(r = 0.7\)</span> sounds like “70%”, but it means
+the line explains <span class="math inline">\(0.7^2 = 49\%\)</span> of
+the variation.</li>
+</ul>
+</div>
+<div id="example-how-well-does-the-exam-line-fit"
+class="section level2">
+<h2>Example: how well does the exam line fit?</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation">OpenStax
+Introductory Statistics 2e, Section 12.3</a>:</em></p>
+<blockquote>
+<p>Consider the third exam/final exam example introduced in the previous
+section</p>
+<ul>
+<li>The line of best fit is: <span class="math inline">\(\hat{y} =
+-173.51 + 4.83x\)</span></li>
+<li>The correlation coefficient is <span class="math inline">\(r =
+0.6631\)</span></li>
+<li>The coefficient of determination is <span class="math inline">\(r^2
+= 0.6631^2 = 0.4397\)</span></li>
+<li>Interpretation of <span class="math inline">\(r^2\)</span> in the
+context of this example:</li>
+<li>Approximately 44% of the variation (0.4397 is approximately 0.44) in
+the final-exam grades can be explained by the variation in the grades on
+the third exam, using the best-fit regression line.</li>
+<li>Therefore, approximately 56% of the variation (<span
+class="math inline">\(1 - 0.44 = 0.56\)</span>) in the final exam grades
+can NOT be explained by the variation in the grades on the third exam,
+using the best-fit regression line. (This is seen as the scattering of
+the points about the line.)</li>
+</ul>
+</blockquote>
+<p>The book squares <span class="math inline">\(r\)</span>. Here is the
+same answer from the sums of squares (ours), which shows what the 44% is
+a fraction <em>of</em>. For the <a
+href="#data-third-exam-and-final-exam">11 students</a>, <span
+class="math inline">\(SST = 4326.7\)</span> and <span
+class="math inline">\(SSE = 2424.3\)</span>, so <span
+class="math display">\[SSR = 4326.7 - 2424.3 = 1902.4, \qquad r^2 =
+\frac{1902.4}{4326.7} = 0.4397.\]</span> Predicting with the line
+instead of the mean removes about 44% of the squared prediction error.
+The other 56% is the scatter of the students about the line: things
+other than the third exam score that affect the final.</p>
+</div>
+<div id="practice-runs-or-era" class="section level2">
+<h2>Practice: runs or ERA?</h2>
+<p>Analysts compared two predictors of wins for the 16 National League
+teams in 2010: runs scored in the season, and team ERA (the runs its
+pitchers allow per nine innings). <a
+href="#practice-runs-era-and-wins">Earlier</a> we found <span
+class="math inline">\(r = 0.62\)</span> for runs and wins, and <span
+class="math inline">\(r = -0.85\)</span> for ERA and wins. Find <span
+class="math inline">\(r^2\)</span> for each, interpret the one for ERA,
+and say which line predicts wins better.</p>
+<p><strong>Solution.</strong> For runs, <span class="math inline">\(r^2
+= 0.62^2 = 0.38\)</span>; for ERA, <span class="math inline">\(r^2 =
+(-0.85)^2 = 0.72\)</span>. About 72% of the variation in wins among
+these teams is explained by the regression line on team ERA, and only
+about 38% by the line on runs scored. The ERA line predicts wins better.
+Its negative <span class="math inline">\(r\)</span> does not matter:
+<span class="math inline">\(r^2\)</span> measures how close the points
+are to the line, whichever way it slopes.</p>
+</div>
+<div id="example-how-much-does-batting-average-explain"
+class="section level2">
+<h2>Example: how much does batting average explain?</h2>
+<p>For the <a href="#batting-average-and-runs-scored">14 American League
+teams</a>, the sums of squares are <span class="math inline">\(SST =
+4.323\)</span> and <span class="math inline">\(SSR = 1.397\)</span> (in
+squared runs per game). Then <span class="math display">\[r^2 =
+\frac{1.397}{4.323} = 0.323, \qquad \text{and as a check} \qquad 0.568^2
+= 0.323.\]</span> Team batting average explains about 32% of the
+variation in runs scored per game. The other 68% comes from everything
+batting average leaves out: walks, home runs, stolen bases, and
+luck.</p>
+</div>
+</div>
+<div id="inference-for-the-slope" class="section level1">
+<h1>Inference for the slope</h1>
+<div id="could-the-slope-be-luck" class="section level2">
+<h2>Could the slope be luck?</h2>
+<p>The exam line has slope <span class="math inline">\(\hat{\beta} =
+4.83\)</span>, but it comes from only 11 students. A different sample of
+11 would give a different line. Could the third exam score actually tell
+us <em>nothing</em> about the final in the population of all students,
+with the slope of 4.83 just a fluke of this sample?</p>
+<p><img src="assets/l34_luck.png" alt="Four simulated scatterplots of 11 points each, drawn from a population in which the response does not depend on x, so the true line is flat (shown dashed in each panel). Each panel's fitted line has a different, nonzero slope: beta-hat = minus 2.56, 1.49, 3.01 and minus 1.45." width="100%" style="display: block; margin: auto;" /></p>
+<p>The four panels are simulated samples of 11 students from a
+population in which the third exam really says nothing about the final:
+the population line is flat (dashed). Every sample’s fitted line still
+has a nonzero slope, some up, some down, just from which students
+happened to be sampled. So a nonzero sample slope proves nothing by
+itself. The question is whether 4.83 is <em>too far</em> from 0 to be
+explained this way. That is a hypothesis test, and it needs the same
+ingredients as every other test: a parameter, a null value, a standard
+error and a null distribution.</p>
+</div>
+<div id="the-population-regression-line" class="section level2">
+<h2>The population regression line</h2>
+<p>The regression model treats the fitted line as an estimate of a line
+in the population. At each value of <span
+class="math inline">\(x\)</span> there is a whole distribution of <span
+class="math inline">\(y\)</span> values: not every student with 70 on
+the third exam scores the same on the final. The <strong>population
+regression line</strong> passes through the <strong>means</strong> of
+those distributions: <span class="math display">\[\mu_y = \alpha + \beta
+x.\]</span> Here <span class="math inline">\(\alpha\)</span> and <span
+class="math inline">\(\beta\)</span> are <strong>parameters</strong>,
+fixed but unknown, like <span class="math inline">\(\mu\)</span> and
+<span class="math inline">\(p\)</span> in earlier chapters. The fitted
+line <span class="math inline">\(\hat{y} = \hat{\alpha} +
+\hat{\beta}x\)</span> is computed from one sample; <span
+class="math inline">\(\hat{\alpha}\)</span> and <span
+class="math inline">\(\hat{\beta}\)</span> are
+<strong>statistics</strong> that change from sample to sample, and <span
+class="math inline">\(\hat{y}\)</span> estimates the mean of <span
+class="math inline">\(y\)</span> at that <span
+class="math inline">\(x\)</span>. (This is why the book phrases a
+prediction as what students with a 73 “will earn … on average”.)</p>
+<p>In this language, “<strong>no linear relationship</strong>” is the
+statement <span class="math inline">\(\beta = 0\)</span>: the mean of
+<span class="math inline">\(y\)</span> is the same at every <span
+class="math inline">\(x\)</span>, so knowing <span
+class="math inline">\(x\)</span> does not help predict <span
+class="math inline">\(y\)</span>.</p>
+<p><img src="assets/l34_model.png" alt="A rising straight line labelled mu sub y equals alpha plus beta x. At three values of x, labelled x1, x2 and x3, a normal curve is drawn sideways, centred on the line, with a few points scattered along each vertical. The three curves have the same width, labelled same spread, sigma at every x." width="100%" style="display: block; margin: auto;" /></p>
+<p>The model for each observation is the line plus an error, <span
+class="math inline">\(y_i = \alpha + \beta x_i + \varepsilon_i\)</span>.
+For inference we assume the errors are normal with mean 0 and the same
+standard deviation <span class="math inline">\(\sigma\)</span> at every
+<span class="math inline">\(x\)</span>. Equivalently, at each <span
+class="math inline">\(x\)</span>, <span class="math display">\[y \sim
+N(\alpha + \beta x,\ \sigma) \quad \text{(normal)}.\]</span></p>
+</div>
+<div id="conditions-for-inference" class="section level2">
+<h2>Conditions for inference</h2>
+<p>From the textbook’s <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-4-testing-the-significance-of-the-correlation-coefficient">assumptions
+for the test</a> (Figure 12.19 there is the picture above):</p>
+<blockquote>
+<ul>
+<li>The relationship between the variables being correlated should be
+linear. The data points should fall along an approximate straight-line
+pattern when plotted as <span class="math inline">\((x, y)\)</span> data
+points on a scatter plot.</li>
+<li>The <span class="math inline">\(y\)</span> values for any particular
+<span class="math inline">\(x\)</span> value are normally distributed
+about the line. This implies that there are more <span
+class="math inline">\(y\)</span> values scattered closer to the line
+than are scattered farther away. Assumption (1) implies that these
+normal distributions are centered on the line: the means of these normal
+distributions of <span class="math inline">\(y\)</span> values lie on
+the line.</li>
+<li>The standard deviations of the population <span
+class="math inline">\(y\)</span> values about the line are equal for
+each value of <span class="math inline">\(x\)</span>. In other words,
+each of these normal distributions of <span
+class="math inline">\(y\)</span> values has the same shape and spread
+about the line.</li>
+<li>The residual errors are mutually independent (no pattern).</li>
+<li>The data are produced from a well-designed, random sample or
+randomized experiment.</li>
+</ul>
+</blockquote>
+<p>In short: <strong>linear</strong>, <strong>normal</strong> about the
+line, <strong>equal spread</strong> at every <span
+class="math inline">\(x\)</span>, and <strong>independent</strong>
+observations from a random sample or randomized experiment. Because
+these conditions are about the errors, they are checked with the
+residuals; residual plots for doing that are described in a later
+section.</p>
+</div>
+<div id="the-standard-error-of-the-slope" class="section level2">
+<h2>The standard error of the slope</h2>
+<p>The test statistic needs the standard error of <span
+class="math inline">\(\hat{\beta}\)</span>, which is built from two
+pieces.</p>
+<p><strong>The residual standard deviation</strong> <span
+class="math inline">\(s\)</span> estimates <span
+class="math inline">\(\sigma\)</span>, the typical distance of a point
+from the line: <span class="math display">\[s = \sqrt{\frac{SSE}{n -
+2}}.\]</span> It is the standard deviation of the residuals, with <span
+class="math inline">\(n - 2\)</span> in place of <span
+class="math inline">\(n - 1\)</span> because the line uses up
+<strong>two</strong> estimated parameters, <span
+class="math inline">\(\hat{\alpha}\)</span> and <span
+class="math inline">\(\hat{\beta}\)</span>, before we can compute the
+residuals. (A sample standard deviation divides by <span
+class="math inline">\(n - 1\)</span> for the same reason: it estimates
+one parameter, <span class="math inline">\(\bar{x}\)</span>, first.)</p>
+<p><strong>The standard error of the slope</strong> measures how much
+<span class="math inline">\(\hat{\beta}\)</span> varies from sample to
+sample: <span class="math display">\[SE(\hat{\beta}) =
+\frac{s}{s_x\sqrt{n - 1}} = \sqrt{\frac{s^2}{\sum (x_i -
+\bar{x})^2}}.\]</span> The slope is pinned down more precisely (a
+smaller standard error) when</p>
+<ul>
+<li>the points are close to the line (small <span
+class="math inline">\(s\)</span>);</li>
+<li>the <span class="math inline">\(x\)</span> values are spread out
+(large <span class="math inline">\(s_x\)</span>): a line through points
+spread across a wide range of <span class="math inline">\(x\)</span> is
+hard to tilt;</li>
+<li>there is more data (large <span
+class="math inline">\(n\)</span>).</li>
+</ul>
+<p>In practice software reports <span
+class="math inline">\(SE(\hat{\beta})\)</span>, as the homework does,
+but working it once by hand shows what it depends on.</p>
+</div>
+<div id="the-t-test-for-the-slope" class="section level2">
+<h2>The t-test for the slope</h2>
+<p>The five steps, for the parameter <span
+class="math inline">\(\beta\)</span>:</p>
+<ol style="list-style-type: decimal">
+<li><strong>Assumptions.</strong> The conditions above.</li>
+<li><strong>Hypotheses.</strong> The null value is almost always <span
+class="math inline">\(\beta_0 = 0\)</span>, no linear relationship:
+<span class="math display">\[H_0: \beta = 0.\]</span> The alternative is
+usually two-sided, <span class="math inline">\(H_A: \beta \neq
+0\)</span> (there is a linear relationship, in either direction). When
+there is a reason to suspect a direction before seeing the data, it can
+be upper-tailed, <span class="math inline">\(H_A: \beta &gt; 0\)</span>,
+or lower-tailed, <span class="math inline">\(H_A: \beta &lt;
+0\)</span>.</li>
+<li><strong>Test statistic.</strong> The estimate minus its null value,
+in standard errors: <span class="math display">\[t_{obs} =
+\frac{\hat{\beta} - 0}{SE(\hat{\beta})}.\]</span> If <span
+class="math inline">\(H_0\)</span> is true, <span
+class="math inline">\(t_{obs} \sim t(n - 2)\)</span> (Student’s <span
+class="math inline">\(t\)</span> with <span class="math inline">\(n -
+2\)</span> degrees of freedom).</li>
+<li><strong>P-value.</strong> For the two-sided test, <span
+class="math inline">\(2P(T \geq |t_{obs}| \mid H_0 \text{
+true})\)</span>; for an upper-tailed test, <span
+class="math inline">\(P(T \geq t_{obs} \mid H_0 \text{ true})\)</span>;
+for a lower-tailed test, <span class="math inline">\(P(T \leq t_{obs}
+\mid H_0 \text{ true})\)</span>.</li>
+<li><strong>Decision.</strong> If the P-value is less than the
+significance level, reject <span class="math inline">\(H_0\)</span>:
+there is evidence of a linear relationship between <span
+class="math inline">\(x\)</span> and <span
+class="math inline">\(y\)</span> in the population. Otherwise do not
+reject <span class="math inline">\(H_0\)</span>.</li>
+</ol>
+<p><em>A note on notation.</em> In regression the Greek letter <span
+class="math inline">\(\alpha\)</span> already stands for the intercept,
+so in this chapter we write the significance level as a number (“the
+0.05 level”) wherever the two could be confused.</p>
+<p><em>Why test the slope?</em> If <span class="math inline">\(\beta =
+0\)</span> the population line is flat and the regression line is
+useless for prediction, however good <span
+class="math inline">\(r^2\)</span> might look in a small sample. The
+textbook says the same thing through the correlation: “If <span
+class="math inline">\(r\)</span> is not significant OR if the scatter
+plot does not show a linear trend, the line should not be used for
+prediction.”</p>
+</div>
+<div id="example-is-the-exam-slope-significant" class="section level2">
+<h2>Example: is the exam slope significant?</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/12-4-testing-the-significance-of-the-correlation-coefficient">OpenStax
+Introductory Statistics 2e, Section 12.4, “Third-exam vs final-exam
+example: p-value method”</a>:</em></p>
+<blockquote>
+<ul>
+<li>Consider the third exam/final exam example.</li>
+<li>The line of best fit is: <span class="math inline">\(\hat{y} =
+-173.51 + 4.83x\)</span> with <span class="math inline">\(r =
+0.6631\)</span> and there are <span class="math inline">\(n =
+11\)</span> data points.</li>
+<li>Can the regression line be used for prediction? <strong>Given a
+third exam score (<span class="math inline">\(x\)</span> value), can we
+use the line to predict the final exam score (predicted <span
+class="math inline">\(y\)</span> value)?</strong></li>
+</ul>
+<p><span class="math inline">\(H_0: \rho = 0\)</span></p>
+<p><span class="math inline">\(H_a: \rho \neq 0\)</span></p>
+<p><span class="math inline">\(\alpha = 0.05\)</span></p>
+<ul>
+<li>The <span class="math inline">\(p\)</span>-value is 0.026 (from
+LinRegTTest on your calculator or from computer software).</li>
+<li>The <span class="math inline">\(p\)</span>-value, 0.026, is less
+than the significance level of <span class="math inline">\(\alpha =
+0.05\)</span>.</li>
+<li>Decision: Reject the Null Hypothesis <span
+class="math inline">\(H_0\)</span></li>
+<li>Conclusion: There is sufficient evidence to conclude that there is a
+significant linear relationship between the third exam score (<span
+class="math inline">\(x\)</span>) and the final exam score (<span
+class="math inline">\(y\)</span>) because the correlation coefficient is
+significantly different from zero.</li>
+</ul>
+</blockquote>
+<p>The book states the hypotheses about the population correlation <span
+class="math inline">\(\rho\)</span> and gets the P-value from a
+calculator. We test the slope instead, by hand; the two tests are the
+same test (see the note at the end of this example). The numbers are
+<span class="math inline">\(\hat{\beta} = 4.83\)</span>, <span
+class="math inline">\(SSE = 2424.3\)</span>, <span
+class="math inline">\(s_x = 2.857\)</span> and <span
+class="math inline">\(n = 11\)</span>.</p>
+<ol style="list-style-type: decimal">
+<li><strong>Assumptions.</strong> A random sample of students; the
+scatterplot looks roughly linear. (With 11 points the normality and
+equal-spread conditions are hard to judge.)</li>
+<li><strong>Hypotheses.</strong> <span class="math inline">\(H_0: \beta
+= 0\)</span> (the third exam score has no linear relationship with the
+final exam score); <span class="math inline">\(H_A: \beta \neq
+0\)</span>.</li>
+<li><strong>Test statistic.</strong> <span class="math display">\[s =
+\sqrt{\frac{2424.3}{11 - 2}} = \sqrt{269.37} = 16.41, \qquad
+  SE(\hat{\beta}) = \frac{16.41}{2.857\sqrt{10}} = \frac{16.41}{9.035} =
+1.816,\]</span> <span class="math display">\[t_{obs} = \frac{4.83 -
+0}{1.816} = 2.66, \qquad df = 11 - 2 = 9.\]</span></li>
+<li><strong>P-value.</strong> In the <a
+href="misc/t_table.html">t-table</a> row for <span
+class="math inline">\(df = 9\)</span>, <span
+class="math inline">\(t_{obs} = 2.66\)</span> falls between 2.262
+(two-tail 0.05) and 3.250 (two-tail 0.01), so <span
+class="math inline">\(0.01 &lt; \text{P-value} &lt; 0.05\)</span>.
+Software gives <span class="math inline">\(2P(T \geq 2.66) =
+0.026\)</span>, the book’s value.</li>
+<li><strong>Decision.</strong> The P-value is less than 0.05, so we
+reject <span class="math inline">\(H_0\)</span>. There is evidence of a
+linear relationship between third exam and final exam scores in the
+population of students, and the line can be used to predict final exam
+scores, for third exam scores inside the 65 to 75 range of the
+data.</li>
+</ol>
+<p><img src="assets/l34_t_pvalue.png" alt="The t distribution with 9 degrees of freedom, labelled if H0 is true, t obs follows t of 9. Vertical red lines at minus 2.66 and t obs = 2.66; the two tails beyond them are shaded red and each labelled 0.013." width="100%" style="display: block; margin: auto;" /></p>
+<p>The P-value is the area in both tails: <span
+class="math inline">\(2(0.013) = 0.026\)</span>.</p>
+<p><strong>The same test through <span
+class="math inline">\(r\)</span>.</strong> The book computes its test
+statistic from the correlation: <span class="math inline">\(t = r\sqrt{n
+- 2}/\sqrt{1 - r^2} = 0.6631\sqrt{9}/\sqrt{1 - 0.4397} = 2.66\)</span>.
+This is always exactly the slope’s <span
+class="math inline">\(t_{obs}\)</span>, because <span
+class="math inline">\(\beta = 0\)</span> and <span
+class="math inline">\(\rho = 0\)</span> say the same thing: a flat
+population line. The correlation version is written up in
+<strong>Resources → Extras → <a
+href="misc/Pearson-Correlation-Test.html">The Pearson Correlation
+Test</a></strong>.</p>
+</div>
+<div id="a-confidence-interval-for-the-slope" class="section level2">
+<h2>A confidence interval for the slope</h2>
+<p>The test only says whether <span class="math inline">\(\beta\)</span>
+is 0. A <strong>confidence interval</strong> says how large the slope
+plausibly is. It has the usual form, point estimate <span
+class="math inline">\(\pm\)</span> critical value <span
+class="math inline">\(\times\)</span> standard error: <span
+class="math display">\[\hat{\beta} \pm t_{n-2,\,1-\alpha/2}\,
+SE(\hat{\beta}),\]</span> where <span class="math inline">\(1 -
+\alpha\)</span> is the confidence level (here <span
+class="math inline">\(\alpha\)</span> is the significance level, not the
+intercept).</p>
+<p>For the exam line, a 95% interval uses <span
+class="math inline">\(t_{9,\,0.975} = 2.262\)</span>: <span
+class="math display">\[4.83 \pm 2.262(1.816) = 4.83 \pm 4.11 = (0.72,\
+8.94).\]</span> We are 95% confident that, in the population of
+students, each additional point on the third exam goes with between 0.72
+and 8.94 more points on the final exam, on average. The interval is wide
+because there are only 11 students, but it does not contain 0, which
+agrees with the test: a two-sided test at the 0.05 level rejects <span
+class="math inline">\(H_0: \beta = 0\)</span> exactly when the 95%
+interval misses 0.</p>
+</div>
+<div id="example-is-batting-average-a-significant-predictor"
+class="section level2">
+<h2>Example: is batting average a significant predictor?</h2>
+<p>Is there a linear relationship between team batting average and runs
+scored per game, in American League seasons like this one? For the <a
+href="#batting-average-and-runs-scored">14 teams</a>, <span
+class="math inline">\(\hat{\beta} = 26.07\)</span>, <span
+class="math inline">\(SSE = 2.926\)</span>, <span
+class="math inline">\(s_x = 0.01257\)</span> and <span
+class="math inline">\(n = 14\)</span>. Test at the 0.05 level and give a
+95% confidence interval for the slope.</p>
+<p><strong>Solution.</strong></p>
+<ol style="list-style-type: decimal">
+<li><strong>Hypotheses.</strong> <span class="math inline">\(H_0: \beta
+= 0\)</span>; <span class="math inline">\(H_A: \beta \neq
+0\)</span>.</li>
+<li><strong>Standard error.</strong> <span class="math inline">\(s =
+\sqrt{2.926/12} = 0.4938\)</span> runs per game, and <span
+class="math display">\[SE(\hat{\beta}) = \frac{0.4938}{0.01257\sqrt{13}}
+= \frac{0.4938}{0.04532} = 10.90.\]</span> (Software, without rounding:
+10.89.)</li>
+<li><strong>Test statistic.</strong> <span class="math inline">\(t_{obs}
+= 26.07/10.90 = 2.39\)</span>, with <span class="math inline">\(df = 14
+- 2 = 12\)</span>.</li>
+<li><strong>P-value.</strong> In the <span class="math inline">\(df =
+12\)</span> row, 2.39 falls between 2.179 (two-tail 0.05) and 3.055
+(two-tail 0.01), so <span class="math inline">\(0.01 &lt; \text{P-value}
+&lt; 0.05\)</span> (software: 0.034).</li>
+<li><strong>Decision.</strong> The P-value is less than 0.05, so we
+reject <span class="math inline">\(H_0\)</span>: there is evidence of a
+linear relationship between team batting average and runs scored.</li>
+<li><strong>Interval.</strong> With <span
+class="math inline">\(t_{12,\,0.975} = 2.179\)</span>, <span
+class="math display">\[26.07 \pm 2.179(10.90) = 26.07 \pm 23.75 =
+(2.32,\ 49.82).\]</span> In the more sensible units of a 0.010 rise in
+batting average, that is 0.02 to 0.50 more runs per game, on average.
+The interval is very wide, and with only 14 teams and <span
+class="math inline">\(r^2 = 0.32\)</span> the relationship, though
+significant, is not precisely estimated.</li>
+</ol>
+</div>
+<div id="reading-regression-output-from-software"
+class="section level2">
+<h2>Reading regression output from software</h2>
+<p>Software does all of this at once. In R, <code>lm(y ~ x)</code> fits
+the line and <code>summary()</code> prints the inference:</p>
+<pre class="r"><code># third exam (x3) and final exam (yF) scores for the 11 students
+exam_fit &lt;- lm(yF ~ x3)
+summary(exam_fit)</code></pre>
+<pre><code>## 
+## Call:
+## lm(formula = yF ~ x3)
+## 
+## Residuals:
+##     Min      1Q  Median      3Q     Max 
+## -19.095  -9.404  -1.404   6.268  34.733 
+## 
+## Coefficients:
+##             Estimate Std. Error t value Pr(&gt;|t|)  
+## (Intercept) -173.513    125.765  -1.380   0.2010  
+## x3             4.827      1.816   2.658   0.0262 *
+## ---
+## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1
+## 
+## Residual standard error: 16.41 on 9 degrees of freedom
+## Multiple R-squared:  0.4397, Adjusted R-squared:  0.3774 
+## F-statistic: 7.063 on 1 and 9 DF,  p-value: 0.02615</code></pre>
+<ul>
+<li>The <code>x3</code> row of the <strong>Coefficients</strong> table
+is the slope: <code>Estimate</code> is <span
+class="math inline">\(\hat{\beta} = 4.827\)</span>,
+<code>Std. Error</code> is <span class="math inline">\(SE(\hat{\beta}) =
+1.816\)</span>, <code>t value</code> is <span
+class="math inline">\(t_{obs} = 2.658\)</span> and
+<code>Pr(&gt;|t|)</code> is the two-sided P-value, 0.026.</li>
+<li>The <code>(Intercept)</code> row is <span
+class="math inline">\(\hat{\alpha} = -173.51\)</span>, with a test of
+<span class="math inline">\(H_0: \alpha = 0\)</span> that is rarely of
+interest.</li>
+<li><code>Residual standard error: 16.41 on 9 degrees of freedom</code>
+is <span class="math inline">\(s\)</span>, with <span
+class="math inline">\(df = n - 2\)</span>.</li>
+<li><code>Multiple R-squared: 0.4397</code> is <span
+class="math inline">\(r^2\)</span>.</li>
+<li>The last line, the <span class="math inline">\(F\)</span>-statistic,
+is a second test of <span class="math inline">\(H_0: \beta = 0\)</span>
+(for simple regression, <span class="math inline">\(F =
+t_{obs}^2\)</span>).</li>
+<li><code>confint(exam_fit)</code> gives the 95% confidence intervals
+for <span class="math inline">\(\alpha\)</span> and <span
+class="math inline">\(\beta\)</span>.</li>
+</ul>
+</div>
+</div>
 <div id="sources" class="section level1">
 <h1>Sources</h1>
 <ul>
@@ -2438,14 +3033,25 @@ the line on p. 628 and the predictions in Section 12.5 and Example 12.11
 (pp. 635–636); the SCUBA data are Try It 12.6 (Table 12.4, p. 624); the
 ice cream data are Table 12.5 (p. 626). Where the book asks only for a
 scatterplot or gives only graphs, the correlations, lines and residuals
-here are ours.</li>
+here are ours. The coefficient of determination is in Section 12.3
+(pp. 630–631) and the significance test, its assumptions and Figure
+12.19 in Section 12.4 (pp. 631–635); the book’s calculator output for
+the exam data (Figure 12.14, p. 629) gives <span class="math inline">\(t
+= 2.658\)</span>, <span class="math inline">\(p = 0.026\)</span>, <span
+class="math inline">\(s = 16.41\)</span> and <span
+class="math inline">\(r^2 = 0.4397\)</span>, which match the hand
+computations here. The slope test, its standard error and the confidence
+interval for the slope follow the 2024 course notes.</li>
 <li>The 2010 National League team statistics are in the course data
 folder (<code>Data/NL_team_statistics.csv</code>). The American League
 batting data (<code>Data/AL_team_statistics.csv</code>) carry over from
 the 2024 course notes.</li>
 <li>The guess-the-correlation and cautions scatterplots are simulated
-(<code>assets/make_lecture32_figures.R</code>); the other figures are
-drawn by <code>assets/make_lecture33_figures.R</code>.</li>
+(<code>assets/make_lecture32_figures.R</code>). The sums-of-squares,
+“could the slope be luck?”, regression-model and P-value figures are
+drawn by <code>assets/make_lecture34_figures.R</code> (the four samples
+in the luck figure are simulated); the other figures are drawn by
+<code>assets/make_lecture33_figures.R</code>.</li>
 </ul>
 </div>
 
