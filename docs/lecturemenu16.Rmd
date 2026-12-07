@@ -10,436 +10,714 @@ output:
     toc_float:
       collapsed: true
       smooth_scroll: true
-## pdf_document: default   ## (already disabled before this change)
 ## NOTE: keep this a scalar (or a non-empty map). The form
 ##   output:
 ##     html_document: default
 ## silently discards the whole _site.yml output block - see _site.yml.
 always_allow_html: true
-header-includes:
-  \usepackage{float}
-  \usepackage{tikz}
-bibliography: misc/Week_16_bibs.bib
-urlcolor: blue
 ---
 
 <!--
-  SCOPE UPDATE (Nov 9 2026). Supersedes the note below. After Lecture 28 absorbed matched pairs and
-  causal inference was dropped, every later topic moved one class earlier (see the SHIFT EARLIER note
-  in Course_Schedule.Rmd): Mon Dec 7 is now ANOVA, comparing several means, and Wed Dec 9 is ANOVA
-  continued, multiple comparisons, so both ANOVA lectures on this page have class days again. Dec 11
-  is still the Jeopardy review.
--->
-
-<!--
-  SCOPE NOTE (Sept 22 2026). The Fall 2026 schedule lost a lecture when Lecture 9
-  ran short, and the slip is absorbed here: "ANOVA continued: multiple comparisons
-  and checking assumptions" no longer has a class day. Dec 9 is the single ANOVA
-  lecture and Dec 11 is the Jeopardy review. The multiple-comparisons (Tukey HSD)
-  and assumption-checking sections below stay on this page as reading. Decide how
-  much of them to cover on Dec 9 before writing that deck. See Course_Schedule.Rmd.
+  SCOPE (Dec 7 2026). Week 16 of Fall 2026 is dead week. Mon Dec 7 and Wed Dec 9 are OPTIONAL-attendance lectures on
+  one-way ANOVA as bonus material (Jarred's choice); Fri Dec 11 is the final exam Jeopardy review (to be written).
+  Mon Dec 7 (Lecture 36; deck lecture_slides/Week 16/2026/Week16_Lecture36_Slides_12_07_2026.pptx; figures and number
+  checks: assets/make_lecture36_figures.R) is the introduction: comparing more than two means, why a t-test for every
+  pair inflates the chance of a Type I error (the multiple comparisons problem, familywise error rate
+  1 - (1 - alpha)^m with m = k(k - 1)/2), the Bonferroni correction and its cost, the one-way ANOVA vocabulary (factor,
+  levels, response) and hypotheses, and the idea of the F-ratio as between-group variation (signal) over within-group
+  variation (noise). Data: Palmer penguins, bill length by species (assets/penguins_palmer.csv; the lecture's CSV is
+  saved next to the deck). The F-test itself is presented in class Wed Dec 9, but its notes were added Dec 7 at
+  Jarred's request so the page covers ANOVA in full: "ANOVA as a linear model" (dummy regression, the two-group full
+  linear model, group means as fitted values, full vs reduced model, k - 1 dummies) and "The F-test" (SST = SSB + SSW,
+  mean squares, F_obs ~ F(k - 1, N - k), the ANOVA table, Chinstrap vs Gentoo and all three species by hand, R,
+  conditions, Bonferroni follow-up). Every number there is asserted in the anova-checks chunk.
+  The earlier two-lecture draft of this page (fertilizer example, PlantGrowth, Tukey HSD, assumptions, ANOVA vs the
+  t-test and regression) was replaced; it is in git history (git show 82d81aa:docs/lecturemenu16.Rmd) if Wednesday
+  wants any of it. Its sentence about the Week 15 regression F-test is wrong now: the F-test was never taught there.
+  House rules for this page: topic sections only (no lecture numbers or class days in the prose), every number
+  asserted in the setup chunk, fig.alt on every figure. Hypothesis notation follows the course: H_A first, then H_0.
 -->
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 library(knitr)
 library(kableExtra)
-library(ggplot2)
-library(ggthemes)
-library(ggpubr)
-library(latex2exp)
 
-path = 'Data/'
+fmt <- function(x, d = 2) formatC(x, format = 'f', digits = d)
+tab <- function(df, ...) kable(df, format = 'html', row.names = FALSE, escape = FALSE, ...) %>%
+  kable_classic(full_width = FALSE, html_font = "Cambria") %>%
+  kable_styling(bootstrap_options = 'striped')
 
-##stat pack
-source('misc/stat251_tools.R')
+# Palmer penguins: bill length by species (assets/penguins_palmer.csv; Gorman, Williams & Fraser 2014)
+pg <- read.csv('assets/penguins_palmer.csv')
+pg <- pg[!is.na(pg$bill_length_mm), ]
+n_i <- as.vector(table(pg$species))
+m_i <- as.vector(tapply(pg$bill_length_mm, pg$species, mean))
+s_i <- as.vector(tapply(pg$bill_length_mm, pg$species, sd))
+stopifnot(nrow(pg) == 342, identical(n_i, c(151L, 68L, 123L)),
+          identical(round(m_i, 2), c(38.79, 48.83, 47.50)), identical(round(s_i, 2), c(2.66, 3.34, 3.08)),
+          identical(pg$bill_length_mm[1:5], c(39.1, 39.5, 40.3, 36.7, 39.3)), identical(range(pg$year), c(2007L, 2009L)))
 
+# the familywise error rate for m independent tests at level alpha (same checks as make_lecture36_figures.R)
+fw <- function(m, a = 0.05) 1 - (1 - a)^m
+stopifnot(round(0.95^3, 3) == 0.857, round(fw(3), 3) == 0.143, round(0.95^10, 3) == 0.599, round(fw(10), 3) == 0.401,
+          round(fw(21), 3) == 0.659, round(fw(28), 3) == 0.762, fw(10, 0.005) <= 0.05, round(0.05 / 3, 4) == 0.0167)
+
+# five sections of 20 from one population (H0 true), every pair t-tested at 0.05, repeated 10,000 times
+set.seed(2026)
+sim_hit <- replicate(10000, {
+  y <- rnorm(100, 75, 10)
+  p <- pairwise.t.test(y, rep(1:5, each = 20), p.adjust.method = 'none', pool.sd = FALSE)$p.value
+  any(p < 0.05, na.rm = TRUE)
+})
+stopifnot(round(mean(sim_hit), 3) == 0.287)
 ```
 
-<!-- Week 16: Dec 7, 9, 11 2026 - ANOVA (two lectures) + final exam Jeopardy review -->
+These sections are **bonus material** for anyone who wants to see where statistics goes after
+[two-sample tests](lecturemenu12.html) and [regression](lecturemenu15.html). They follow Chapter 13 of the textbook
+([OpenStax Introductory Statistics 2e, Section 13.1](https://openstax.org/books/introductory-statistics-2e/pages/13-1-one-way-anova)).
 
-# Lecture 33
+# Comparing several means
 
-Earlier in the semester we compared the means of **two** independent groups using a two-sample $t$-test. A great many real questions, though, involve **more than two** groups. Does the effect on plant growth depend on which of three fertilizers we use? Do four teaching methods produce different average exam scores? Do five varieties of wheat differ in average yield?
+A two-sample $t$-test compares the means of **two** groups. Many real questions involve more. Do three species of
+penguin differ in average bill length? Do four teaching methods give different average exam scores? Do five
+fertilizers give different average yields? This chapter builds a single test for questions like these, called the
+**analysis of variance**, or **ANOVA**. Before building it, we look at the obvious shortcut, running a $t$-test on
+every pair of groups, and see why it fails.
 
-The method for answering questions like these is called the **Analysis of Variance**, almost always shortened to **ANOVA**. The name sounds like it is about variances, and in a sense it is, but the question it answers is about **means**. The central idea is one you have already met in a different guise: we split the total variation in the response into a part explained by the groups and a part left over, and then judge whether the explained part is large enough to take seriously.
+## Data: Palmer penguins
 
-## Why not just run several two-sample $t$-tests?
+Between 2007 and 2009, researchers working near Palmer Station, Antarctica, measured hundreds of penguins of three
+species: Adélie, Chinstrap and Gentoo (Gorman, Williams and Fraser, 2014). One measurement was the length of each bird's bill (its
+culmen), in millimetres. Leaving out two birds with no measurements, there are $n = 342$ bill lengths. Here the
+explanatory variable is categorical, $X$ = species, and the response is quantitative, $Y$ = bill length (mm).
+The first five birds are:
 
-The obvious thing to try is to test every pair of groups separately. With three groups $A$, $B$ and $C$ that means three tests: $A$ vs $B$, $A$ vs $C$, and $B$ vs $C$. Why not do that?
-
-The problem is that each test carries its own chance of a Type I error. If you run one test at $\alpha = 0.05$, you have a $5\%$ chance of wrongly declaring a difference. But if you run several tests and announce a finding when *any one* of them is significant, the chance that at least one is a false alarm grows quickly. With $k$ groups there are $\binom{k}{2}$ pairs, and if the tests were independent the probability of at least one false positive would be
-
-\[ P(\text{at least one Type I error}) = 1 - (1 - \alpha)^{\binom{k}{2}} \]
-
-```{r, echo=FALSE, warning=F, message=F}
-
-k <- 2:6
-m <- choose(k, 2)
-df <- cbind.data.frame(`Number of groups $k$` = k,
-                       `Number of pairwise tests` = m,
-                       `P(at least one Type I error)` = sprintf('%.4f', 1 - 0.95^m))
-
-kable(df, format = 'html', digits = 4,
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-
+```{r, echo=FALSE}
+tab(data.frame(Penguin = c(1:5, '&hellip;'), Species = c(rep('Adélie', 5), '&hellip;'),
+               Island = c(rep('Torgersen', 5), '&hellip;'),
+               `Bill length (mm)` = c(fmt(pg$bill_length_mm[1:5], 1), '&hellip;'), check.names = FALSE))
 ```
 
-With six groups you would be wrong more often than a coin flip. This is called the **multiple comparisons problem**, and it is the reason we do not simply test every pair. ANOVA replaces all of those tests with a **single** test of one overall question:
+The full data set can be downloaded as a CSV file from the
+[lecture slides page](lecslidesindex.html#lecture-36-monday-december-7). Plotting every bird, with a bar at each
+species' mean:
 
-\[ H_0: \mu_1 = \mu_2 = \cdots = \mu_k \]
+```{r, echo=FALSE, out.width='100%', fig.alt="Dot plot of bill length in millimetres for each penguin, one row per species, with a red bar at each species mean. Adelie bills cluster from about 33 to 46 mm around a mean near 39. Chinstrap bills run from about 41 to 58 mm around a mean near 49. Gentoo bills run from about 41 to 60 mm around a mean near 47.5. The Chinstrap and Gentoo clouds overlap heavily; the Adelie cloud sits well to the left of both."}
+knitr::include_graphics('assets/l36_bills.png')
+```
 
-\[ H_A: \text{at least one } \mu_i \text{ differs from the others} \]
+```{r, echo=FALSE}
+tab(data.frame(Species = c('Adélie', 'Chinstrap', 'Gentoo'), `$n_i$` = n_i,
+               `Mean $\\bar{y}_i$ (mm)` = fmt(m_i), `Standard deviation $s_i$ (mm)` = fmt(s_i), check.names = FALSE))
+```
 
-Notice how modest the alternative is. ANOVA does not claim to tell you *which* means differ, or by how much — only that they are not all the same. Finding out which ones differ is the subject of the next lecture.
+The three sample means differ. Adélie bills are about 10 mm shorter than the other two, while Chinstrap and Gentoo
+differ by only about 1.3 mm. The question is the usual one: are the differences between the **population** means
+real, or could samples this different arise by chance even if all three population means were equal?
 
-## The idea behind the analysis of variance
+# Why not a t-test for every pair?
 
-Suppose we measure a response in each of three groups. There are two quite different reasons the observations are not all identical:
+## Counting the pairs
 
-* observations **within** the same group differ from one another, because individuals naturally vary; and
-* observations in **different** groups differ, because the group means may not be the same.
+We already know how to compare two means. With three species we could run three two-sample $t$-tests: Adélie vs
+Chinstrap, Adélie vs Gentoo, and Chinstrap vs Gentoo. In general, $k$ groups have
 
-The first is noise. The second is signal. ANOVA compares the size of the second to the size of the first. If the group means are far apart *relative to* the scatter inside the groups, we have evidence that the population means really do differ. If the group means are close together compared with the noise, we do not.
+$$m = \frac{k(k-1)}{2}$$
 
-The plot below shows the same three group means in two situations. On the left the within-group scatter is small and the separation between groups stands out clearly. On the right the group means sit in exactly the same places, but the noise is so large that the separation is unconvincing.
+pairs, because each of the $k$ groups can be paired with $k - 1$ others and that counts every pair twice. Three
+groups give 3 pairs, five give 10, and seven give 21. The number of tests grows quickly, and that is where the
+trouble starts.
 
-```{r, echo=FALSE, warning=F, message=F, fig.height=4, fig.width=10, fig.alt = "Two panels of jittered dot plots of a response for groups A, B and C, each with a black bar at the group mean; the means are the same in both panels, about 9, 13 and 11. Left, small within-group variation: tight clusters that are clearly separated. Right, large within-group variation: wide, heavily overlapping clouds."}
-set.seed(123)
+## The multiple comparisons problem
 
-# Each group is re-centred on its target mean so that the group means are
-# EXACTLY the same in both panels - only the spread changes. That is the whole
-# point of the picture, so it should not be left to sampling variation.
-mk <- function(sd, lbl) {
-  mu <- c(A = 9, B = 13, C = 11)
-  y  <- unlist(lapply(mu, function(m) { e <- rnorm(12, 0, sd); m + e - mean(e) }))
-  data.frame(group = rep(c('A','B','C'), each = 12), y = y, panel = lbl)
+Recall that a **Type I error** is rejecting $H_0$ when $H_0$ is true: a false alarm. A single test at level
+$\alpha = 0.05$ is built so that, when $H_0$ is true, it gives a false alarm only 5% of the time. Each test in a
+collection carries its own 5% risk, though. The more tests we run, the more chances we give ourselves to be fooled,
+and the more likely it becomes that **at least one** test is a false alarm.
+
+The **multiple comparisons problem** is this growth in the chance of a false alarm as the number of tests grows.
+The probability that a whole collection, or *family*, of tests contains at least one Type I error is called the
+**familywise error rate**.
+
+Suppose $H_0$ is true for every one of $m$ tests, each run at level $\alpha$, and the tests are independent. Each
+test avoids a Type I error with probability $1 - \alpha$, so by the multiplication rule for independent events, all
+$m$ avoid one with probability $(1 - \alpha)^m$. By the complement rule,
+
+$$P(\text{at least one Type I error}) = 1 - (1 - \alpha)^m.$$
+
+With every pair of $k$ groups tested at $\alpha = 0.05$:
+
+```{r, echo=FALSE}
+k <- 2:8
+tab(data.frame(`Number of groups $k$` = k, `Pairwise tests $m$` = choose(k, 2),
+               `P(at least one Type I error)` = fmt(fw(choose(k, 2)), 3), check.names = FALSE))
+```
+
+```{r, echo=FALSE, out.width='85%', fig.alt="Line plot of the probability of at least one Type I error against the number of groups k, from 2 to 8, when every pair is tested at alpha equal to 0.05. The values rise steadily: 0.05, 0.14, 0.26, 0.40, 0.54, 0.66 and 0.76. A dashed red line marks alpha equal to 0.05 for comparison."}
+knitr::include_graphics('assets/l36_fwer.png')
+```
+
+With two groups there is one test and the rate is just $\alpha$. With seven groups the analyst is more likely than
+not to "find" at least one difference even when there is none to find.
+
+## Example: three species, three t-tests
+
+Suppose the three penguin species really do have the same mean bill length, so $H_0$ is true. We run a $t$-test on
+every pair of species at the 0.05 level and treat the three tests as independent. (a) How many tests do we run?
+(b) What is the probability that none of them is a Type I error? (c) What is the familywise error rate?
+
+**Solution.** (a) $m = 3(2)/2 = 3$ tests. (b) $(1 - 0.05)^3 = 0.95^3 = 0.857$. (c) $1 - 0.857 = 0.143$. Instead
+of a 5% chance of a false alarm, we have a 14.3% chance, almost three times $\alpha$.
+
+## A simulation
+
+The formula assumes the tests are independent. Pairwise tests are not quite independent, since each group's data
+appear in several tests, so it is worth checking the idea directly. Imagine five lab sections of 20 students each,
+all drawn from the **same** population of final-exam scores (normal, mean 75, standard deviation 10), so that $H_0$
+is true for every pair. A computer generated the five sections, ran all 10 pairwise $t$-tests at the 0.05 level,
+and recorded whether any of them came out significant. It repeated this 10,000 times.
+
+At least one pair came out "significant" in **`r fmt(100 * mean(sim_hit), 1)`%** of the repetitions, nearly six
+times the 5% we were aiming for, even though no section differs from any other. That is a little below the
+independence formula's $1 - 0.95^{10} = 0.401$, because the overlapping tests tend to make their mistakes together,
+but the lesson is the same: every extra test buys another chance to be fooled.
+
+```{r, eval=FALSE}
+# the simulation in R: five sections of 20 from the same normal population, all pairs t-tested
+set.seed(2026)
+hit <- replicate(10000, {
+  y <- rnorm(100, mean = 75, sd = 10)                     # 5 sections x 20 students, one population
+  p <- pairwise.t.test(y, rep(1:5, each = 20),            # all 10 pairwise t-tests
+                       p.adjust.method = 'none', pool.sd = FALSE)$p.value
+  any(p < 0.05, na.rm = TRUE)                             # was at least one "significant"?
+})
+mean(hit)                                                 # proportion of studies with a false alarm
+```
+
+## Practice: five lab sections
+
+*A department suspects that its five STAT 251 lab sections (20 students each) differ in mean final-exam score. An
+analyst runs a $t$-test on every pair of sections at the 0.05 level and finds exactly one significant pair.* (a) How
+many tests did the analyst run? (b) If the sections truly do not differ, what is the familywise error rate,
+treating the tests as independent? (c) Is one significant pair convincing evidence that the sections differ?
+
+**Solution.** (a) $m = 5(4)/2 = 10$ tests. (b) $1 - 0.95^{10} = 1 - 0.599 = 0.401$. (c) No. Even if the sections
+were identical, a study like this would turn up at least one significant pair about 40% of the time (about 29% in
+the simulation above). One significant result out of ten is roughly what chance alone tends to produce.
+
+## The Bonferroni correction
+
+One simple fix is to make each test stricter. The **Bonferroni correction** runs each of the $m$ tests at level
+$\alpha/m$ instead of $\alpha$. With the five lab sections, each of the 10 tests is run at $0.05/10 = 0.005$; with
+the three penguin species, each of the 3 tests is run at $0.05/3 = 0.0167$. This keeps the familywise error rate at
+or below $\alpha$, whether or not the tests are independent, because the chance that at least one of $m$ events
+happens is never more than the sum of their chances: $m \times \alpha/m = \alpha$.
+
+The price is paid in the other kind of error. Each test now needs a much smaller P-value to reject, so real
+differences are more likely to be missed: the Bonferroni correction trades Type I errors for Type II errors, and
+the trade gets worse as $m$ grows. A better first step is to ask one question about all the groups at once, with a
+single test at level $\alpha$. That test is the analysis of variance.
+
+# One-way analysis of variance
+
+## Factor, levels and response
+
+The analysis of variance uses its own vocabulary for the setting we have been describing.
+
+* The **factor** is the categorical explanatory variable that sorts individuals into groups: penguin species.
+* The **levels** of the factor are its $k$ categories, the groups being compared: Adélie, Chinstrap and Gentoo, so
+  $k = 3$.
+* The **response** is the quantitative variable measured on each individual: bill length.
+
+**One-way ANOVA** ("one-way" because there is a single factor) is one test of whether the population mean of the
+response is the same at every level of the factor.
+
+## The hypotheses
+
+Let $\mu_i$ be the population mean response at level $i$, for $i = 1, \ldots, k$. For the penguins, $\mu_1$,
+$\mu_2$ and $\mu_3$ are the mean bill lengths of all Adélie, all Chinstrap and all Gentoo penguins. The suspicion is
+that the factor matters, so
+
+$$H_A: \text{at least one } \mu_i \text{ differs from the others},$$
+
+against the null hypothesis that the factor makes no difference to the mean,
+
+$$H_0: \mu_1 = \mu_2 = \cdots = \mu_k.$$
+
+Notice how little $H_A$ claims. It does not say that **all** the means differ, and it does not say **which** ones
+differ. If ANOVA rejects $H_0$ for the penguins, we will know that the three species do not all share one mean bill
+length, but not whether, say, Chinstrap and Gentoo differ from each other. Finding which means differ takes a
+follow-up step, done with care for exactly the multiple comparisons problem above.
+
+Like the two-sample $t$-test, one-way ANOVA rests on conditions about how the data arose. The textbook lists them:
+each population is normal, the samples are random and independent, and the populations share a common standard
+deviation.
+
+## Signal and noise
+
+The name "analysis of variance" sounds like a test about variances, but its question is about means. It answers that
+question by comparing two kinds of variation in the data:
+
+* **Between-group variation** measures how far the group means sit from each other. This is the **signal**: if the
+  population means differ, it tends to be large.
+* **Within-group variation** measures how far individual observations sit from their own group's mean. This is the
+  **noise**: individuals vary even when they belong to the same group.
+
+Whether a gap between group means is convincing depends on the noise. In the two panels below, the three group means
+are **exactly** the same, about 9, 13 and 11. On the left the observations hug their group means and the differences
+are obvious. On the right the same differences are buried in scatter, and they could easily be chance.
+
+```{r, echo=FALSE, out.width='100%', fig.alt="Two panels of dot plots for groups A, B and C, twelve points per group, with a red bar at each group mean. The means are identical in both panels: about 9 for A, 13 for B and 11 for C. In the left panel, labelled little noise, each group's points lie within about one unit of its mean, so the three clusters are clearly separated. In the right panel, labelled lots of noise, the points spread from about 3 to 19 and the three groups overlap almost completely."}
+knitr::include_graphics('assets/l36_signal_noise.png')
+```
+
+ANOVA turns this visual judgement into a number, the **F-ratio**:
+
+$$F = \frac{\text{variation between groups}}{\text{variation within groups}}.$$
+
+If $H_0$ is true, the group means differ only because of the same chance variation that moves individuals around,
+so the top and bottom of the ratio measure the same thing and $F$ should be **near 1**. If the population means
+really differ, the variation between groups is inflated and $F$ is **much larger than 1**. Only large values of $F$
+count as evidence against $H_0$. Measuring each kind of variation precisely (with sums of squares), and deciding
+how large is "large" (with the $F$ distribution), is what turns the F-ratio into a test.
+
+## Practice: which study is more convincing?
+
+*Two labs each compare the mean weight gain of mice on three diets. Which study gives stronger evidence that the diet
+means differ?*
+
+```{r, echo=FALSE, out.width='100%', fig.alt="Two panels of dot plots, Study A and Study B, each with three groups of twelve points and a red bar at each group mean. In Study A the group means are about 10, 14 and 18, but the points within each group spread widely, from about 3 to 29 overall, and the groups overlap. In Study B the group means are about 11, 12 and 13, closer together than in Study A, but the points within each group lie within about half a unit of their mean."}
+knitr::include_graphics('assets/l36_which.png')
+```
+
+**Solution.** Study B. Its group means are closer together than Study A's, but its observations barely vary within
+each group, so even a one-unit gap between means stands far above the noise. In Study A the larger gaps sit inside
+much larger scatter. The F-ratio weighs exactly this: computed from the data, it is about 56 for Study B and only
+about 9 for Study A. A difference between means is convincing only relative to the variation within the groups.
+
+## Back to the penguins
+
+For the penguins, the species means are as much as 10 mm apart, while within each species the standard deviation is
+only about 3 mm. Most of the variation in bill length is between species rather than within them, so the signal is
+large compared with the noise and we should expect a large value of $F$. The formal test puts a P-value on that
+expectation.
+
+## A little history
+
+The analysis of variance was invented by the British statistician **Ronald A. Fisher**. In 1919 Fisher joined
+Rothamsted Experimental Station, an agricultural research centre in Harpenden, England, where crop experiments
+had been running since the 1840s. His job was to help the station's scientists make sense of their field trials:
+which fertilizers, crop varieties and treatments really raised yields, and which apparent differences were only
+the natural variation from one plot of land to the next. ANOVA grew out of that work. It first appeared in a 1923
+paper on a potato fertilizer experiment and was set out for researchers in his book *Statistical Methods for
+Research Workers* (1925). The $F$ distribution used to test the F-ratio is named in his honour.
+
+Fisher's time at Rothamsted also produced the core ideas of experimental design, collected in his book *The
+Design of Experiments* (1935): randomization, replication, and blocking. Design and analysis grew up together, and
+the analysis of variance remains the backbone method for analysing designed experiments, in agriculture and far
+beyond it, from clinical trials to engineering and psychology.
+
+```{r anova-checks, include=FALSE}
+# every number in "ANOVA as a linear model" and "The F-test", by the hand method (rounded inputs) and exactly
+pr <- function(x, d = 3) round(x, d)
+mC <- 48.834; mG <- 47.505; mA <- 38.791; sC <- 3.339; sG <- 3.082; sA <- 2.663
+stopifnot(identical(pr(m_i), c(mA, mC, mG)), identical(pr(s_i), c(sA, sC, sG)))
+# two species: Chinstrap (x = 0) and Gentoo (x = 1)
+cg <- pg[pg$species != 'Adelie', ]; cg$x <- as.numeric(cg$species == 'Gentoo')
+f2 <- lm(bill_length_mm ~ x, data = cg); a2 <- anova(f2)
+g2 <- pr((68 * mC + 123 * mG) / 191)
+SSB2 <- 68 * (mC - g2)^2 + 123 * (mG - g2)^2; SSW2 <- 67 * sC^2 + 122 * sG^2
+stopifnot(nrow(cg) == 191, g2 == 47.978, round(mG - mC, 3) == -1.329,
+          pr(coef(f2)[[1]]) == mC, pr(coef(f2)[[2]]) == -1.329,
+          round(68 * (mC - g2)^2, 2) == 49.83, round(123 * (mG - g2)^2, 2) == 27.52, round(SSB2, 2) == 77.34,
+          round(67 * sC^2, 2) == 746.98, round(122 * sG^2, 2) == 1158.84, round(SSW2, 2) == 1905.82,
+          round(1905.82 / 189, 2) == 10.08, round(77.34 / 10.08, 2) == 7.67,
+          round(a2$`Sum Sq`, 2) == c(77.34, 1905.83), round(a2$`F value`[1], 2) == 7.67,
+          round(summary(f2)$coefficients[2, 3], 2) == -2.77, round(2.77^2, 2) == 7.67,
+          round(a2$`Pr(>F)`[1], 4) == 0.0062, round(qf(0.95, 1, 189), 2) == 3.89)
+# three species
+f3 <- lm(bill_length_mm ~ species, data = pg); a3 <- anova(f3)
+g3 <- pr((151 * mA + 68 * mC + 123 * mG) / 342)
+tB <- round(c(151 * (mA - g3)^2, 68 * (mC - g3)^2, 123 * (mG - g3)^2), 2)
+tW <- round(c(150 * sA^2, 67 * sC^2, 122 * sG^2), 2)
+stopifnot(g3 == 43.922, identical(tB, c(3975.40, 1640.69, 1579.06)), round(sum(tB), 2) == 7195.15,
+          identical(tW, c(1063.74, 746.98, 1158.84)), round(sum(tW), 2) == 2969.56,
+          round(7195.15 / 2, 1) == 3597.6, round(2969.56 / 339, 2) == 8.76, round(3597.6 / 8.76, 1) == 410.7,
+          round(a3$`Sum Sq`, 1) == c(7194.3, 2969.9), round(a3$`F value`[1], 1) == 410.6,
+          a3$`Pr(>F)`[1] < 1e-80, round(qf(0.95, 2, 339), 2) == 3.02,
+          round(7195.15 / (7195.15 + 2969.56), 3) == 0.708, round(a3$`Sum Sq`[1] / sum(a3$`Sum Sq`), 3) == 0.708,
+          identical(pr(unname(coef(f3))), c(38.791, 10.042, 8.713)),
+          round(sqrt(8.76), 2) == 2.96, round(3.339 / 2.663, 2) == 1.25)
+# Bonferroni follow-up: unpooled pairwise t-tests, each compared with 0.05/3
+pw <- pairwise.t.test(pg$bill_length_mm, pg$species, p.adjust.method = 'none', pool.sd = FALSE)$p.value
+stopifnot(pw['Chinstrap', 'Adelie'] < 1e-10, pw['Gentoo', 'Adelie'] < 1e-10, round(pw['Gentoo', 'Chinstrap'], 4) == 0.0077,
+          0.0077 < 0.0167, round(mC - mA, 2) == 10.04, round(mG - mA, 2) == 8.71, round(mC - mG, 2) == 1.33)
+```
+
+# ANOVA as a linear model
+
+The F-ratio was introduced above as an idea: signal over noise. To turn it into a test we need to measure both
+pieces precisely, and the cleanest way to do that uses a tool we already have. One-way ANOVA is **simple linear
+regression with a categorical explanatory variable**, once that variable is coded as a number.
+
+## Dummy variables
+
+A regression line needs a quantitative $x$, but species is a category. The trick is to code the category as 0 or 1.
+A **dummy variable** (or indicator variable) equals 1 when an individual belongs to a particular group and 0 when it
+does not. With two groups, one dummy variable is enough to say which group each individual is in.
+
+## Two groups: the full linear model
+
+Take just two of the species, Chinstrap ($n_1 = 68$) and Gentoo ($n_2 = 123$), and define
+
+$$x = \begin{cases} 0 & \text{if the penguin is a Chinstrap,} \\ 1 & \text{if the penguin is a Gentoo.} \end{cases}$$
+
+Now write the same linear model we used for regression,
+
+$$y = \alpha + \beta x + \varepsilon, \qquad \varepsilon \sim N(0, \sigma_\varepsilon).$$
+
+Because $x$ takes only two values, the "line" has only two points on it, and each one is a group's mean:
+
+* for a Chinstrap, $x = 0$, so $\mu_1 = \alpha + \beta(0) = \alpha$;
+* for a Gentoo, $x = 1$, so $\mu_2 = \alpha + \beta(1) = \alpha + \beta$.
+
+So the intercept $\alpha$ is the mean of the group coded 0, and the slope is the **difference in means**,
+$\beta = \mu_2 - \mu_1$. A slope of zero means the two group means are equal:
+
+$$H_0: \beta = 0 \quad \Longleftrightarrow \quad H_0: \mu_1 = \mu_2.$$
+
+The test that the slope is zero, from the regression notes, is therefore a test that two means are equal.
+
+## The group means are the fitted values
+
+Least squares picks $\hat\alpha$ and $\hat\beta$ to make the sum of squared residuals as small as possible. Within
+one group every individual gets the same fitted value, and the number that makes a group's squared deviations
+smallest is that group's own mean. So the least-squares estimates are
+
+$$\hat\alpha = \bar{y}_1, \qquad \hat\beta = \bar{y}_2 - \bar{y}_1,$$
+
+and **every fitted value is a group mean**: $\hat{y} = \bar{y}_1$ for a Chinstrap and $\hat{y} = \bar{y}_2$ for a
+Gentoo. For the penguins, $\bar{y}_1 = 48.834$ mm and $\bar{y}_2 = 47.505$ mm, so
+
+$$\hat{y} = 48.834 - 1.329x.$$
+
+Gentoo bills are, on average, 1.329 mm shorter than Chinstrap bills. R gives the same numbers when the dummy variable
+is used as $x$:
+
+```{r}
+# Chinstrap and Gentoo only, with x = 1 for a Gentoo and 0 for a Chinstrap
+cg <- subset(pg, species != 'Adelie')
+cg$x <- ifelse(cg$species == 'Gentoo', 1, 0)
+coef(lm(bill_length_mm ~ x, data = cg))
+```
+
+Each residual, $y - \hat{y}$, is now the distance from a penguin's bill length to **its own species' mean**. That is
+exactly the "within-group variation" of the signal-and-noise picture.
+
+## Full and reduced models
+
+The hypothesis $H_0: \mu_1 = \mu_2$ compares two models.
+
+* The **reduced model** says the groups share one mean, $y = \mu + \varepsilon$. Its best fitted value for everyone
+  is the **grand mean** $\bar{y}$ of all the observations, and its sum of squared residuals is the total sum of
+  squares, $SST = \sum (y - \bar{y})^2$.
+* The **full model** gives each group its own mean, $y = \alpha + \beta x + \varepsilon$. Its fitted values are the
+  group means, and its sum of squared residuals measures only the variation **within** the groups.
+
+The full model always fits at least as well, because it has an extra parameter. The question is whether it fits
+**enough** better to believe the group means really differ. The drop in squared error from the reduced to the full
+model is the variation **between** the groups. This is the same split of $SST$ as in regression: what the model
+explains plus what it leaves over.
+
+## More than two groups
+
+With $k$ groups we need $k - 1$ dummy variables. One group is the **baseline**, with every dummy equal to 0, and
+each other group gets its own dummy. For the three penguin species, take Adélie as the baseline and define
+$x_C = 1$ for a Chinstrap (0 otherwise) and $x_G = 1$ for a Gentoo (0 otherwise). The full model is
+
+$$y = \alpha + \beta_C x_C + \beta_G x_G + \varepsilon,$$
+
+so that
+
+$$\mu_A = \alpha, \qquad \mu_C = \alpha + \beta_C, \qquad \mu_G = \alpha + \beta_G.$$
+
+With two explanatory variables the model is no longer a line. There are now **three axes**: $x_C$, $x_G$ and the
+response $y$. The equation $y = \alpha + \beta_C x_C + \beta_G x_G$ describes a flat surface in that
+three-dimensional space, a **plane** (with more dummies, a *hyperplane*, the same idea in more dimensions than we can
+draw). Least squares fits that plane instead of a line. The data can only sit at three points on the floor of the
+picture: $(0, 0)$ for Adélie, $(1, 0)$ for Chinstrap and $(0, 1)$ for Gentoo. No penguin is both a Chinstrap and a
+Gentoo, so the corner $(1, 1)$ is empty. The fitted plane passes exactly through each species' mean, directly above
+its corner:
+
+```{r, echo=FALSE, fig.height=6.5, fig.width=8, out.width='85%', fig.alt="Three-dimensional plot with axes x_C, the Chinstrap dummy, from 0 to 1; x_G, the Gentoo dummy, from 0 to 1; and bill length in millimetres, from 30 to 62. A tilted, shaded plane spans the square floor. The penguins appear as three vertical columns of points: Adelie above the corner (0, 0), Chinstrap above (1, 0) and Gentoo above (0, 1). A large diamond marks each species' mean where the plane meets its column: the Adelie mean, alpha, near 39 mm; the Chinstrap mean, alpha plus beta C, near 49 mm; and the Gentoo mean, alpha plus beta G, near 47.5 mm. The fourth corner, (1, 1), is marked with a grey cross labelled no data."}
+fit3 <- lm(bill_length_mm ~ species, data = pg); b <- unname(coef(fit3))
+xs <- seq(0, 1, length.out = 11)
+z <- outer(xs, xs, function(xc, xg) b[1] + b[2] * xc + b[3] * xg)
+par(mar = c(2, 2, 2.5, 0.5), cex = 1.1)
+pm <- persp(xs, xs, z, zlim = c(30, 62), theta = 35, phi = 18, expand = 0.8, col = adjustcolor('#8FAADC', 0.35),
+            border = '#1F3864', lwd = 0.4, ticktype = 'detailed', nticks = 3, xlab = 'x_C (Chinstrap dummy)',
+            ylab = 'x_G (Gentoo dummy)', zlab = 'Bill length (mm)')
+set.seed(1)
+cols <- c(Adelie = '#2E7D32', Chinstrap = '#C00000', Gentoo = '#E69F00')
+corner <- list(Adelie = c(0, 0), Chinstrap = c(1, 0), Gentoo = c(0, 1))
+for (sp in names(corner)) {
+  yy <- pg$bill_length_mm[pg$species == sp]; cx <- corner[[sp]]
+  points(trans3d(cx[1] + rnorm(length(yy), 0, 0.012), cx[2] + rnorm(length(yy), 0, 0.012), yy, pm),
+         pch = 16, cex = 0.55, col = adjustcolor(cols[[sp]], 0.55))
+  points(trans3d(cx[1], cx[2], b[1] + b[2] * cx[1] + b[3] * cx[2], pm), pch = 23, cex = 2.1, bg = cols[[sp]], lwd = 1.5)
 }
-d <- rbind(mk(0.8, 'Small within-group variation'),
-           mk(3.5, 'Large within-group variation'))
-
-# facet_wrap orders panels by factor level, not by the order they were bound in,
-# so set the levels explicitly - otherwise "Large" sorts alphabetically first and
-# the panels appear in the opposite order to the text.
-d$panel <- factor(d$panel, levels = c('Small within-group variation',
-                                      'Large within-group variation'))
-
-ggplot(d, aes(x = group, y = y, colour = group)) +
-  geom_jitter(width = 0.12, size = 2, alpha = 0.8) +
-  stat_summary(fun = mean, geom = 'crossbar', width = 0.5, colour = 'black') +
-  facet_wrap(~panel) +
-  theme_bw() +
-  theme(legend.position = 'none',
-        axis.title = element_text(size = 13),
-        strip.text = element_text(size = 12)) +
-  xlab('Group') + ylab('Response')
-
+q11 <- trans3d(1, 1, b[1] + b[2] + b[3], pm)
+points(q11, pch = 4, cex = 1.6, lwd = 2, col = 'grey40')
+text(q11, '(1, 1): no data', pos = 2, col = 'grey30', cex = 0.9)
+legend('top', bty = 'n', pch = 23, pt.cex = 1.8, pt.bg = cols, text.col = cols, horiz = TRUE, xpd = NA, inset = c(0, -0.06), cex = 0.95,
+       legend = c(expression('Adélie mean' == alpha), expression('Chinstrap mean' == alpha + beta[C]),
+                  expression('Gentoo mean' == alpha + beta[G])))
 ```
 
-The black bars mark the group means. They sit in the same places in both panels — what changes is how believable the separation is. ANOVA turns that visual judgement into a number.
+To see the dummy variables R creates, look at the **design matrix**, the table of $x$ values the regression actually
+uses. Here is a small made-up example with six observations in three groups, a, b and c:
 
-## Notation
-
-Suppose we have $k$ groups. Write
-
-* $n_i$ for the number of observations in group $i$, and $N = n_1 + n_2 + \cdots + n_k$ for the total sample size;
-* $y_{ij}$ for the $j$th observation in group $i$;
-* $\bar{y}_i$ for the mean of group $i$ (the **group mean**);
-* $\bar{y}$ for the mean of all $N$ observations together (the **grand mean**).
-
-## Partitioning the total variation
-
-Measure the total variation in the response as the sum of squared deviations of every observation from the grand mean:
-
-\[ SS_T = \sum_{i=1}^{k} \sum_{j=1}^{n_i} (y_{ij} - \bar{y})^2 \]
-
-This total splits into exactly two pieces. The **between-group** sum of squares measures how far the group means sit from the grand mean,
-
-\[ SS_B = \sum_{i=1}^{k} n_i (\bar{y}_i - \bar{y})^2 \]
-
-and the **within-group** sum of squares measures how far individual observations sit from their own group mean,
-
-\[ SS_W = \sum_{i=1}^{k} \sum_{j=1}^{n_i} (y_{ij} - \bar{y}_i)^2 \]
-
-and these add up:
-
-\[ SS_T = SS_B + SS_W \]
-
-This should look familiar. In simple linear regression we split the total variation the same way, into a part explained by the model and a part left over, $SS_T = SS_R + SS_E$. ANOVA is the same idea with a categorical explanatory variable instead of a quantitative one: $SS_B$ plays the role of $SS_R$, and $SS_W$ plays the role of $SS_E$.
-
-## From sums of squares to the $F$-statistic
-
-We cannot compare $SS_B$ and $SS_W$ directly, because each is built from a different number of free quantities. As always, we divide by degrees of freedom to get a **mean square**, which is just a variance:
-
-\[ MS_B = \frac{SS_B}{k-1} \qquad\qquad MS_W = \frac{SS_W}{N-k} \]
-
-The between-group mean square has $k-1$ degrees of freedom because it is built from $k$ group means around one grand mean. The within-group mean square has $N - k$ degrees of freedom because each of the $k$ groups contributes $n_i - 1$. The two add to $N-1$, the total degrees of freedom.
-
-The test statistic is their ratio:
-
-\[ F_0 = \frac{MS_B}{MS_W} = \frac{SS_B/(k-1)}{SS_W/(N-k)} \sim F(k-1, \ N-k) \]
-
-If $H_0$ is true and all the population means really are equal, then the group means differ only by chance, $MS_B$ and $MS_W$ are both estimating the same underlying variance, and $F_0$ should be near $1$. If the means genuinely differ, $MS_B$ is inflated and $F_0$ is large. Because only large values of $F_0$ are evidence against $H_0$, **the ANOVA $F$-test is always upper-tailed** — even though the alternative hypothesis is two-sided in spirit. The $p$-value is
-
-\[ p\text{-value} = P(F > F_0 \mid H_0 \ \text{true}) \]
-
-The results are collected in an **ANOVA table**:
-
-```{r, echo=FALSE, warning=F, message=F}
-
-df = cbind.data.frame(Source = c('Between groups', 'Within groups (error)', 'Total'),
-                 `Sum of Squares` = c('$SS_B = \\sum n_i(\\bar{y}_i - \\bar{y})^2$',
-                                      '$SS_W = \\sum\\sum (y_{ij} - \\bar{y}_i)^2$',
-                                      '$SS_T = \\sum\\sum (y_{ij} - \\bar{y})^2$'),
-                 `Degrees of Freedom` = c('$k-1$', '$N-k$', '$N-1$'),
-                 `Mean Square` = c('$MS_B = SS_B/(k-1)$', '$MS_W = SS_W/(N-k)$', ''),
-                 `F-statistic` = c('$F_0 = MS_B/MS_W$','',''),
-                 `$p$-value` = c('$P(F > F_0|H_0)$', '', ''))
-
-kable(df, format = 'html', digits = 2,
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-
+```{r}
+y <- c(5.1, 3.5, 2.3, 5.8, 7.6, 8.1)
+x <- c("a", "a", "b", "b", "c", "c")
+data <- cbind.data.frame(height = y, group = x)
+model <- lm(height ~ group, data = data)
+model.matrix(model)
 ```
 
-## A worked example by hand
+Each row is one observation. The `(Intercept)` column of 1s carries $\alpha$, and the columns `groupb` and `groupc`
+are the two dummy variables: group a, the baseline, has 0 in both, b has a 1 under `groupb`, and c has a 1 under
+`groupc`. Three levels, two dummies.
 
-A greenhouse trial compares three fertilizers. Four plants are grown with each, and the height of each plant is recorded in centimetres after four weeks.
+Each $\beta$ is that species' difference from the baseline, and the one-way ANOVA null hypothesis is that every
+$\beta$ is zero:
 
-```{r, echo=FALSE, warning=F, message=F}
+$$H_0: \beta_C = \beta_G = 0 \quad \Longleftrightarrow \quad H_0: \mu_A = \mu_C = \mu_G.$$
 
-wide <- cbind.data.frame(`Fertilizer` = c('A','B','C'),
-                         `Heights (cm)` = c('8, 10, 9, 9', '12, 14, 13, 13', '10, 11, 12, 11'),
-                         `$n_i$` = c(4,4,4),
-                         `Group mean $\\bar{y}_i$` = c(9, 13, 11))
+Again the fitted values are the group means. From the penguin data,
+$\hat{y} = 38.791 + 10.042\,x_C + 8.713\,x_G$: Chinstrap bills average 10.042 mm longer than Adélie bills and Gentoo
+bills 8.713 mm longer. R builds the dummy variables itself when the explanatory variable is a category:
 
-kable(wide, format = 'html', digits = 2,
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-
+```{r}
+coef(lm(bill_length_mm ~ species, data = pg))
 ```
 
-Here $k = 3$, each $n_i = 4$, and $N = 12$. The grand mean is
+A single slope can be tested with a $t$-test, but $H_0$ now says that **two** slopes are zero at once, and in
+general $k - 1$ of them. Testing them one at a time would bring back the multiple comparisons problem. The F-test
+tests them all together.
 
-\[ \bar{y} = \frac{8 + 10 + \cdots + 11}{12} = 11 \]
+# The F-test
 
-**Step 1 — between-group sum of squares.** Each group has $n_i = 4$ observations:
+## Sums of squares
 
-\[ SS_B = 4(9 - 11)^2 + 4(13 - 11)^2 + 4(11 - 11)^2 = 16 + 16 + 0 = 32 \]
+Suppose there are $k$ groups, group $i$ has $n_i$ observations, mean $\bar{y}_i$ and standard deviation $s_i$, and
+$N = n_1 + \cdots + n_k$ is the total number of observations with grand mean $\bar{y}$. Write $y_{ij}$ for the $j$th
+observation in group $i$. The variation splits into three sums of squares.
 
-**Step 2 — within-group sum of squares.** Deviations are taken from each group's *own* mean:
+* **Total sum of squares**, the squared error of the reduced model (one mean for everyone):
+  $$SST = \sum_{i=1}^{k} \sum_{j=1}^{n_i} (y_{ij} - \bar{y})^2.$$
+* **Between-group sum of squares**, how far the group means sit from the grand mean, weighted by group size (the
+  signal):
+  $$SSB = \sum_{i=1}^{k} n_i (\bar{y}_i - \bar{y})^2.$$
+* **Within-group sum of squares**, the squared error of the full model, each observation measured from its own group
+  mean (the noise):
+  $$SSW = \sum_{i=1}^{k} \sum_{j=1}^{n_i} (y_{ij} - \bar{y}_i)^2 = \sum_{i=1}^{k} (n_i - 1)s_i^2.$$
 
-\[ SS_W = \underbrace{(-1)^2 + 1^2 + 0^2 + 0^2}_{\text{group A}} + \underbrace{(-1)^2 + 1^2 + 0^2 + 0^2}_{\text{group B}} + \underbrace{(-1)^2 + 0^2 + 1^2 + 0^2}_{\text{group C}} = 2 + 2 + 2 = 6 \]
+The last form follows because $s_i^2 = \sum_j (y_{ij} - \bar{y}_i)^2/(n_i - 1)$, and it means $SSW$ can be computed
+from each group's standard deviation. The three are related by
 
-**Step 3 — check the partition.** $SS_T = SS_B + SS_W = 32 + 6 = 38$, which matches the total sum of squared deviations from the grand mean.
+$$SST = SSB + SSW.$$
 
-**Step 4 — degrees of freedom and mean squares.**
+In regression language, $SSB$ is the regression sum of squares $SSR$ and $SSW$ is the error sum of squares $SSE$.
+The fraction of the variation explained by the groups is $r^2 = SSB/SST$, just as before.
 
-\[ MS_B = \frac{SS_B}{k-1} = \frac{32}{2} = 16 \qquad\qquad MS_W = \frac{SS_W}{N-k} = \frac{6}{9} = 0.667 \]
+## Mean squares
 
-**Step 5 — the test statistic.**
+Sums of squares grow with the number of terms in them, so before comparing them we divide each by its **degrees of
+freedom** to get a **mean square**, an average squared deviation.
 
-\[ F_0 = \frac{MS_B}{MS_W} = \frac{16}{0.667} = 24 \sim F(2, 9) \]
+* $SSB$ is built from $k$ group means around one grand mean, so it has $k - 1$ degrees of freedom, one for each
+  dummy variable:
+  $$MSB = \frac{SSB}{k-1}.$$
+* $SSW$ has $n_i - 1$ degrees of freedom in each group, $N - k$ in all:
+  $$MSW = \frac{SSW}{N-k}.$$
 
-**Step 6 — the decision.** The critical value at $\alpha = 0.05$ is $F_{0.95}(2, 9) = 4.26$, and the $p$-value is
+The degrees of freedom add up the same way as the sums of squares: $(k - 1) + (N - k) = N - 1$. The within-group
+mean square is the pooled variance of the groups, a weighted average of the $s_i^2$. It estimates
+$\sigma_\varepsilon^2$, the variance of the errors, and its square root $s_\varepsilon = \sqrt{MSW}$ is the residual
+standard deviation, just as in regression.
 
-\[ P(F > 24 \mid H_0 \ \text{true}) = 0.00025 \]
+## The F-ratio and the F distribution
 
-Since $24 > 4.26$, or equivalently since $0.00025 < 0.05$, we **reject $H_0$** and conclude that the three fertilizers do not all produce the same mean plant height.
+The test statistic is the ratio of the two mean squares:
 
-The completed ANOVA table:
+$$F_{obs} = \frac{MSB}{MSW} = \frac{SSB/(k-1)}{SSW/(N-k)}.$$
 
-```{r, echo=FALSE, warning=F, message=F}
+When $H_0$ is true, $MSB$ and $MSW$ both estimate $\sigma_\varepsilon^2$ and $F_{obs}$ tends to be near 1. When the
+population means differ, $MSB$ is inflated and $F_{obs}$ is large.
 
-df = cbind.data.frame(Source = c('Between groups', 'Within groups', 'Total'),
-                      `Sum of Squares` = c('32', '6', '38'),
-                      `Degrees of Freedom` = c('2', '9', '11'),
-                      `Mean Square` = c('16', '0.667', ''),
-                      `F-statistic` = c('24', '', ''),
-                      `$p$-value` = c('0.00025', '', ''))
+If $H_0$ is true (and the conditions below hold), $F_{obs}$ follows an **F distribution** with $k - 1$
+**numerator** degrees of freedom and $N - k$ **denominator** degrees of freedom, written $F_{obs} \sim F(k-1, N-k)$.
+An F distribution is never negative and is skewed to the right. Only large values of $F_{obs}$ are evidence against
+$H_0$, so the test is always **upper-tailed**:
 
-kable(df, format = 'html', digits = 3,
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
+$$\text{P-value} = P(F \geq F_{obs} \mid H_0 \text{ true}).$$
 
+As always, reject $H_0$ when the P-value is less than $\alpha$. The P-value comes from software, for example
+`pf(F_obs, k - 1, N - k, lower.tail = FALSE)` in R. Equivalently, reject $H_0$ when $F_{obs}$ is larger than the
+critical value $F_{k-1, N-k, 1-\alpha}$, which R gives as `qf(1 - alpha, k - 1, N - k)`.
+
+```{r, echo=FALSE, fig.height=3.6, fig.width=8, out.width='85%', fig.alt="Density curve of the F distribution with 2 and 339 degrees of freedom, drawn from 0 to 6. It starts at its highest point at 0 and decreases steadily to the right. The area to the right of 3.02 is shaded red and labelled as the upper 5 percent, the rejection region at alpha equal to 0.05."}
+par(mar = c(4.5, 4.5, 1, 1), cex = 1.15)
+xx <- seq(0, 6, length.out = 400)
+plot(xx, df(xx, 2, 339), type = 'l', lwd = 2.5, col = '#1F3864', xlab = 'F', ylab = 'Density', las = 1)
+cv <- qf(0.95, 2, 339); xs <- seq(cv, 6, length.out = 100)
+polygon(c(cv, xs, 6), c(0, df(xs, 2, 339), 0), col = '#C00000', border = NA)
+text(cv + 0.15, 0.25, 'upper 5%: reject H0\nwhen F_obs > 3.02', adj = 0, col = '#C00000')
 ```
 
-R produces exactly the same table with the `aov()` function:
+The curve above is $F(2, 339)$, the null distribution for the three penguin species. Its upper 5% begins at 3.02.
 
-```{r, echo=T, warning=F, message=F}
+## The ANOVA table
 
-fert <- data.frame(
-  Fertilizer = rep(c('A','B','C'), each = 4),
-  Height = c(8, 10, 9, 9, 12, 14, 13, 13, 10, 11, 12, 11)
-)
+The pieces of the test are usually laid out in an **ANOVA table**:
 
-#fit the model with aov(response ~ group, data = dataframe)
-model = aov(Height ~ Fertilizer, data = fert)
-
-summary(model)
-
+```{r, echo=FALSE}
+tab(data.frame(Source = c('Between groups', 'Within groups (error)', 'Total'),
+               `Degrees of freedom` = c('$k - 1$', '$N - k$', '$N - 1$'),
+               `Sum of squares` = c('$SSB$', '$SSW$', '$SST$'),
+               `Mean square` = c('$MSB = SSB/(k-1)$', '$MSW = SSW/(N-k)$', ''),
+               `$F_{obs}$` = c('$MSB/MSW$', '', ''),
+               `P-value` = c('$P(F \\geq F_{obs} \\mid H_0)$', '', ''), check.names = FALSE))
 ```
 
-## Assumptions
+## Example: Chinstrap and Gentoo
 
-The $F$-test above is trustworthy only when three conditions hold:
+*Do Chinstrap and Gentoo penguins differ in mean bill length? Test at the 0.05 level.* From the summary statistics:
 
-1. **Independence.** The observations are independent of one another, both within and between groups. This comes from how the data were collected and cannot be fixed after the fact.
-2. **Normality.** The response is approximately normally distributed within each group. As with the $t$-test, this matters most when the samples are small.
-3. **Equal variances.** The population variances are the same in every group. This is the assumption that makes it sensible to pool all the within-group scatter into a single $MS_W$.
-
-A useful rule of thumb for the third condition: if the **largest group standard deviation is less than twice the smallest**, the equal-variance assumption is reasonable. We check all three on real data in the next lecture.
-
-# Lecture 34
-
-Last time we built the ANOVA $F$-test and used it to reject the hypothesis that three fertilizers produce the same mean plant height. But rejecting $H_0$ leaves the interesting question unanswered: the means are not all equal, so *which* ones differ? Today we answer that, we check the assumptions the $F$-test rests on, and we connect ANOVA back to two tests you already know.
-
-## Running an ANOVA in R
-
-R ships with a data set called `PlantGrowth`, which records the dried weight of plants grown under a control condition and two different treatments, with ten plants in each group [@dobson1983].
-
-```{r, echo=T, warning=F, message=F}
-
-#PlantGrowth is included with R - no package needed
-data("PlantGrowth")
-
-str(PlantGrowth)
-
+```{r, echo=FALSE}
+tab(data.frame(Species = c('Chinstrap ($x = 0$)', 'Gentoo ($x = 1$)'), `$n_i$` = c(68, 123),
+               `$\\bar{y}_i$ (mm)` = c('48.834', '47.505'), `$s_i$ (mm)` = c('3.339', '3.082'), check.names = FALSE))
 ```
 
-Always plot the data before testing. Side-by-side boxplots show the group centres and spreads at a glance:
+**Solution.**
 
-```{r, echo=T, warning=F, message=F, fig.height=5, fig.width=8, fig.alt = "Side-by-side boxplots with the individual points overlaid of dried plant weight in grams for groups ctrl, trt1 and trt2, ten plants each. trt1 has the lowest centre (median about 4.55), ctrl is in the middle (about 5.16) and trt2 the highest (about 5.44); the boxes overlap, and trt2 is the least spread out."}
+1. **Hypotheses.** $H_A: \mu_1 \neq \mu_2$ against $H_0: \mu_1 = \mu_2$, or in the linear model, $H_A: \beta \neq 0$
+   against $H_0: \beta = 0$. Here $k = 2$ and $N = 191$.
+2. **Grand mean.** $\bar{y} = \dfrac{68(48.834) + 123(47.505)}{191} = 47.978$.
+3. **Between groups.**
+   $SSB = 68(48.834 - 47.978)^2 + 123(47.505 - 47.978)^2 = 49.83 + 27.52 = 77.34$.
+4. **Within groups.** $SSW = 67(3.339)^2 + 122(3.082)^2 = 746.98 + 1158.84 = 1905.82$.
+5. **Mean squares.** $MSB = 77.34/1 = 77.34$ and $MSW = 1905.82/189 = 10.08$.
+6. **Test statistic.** $F_{obs} = 77.34/10.08 = 7.67$, with 1 and 189 degrees of freedom.
+7. **P-value and decision.** $P(F \geq 7.67) = 0.0062$, which is less than 0.05 (equivalently, $7.67$ is past the
+   critical value $F_{1, 189, 0.95} = 3.89$). Reject $H_0$: Chinstrap and Gentoo penguins differ in mean bill length.
 
-ggplot(PlantGrowth, aes(x = group, y = weight, fill = group)) +
-  geom_boxplot(alpha = 0.5, outlier.shape = NA) +
-  geom_jitter(width = 0.12, size = 2) +
-  theme_bw() +
-  theme(legend.position = 'none',
-        axis.title = element_text(size = 13)) +
-  xlab('Group') + ylab('Dried weight (g)')
+The regression of bill length on the dummy variable gives $t_{obs} = -2.77$ for the slope, and
+$(-2.77)^2 = 7.67 = F_{obs}$, with the same P-value. **With two groups, the F-test and the $t$-test for the slope are
+the same test**, and that test is the two-sample $t$-test that pools the two standard deviations. ANOVA is what that
+test becomes when there are more than two groups.
 
+## Example: all three species
+
+*Do the three species differ in mean bill length? Test at the 0.05 level.* Here $k = 3$ and $N = 342$; the group
+summaries are in the [Palmer penguins](#data-palmer-penguins) table (to three decimals,
+$\bar{y}_i$ = 38.791, 48.834, 47.505 mm and $s_i$ = 2.663, 3.339, 3.082 mm).
+
+**Solution.**
+
+1. **Hypotheses.** $H_A$: at least one $\mu_i$ differs, against $H_0: \mu_A = \mu_C = \mu_G$.
+2. **Grand mean.** $\bar{y} = \dfrac{151(38.791) + 68(48.834) + 123(47.505)}{342} = 43.922$.
+3. **Between groups.**
+   $SSB = 151(38.791 - 43.922)^2 + 68(48.834 - 43.922)^2 + 123(47.505 - 43.922)^2 = 3975.40 + 1640.69 + 1579.06 = 7195.15$.
+4. **Within groups.** $SSW = 150(2.663)^2 + 67(3.339)^2 + 122(3.082)^2 = 1063.74 + 746.98 + 1158.84 = 2969.56$.
+5. **Mean squares.** $MSB = 7195.15/2 = 3597.6$ and $MSW = 2969.56/339 = 8.76$.
+6. **Test statistic.** $F_{obs} = 3597.6/8.76 = 410.7$, with 2 and 339 degrees of freedom.
+7. **P-value and decision.** The critical value is $F_{2, 339, 0.95} = 3.02$, and 410.7 is far beyond it: the
+   P-value is less than 0.0001 (software gives about $10^{-91}$). Reject $H_0$. The three species do not all have the
+   same mean bill length.
+
+The completed ANOVA table (software, which carries more decimals, gets $SSB = 7194.3$ and $F_{obs} = 410.6$):
+
+```{r, echo=FALSE}
+tab(data.frame(Source = c('Between species', 'Within species', 'Total'),
+               `Degrees of freedom` = c(2, 339, 341),
+               `Sum of squares` = c('7195.15', '2969.56', '10164.71'),
+               `Mean square` = c('3597.6', '8.76', ''),
+               `$F_{obs}$` = c('410.7', '', ''), `P-value` = c('< 0.0001', '', ''), check.names = FALSE))
 ```
 
-The group means and standard deviations:
+Species explains $r^2 = 7195.15/10164.71 = 0.708$, about 71%, of the variation in bill length. The within-group
+standard deviation is $s_\varepsilon = \sqrt{8.76} = 2.96$ mm.
 
-```{r, echo=FALSE, warning=F, message=F}
+## Running ANOVA in R
 
-s <- cbind.data.frame(
-  Group = levels(PlantGrowth$group),
-  `$n_i$` = as.numeric(table(PlantGrowth$group)),
-  `Mean $\\bar{y}_i$` = round(as.numeric(tapply(PlantGrowth$weight, PlantGrowth$group, mean)), 3),
-  `Standard deviation $s_i$` = round(as.numeric(tapply(PlantGrowth$weight, PlantGrowth$group, sd)), 3))
+R fits the full model with `lm()` and produces the ANOVA table with `anova()`. The function `aov()` does the same in
+one step:
 
-kable(s, format = 'html', digits = 3,
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-
+```{r}
+fit <- lm(bill_length_mm ~ species, data = pg)
+anova(fit)
 ```
 
-Now the ANOVA:
+## Checking the conditions
 
-```{r, echo=T, warning=F, message=F}
+The F-test rests on the same conditions as regression, applied to the residuals (each observation minus its group
+mean):
 
-model = aov(weight ~ group, data = PlantGrowth)
+* **Independence.** The observations are independent, within and between groups. This depends on how the data were
+  collected (random samples, or random assignment in an experiment), and no plot can check it.
+* **Normality.** Within each group the response is normal. Check with a normal Q&ndash;Q plot of the residuals; with
+  large groups, mild departures do little harm.
+* **Equal spread.** Every group has the same standard deviation $\sigma_\varepsilon$. A common rule of thumb: the
+  condition is reasonable if the largest group standard deviation is less than twice the smallest.
 
-summary(model)
+For the penguins, the largest standard deviation is 3.339 mm and the smallest 2.663 mm, a ratio of
+$3.339/2.663 = 1.25$, well under 2. The Q&ndash;Q plot of the residuals is close to a straight line, bending only
+slightly at the ends, which with groups this large is no concern:
 
+```{r, echo=FALSE, fig.height=4, fig.width=5.5, out.width='60%', fig.alt="Normal Q-Q plot of the 342 residuals from the three-species model. The points follow the straight reference line closely through the middle. At both ends they drift slightly above the line: the lowest residuals, near minus 8 millimetres, are a little less extreme than a normal distribution predicts, and a few of the largest, up to about 12 millimetres, a little more extreme."}
+par(mar = c(4.5, 4.5, 1, 1), cex = 1.1)
+qqnorm(resid(fit), main = '', pch = 21, bg = '#8FAADC', col = '#1F3864', xlab = 'Normal quantile', ylab = 'Residual (mm)', las = 1)
+qqline(resid(fit), col = '#1F3864', lwd = 2)
 ```
 
-The $F$-statistic is $F_0 = 4.85$ on $2$ and $27$ degrees of freedom, with a $p$-value of $0.016$. Since $0.016 < 0.05$ we reject $H_0$ and conclude that the three groups do not all have the same mean dried weight.
+Both conditions look reasonable, so the F-test can be trusted.
 
-## A significant $F$ does not tell you which means differ
+## Which means differ?
 
-This is the point where it is tempting to look at the group means, notice that `trt2` has the largest and `trt1` the smallest, and announce that both treatments differ from the control. The $F$-test does not license any of that. It says only that the three means are not all equal.
+Rejecting $H_0$ says the means are not all equal, but not which ones differ. To find out, we can return to the
+pairwise $t$-tests, now as a **follow-up** to a significant F-test, and protect against multiple comparisons with
+the Bonferroni correction: each of the 3 pairs is tested at $0.05/3 = 0.0167$.
 
-To find out *which* pairs differ we need a procedure that compares pairs while keeping the overall Type I error rate at $\alpha$ — exactly the problem that stopped us running separate $t$-tests in the first place.
-
-## Multiple comparisons: Tukey's Honest Significant Difference
-
-The standard tool is **Tukey's Honest Significant Difference** (HSD) [@tukey1949]. It compares every pair of group means and widens the intervals just enough that the $95\%$ confidence level applies to the whole *family* of comparisons at once, not to each one separately. In R it is one line:
-
-```{r, echo=T, warning=F, message=F}
-
-TukeyHSD(model)
-
+```{r, echo=FALSE}
+tab(data.frame(Pair = c('Chinstrap vs Adélie', 'Gentoo vs Adélie', 'Chinstrap vs Gentoo'),
+               `Difference in means (mm)` = c('10.04', '8.71', '1.33'),
+               `P-value` = c('< 0.0001', '< 0.0001', '0.0077'),
+               `Below 0.0167?` = c('yes', 'yes', 'yes'), check.names = FALSE))
 ```
 
-Read the output one row at a time. `diff` is the difference in sample means, `lwr` and `upr` give a confidence interval for the true difference, and `p adj` is the $p$-value adjusted for the fact that we are making three comparisons. **A pair differs significantly when its interval does not contain zero**, equivalently when `p adj` $< \alpha$.
+All three pairs differ. Adélie bills are much shorter than the other two species', and even the 1.33 mm gap between
+Chinstrap and Gentoo is unlikely to be chance. Software packages also offer **Tukey's honest significant
+difference**, a follow-up built for comparing every pair of means after an ANOVA (in R, `TukeyHSD(aov(fit))`); for
+the penguins it reaches the same conclusions.
 
-```{r, echo=FALSE, warning=F, message=F}
+# Sources
 
-tk <- as.data.frame(TukeyHSD(model)$group)
-out <- cbind.data.frame(
-  Comparison = rownames(tk),
-  `Difference in means` = round(tk$diff, 3),
-  `95% CI` = sprintf('(%.3f, %.3f)', tk$lwr, tk$upr),
-  `Adjusted $p$-value` = round(tk$`p adj`, 4),
-  `Contains 0?` = ifelse(tk$lwr < 0 & tk$upr > 0, 'yes', 'no'),
-  Conclusion = ifelse(tk$`p adj` < 0.05, 'means differ', 'no evidence of a difference'))
+* Textbook: OpenStax *Introductory Statistics 2e*, Sections 13.1&ndash;13.2 (pp. 679&ndash;682): one-way ANOVA, its
+  assumptions and hypotheses, and the F-ratio as variation between samples over variation within samples. The
+  multiple comparisons argument, the Bonferroni correction and the examples here are ours. Sums of squares, mean
+  squares, the ANOVA table and the F distribution follow Sections 13.2&ndash;13.3 (pp. 680&ndash;689); the
+  dummy-variable (linear model) view of ANOVA and the full/reduced model comparison extend the regression notes.
+* The Palmer penguin data are from K. B. Gorman, T. D. Williams and W. R. Fraser (2014), "Ecological sexual
+  dimorphism and environmental variability within a community of Antarctic penguins (genus *Pygoscelis*)", *PLoS
+  ONE* 9(3): e90081, distributed in the `palmerpenguins` R package (A. M. Horst, A. P. Hill and K. B. Gorman, 2020).
+  The bill lengths can be downloaded from the
+  [lecture slides page](lecslidesindex.html#lecture-36-monday-december-7).
+* History: R. A. Fisher and W. A. Mackenzie (1923), "Studies in crop variation. II. The manurial response of
+  different potato varieties", *Journal of Agricultural Science* 13, 311&ndash;320; R. A. Fisher (1925), *Statistical
+  Methods for Research Workers*, Oliver and Boyd; R. A. Fisher (1935), *The Design of Experiments*, Oliver and Boyd.
+  The $F$ distribution was named for Fisher by G. W. Snedecor (1934), *Calculation and Interpretation of Analysis of
+  Variance and Covariance*, Collegiate Press.
 
-kable(out, format = 'html', digits = 4,
-      row.names = F, booktabs = T, escape = F)%>%
-  kable_classic(full_width = F, html_font = "Cambria")%>%kable_styling(bootstrap_options = 'striped')
-
-```
-
-The result is worth pausing on. The only significant pair is `trt2` versus `trt1` ($p = 0.012$). **Neither treatment differs significantly from the control.** The overall $F$-test told us the means are not all equal, and Tukey tells us the reason is that the two treatments differ from *each other* — not that either one beats the control. Had we jumped straight from a significant $F$ to "the treatments work", we would have reported something the data do not support.
-
-An alternative you may see is the **Bonferroni correction**, which simply tests each of the $m$ pairs at level $\alpha/m$ instead of $\alpha$. With three comparisons at $\alpha = 0.05$, each pair is tested at $0.0167$. It is easy to explain and always valid, but it is more conservative than Tukey — it will miss real differences more often — so Tukey's HSD is generally preferred when all pairwise comparisons are of interest.
-
-## Checking the assumptions
-
-**Equal variances.** From the table of group standard deviations above, the largest is $0.794$ and the smallest is $0.443$. Since $0.794 < 2 \times 0.443 = 0.886$, the rule of thumb is satisfied.
-
-**Normality and constant spread.** As in regression, we examine the residuals — the distance from each observation to its group mean. A normal quantile plot checks normality, and a plot of residuals against fitted values checks that the spread is similar across groups.
-
-```{r, echo=T, warning=F, message=F, fig.height=5, fig.width=10, fig.alt = "Left: normal Q-Q plot of the ANOVA residuals; the points lie close to the red reference line, with the few largest residuals slightly above it. Right: residuals against fitted values, forming three vertical strips at the group means (about 4.66, 5.03 and 5.53), centred on a red line at zero with comparable heights."}
-
-resid.df <- data.frame(fitted = fitted(model), residual = residuals(model))
-
-p1 <- ggplot(resid.df, aes(sample = residual)) +
-  stat_qq(size = 2) + stat_qq_line(colour = 'red') +
-  theme_bw() + xlab('Theoretical quantiles') + ylab('Sample quantiles') +
-  ggtitle('Normal Q-Q plot of residuals')
-
-p2 <- ggplot(resid.df, aes(x = fitted, y = residual)) +
-  geom_point(size = 2) +
-  geom_hline(yintercept = 0, colour = 'red') +
-  theme_bw() + xlab('Fitted value (group mean)') + ylab('Residual') +
-  ggtitle('Residuals vs fitted values')
-
-ggarrange(p1, p2, ncol = 2)
-
-```
-
-The points in the Q-Q plot lie close to the diagonal, so normality is reasonable. In the residual plot the three vertical strips have comparable heights, which again supports equal variances. **Independence** cannot be checked from these plots; it is a question about how the plants were assigned and measured.
-
-## Connections to what we already know
-
-**ANOVA with two groups is the pooled two-sample $t$-test.** If $k = 2$, the ANOVA $F$-statistic is exactly the square of the two-sample $t$-statistic, and the two tests give identical $p$-values. Dropping `trt2` and comparing the remaining two groups both ways:
-
-```{r, echo=T, warning=F, message=F}
-
-two <- PlantGrowth[PlantGrowth$group != 'trt2', ]
-two$group <- droplevels(two$group)
-
-t.stat <- t.test(weight ~ group, data = two, var.equal = TRUE)$statistic
-f.stat <- summary(aov(weight ~ group, data = two))[[1]][1, 'F value']
-
-c(`t squared` = round(unname(t.stat)^2, 4), `F statistic` = round(f.stat, 4))
-
-```
-
-**ANOVA and regression are the same partition.** In Week 15 the regression output ended with an omnibus $F$-statistic testing whether the predictor explained a significant share of the variation in the response. That test split $SS_T$ into $SS_R + SS_E$; ANOVA splits it into $SS_B + SS_W$. The arithmetic is identical — only the kind of explanatory variable changes, from quantitative in regression to categorical here.
-
-## Summary: carrying out a one-way ANOVA
-
-1. **Plot the data first.** Side-by-side boxplots show whether a difference is plausible before any test is run.
-2. **State the hypotheses.** $H_0: \mu_1 = \cdots = \mu_k$ against $H_A:$ at least one mean differs.
-3. **Run the $F$-test** with `aov()` and read the $p$-value. Remember it is always upper-tailed.
-4. **If you reject $H_0$**, follow up with Tukey's HSD to find *which* pairs differ. If you fail to reject, stop — there is nothing to follow up.
-5. **Check the assumptions**: independence from the study design, normality from a Q-Q plot of residuals, and equal variances from the residual plot and the largest-versus-smallest standard deviation rule.
-
-## References

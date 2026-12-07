@@ -126,29 +126,6 @@ if (window.hljs) {
 
 
 
-<style type="text/css">
-/* for pandoc --citeproc since 2.11 */
-div.csl-bib-body { }
-div.csl-entry {
-  clear: both;
-  margin-bottom: 0em;
-}
-.hanging div.csl-entry {
-  margin-left:2em;
-  text-indent:-2em;
-}
-div.csl-left-margin {
-  min-width:2em;
-  float:left;
-}
-div.csl-right-inline {
-  margin-left:2em;
-  padding-left:1em;
-}
-div.csl-indent {
-  margin-left: 2em;
-}
-</style>
 
 <link rel="stylesheet" href="assets/brand/uidaho-branding.css" type="text/css" />
 <link rel="stylesheet" href="assets/brand/site.css" type="text/css" />
@@ -488,6 +465,9 @@ div.tocify {
         <li>
           <a href="lecturemenu15.html">Week 15</a>
         </li>
+        <li>
+          <a href="lecturemenu16.html">Week 16</a>
+        </li>
       </ul>
     </li>
     <li>
@@ -713,62 +693,275 @@ div.tocify {
 
 
 <!--
-  SCOPE UPDATE (Nov 9 2026). Supersedes the note below. After Lecture 28 absorbed matched pairs and
-  causal inference was dropped, every later topic moved one class earlier (see the SHIFT EARLIER note
-  in Course_Schedule.Rmd): Mon Dec 7 is now ANOVA, comparing several means, and Wed Dec 9 is ANOVA
-  continued, multiple comparisons, so both ANOVA lectures on this page have class days again. Dec 11
-  is still the Jeopardy review.
+  SCOPE (Dec 7 2026). Week 16 of Fall 2026 is dead week. Mon Dec 7 and Wed Dec 9 are OPTIONAL-attendance lectures on
+  one-way ANOVA as bonus material (Jarred's choice); Fri Dec 11 is the final exam Jeopardy review (to be written).
+  Mon Dec 7 (Lecture 36; deck lecture_slides/Week 16/2026/Week16_Lecture36_Slides_12_07_2026.pptx; figures and number
+  checks: assets/make_lecture36_figures.R) is the introduction: comparing more than two means, why a t-test for every
+  pair inflates the chance of a Type I error (the multiple comparisons problem, familywise error rate
+  1 - (1 - alpha)^m with m = k(k - 1)/2), the Bonferroni correction and its cost, the one-way ANOVA vocabulary (factor,
+  levels, response) and hypotheses, and the idea of the F-ratio as between-group variation (signal) over within-group
+  variation (noise). Data: Palmer penguins, bill length by species (assets/penguins_palmer.csv; the lecture's CSV is
+  saved next to the deck). The F-test itself is presented in class Wed Dec 9, but its notes were added Dec 7 at
+  Jarred's request so the page covers ANOVA in full: "ANOVA as a linear model" (dummy regression, the two-group full
+  linear model, group means as fitted values, full vs reduced model, k - 1 dummies) and "The F-test" (SST = SSB + SSW,
+  mean squares, F_obs ~ F(k - 1, N - k), the ANOVA table, Chinstrap vs Gentoo and all three species by hand, R,
+  conditions, Bonferroni follow-up). Every number there is asserted in the anova-checks chunk.
+  The earlier two-lecture draft of this page (fertilizer example, PlantGrowth, Tukey HSD, assumptions, ANOVA vs the
+  t-test and regression) was replaced; it is in git history (git show 82d81aa:docs/lecturemenu16.Rmd) if Wednesday
+  wants any of it. Its sentence about the Week 15 regression F-test is wrong now: the F-test was never taught there.
+  House rules for this page: topic sections only (no lecture numbers or class days in the prose), every number
+  asserted in the setup chunk, fig.alt on every figure. Hypothesis notation follows the course: H_A first, then H_0.
 -->
-<!--
-  SCOPE NOTE (Sept 22 2026). The Fall 2026 schedule lost a lecture when Lecture 9
-  ran short, and the slip is absorbed here: "ANOVA continued: multiple comparisons
-  and checking assumptions" no longer has a class day. Dec 9 is the single ANOVA
-  lecture and Dec 11 is the Jeopardy review. The multiple-comparisons (Tukey HSD)
-  and assumption-checking sections below stay on this page as reading. Decide how
-  much of them to cover on Dec 9 before writing that deck. See Course_Schedule.Rmd.
--->
-<!-- Week 16: Dec 7, 9, 11 2026 - ANOVA (two lectures) + final exam Jeopardy review -->
-<div id="lecture-33" class="section level1">
-<h1>Lecture 33</h1>
-<p>Earlier in the semester we compared the means of <strong>two</strong>
-independent groups using a two-sample <span
-class="math inline">\(t\)</span>-test. A great many real questions,
-though, involve <strong>more than two</strong> groups. Does the effect
-on plant growth depend on which of three fertilizers we use? Do four
-teaching methods produce different average exam scores? Do five
-varieties of wheat differ in average yield?</p>
-<p>The method for answering questions like these is called the
-<strong>Analysis of Variance</strong>, almost always shortened to
-<strong>ANOVA</strong>. The name sounds like it is about variances, and
-in a sense it is, but the question it answers is about
-<strong>means</strong>. The central idea is one you have already met in
-a different guise: we split the total variation in the response into a
-part explained by the groups and a part left over, and then judge
-whether the explained part is large enough to take seriously.</p>
-<div id="why-not-just-run-several-two-sample-t-tests"
-class="section level2">
-<h2>Why not just run several two-sample <span
-class="math inline">\(t\)</span>-tests?</h2>
-<p>The obvious thing to try is to test every pair of groups separately.
-With three groups <span class="math inline">\(A\)</span>, <span
-class="math inline">\(B\)</span> and <span
-class="math inline">\(C\)</span> that means three tests: <span
-class="math inline">\(A\)</span> vs <span
-class="math inline">\(B\)</span>, <span class="math inline">\(A\)</span>
-vs <span class="math inline">\(C\)</span>, and <span
-class="math inline">\(B\)</span> vs <span
-class="math inline">\(C\)</span>. Why not do that?</p>
-<p>The problem is that each test carries its own chance of a Type I
-error. If you run one test at <span class="math inline">\(\alpha =
-0.05\)</span>, you have a <span class="math inline">\(5\%\)</span>
-chance of wrongly declaring a difference. But if you run several tests
-and announce a finding when <em>any one</em> of them is significant, the
-chance that at least one is a false alarm grows quickly. With <span
-class="math inline">\(k\)</span> groups there are <span
-class="math inline">\(\binom{k}{2}\)</span> pairs, and if the tests were
-independent the probability of at least one false positive would be</p>
-<p><span class="math display">\[ P(\text{at least one Type I error}) = 1
-- (1 - \alpha)^{\binom{k}{2}} \]</span></p>
+<p>These sections are <strong>bonus material</strong> for anyone who
+wants to see where statistics goes after <a
+href="lecturemenu12.html">two-sample tests</a> and <a
+href="lecturemenu15.html">regression</a>. They follow Chapter 13 of the
+textbook (<a
+href="https://openstax.org/books/introductory-statistics-2e/pages/13-1-one-way-anova">OpenStax
+Introductory Statistics 2e, Section 13.1</a>).</p>
+<div id="comparing-several-means" class="section level1">
+<h1>Comparing several means</h1>
+<p>A two-sample <span class="math inline">\(t\)</span>-test compares the
+means of <strong>two</strong> groups. Many real questions involve more.
+Do three species of penguin differ in average bill length? Do four
+teaching methods give different average exam scores? Do five fertilizers
+give different average yields? This chapter builds a single test for
+questions like these, called the <strong>analysis of variance</strong>,
+or <strong>ANOVA</strong>. Before building it, we look at the obvious
+shortcut, running a <span class="math inline">\(t\)</span>-test on every
+pair of groups, and see why it fails.</p>
+<div id="data-palmer-penguins" class="section level2">
+<h2>Data: Palmer penguins</h2>
+<p>Between 2007 and 2009, researchers working near Palmer Station,
+Antarctica, measured hundreds of penguins of three species: Adélie,
+Chinstrap and Gentoo (Gorman, Williams and Fraser, 2014). One
+measurement was the length of each bird’s bill (its culmen), in
+millimetres. Leaving out two birds with no measurements, there are <span
+class="math inline">\(n = 342\)</span> bill lengths. Here the
+explanatory variable is categorical, <span
+class="math inline">\(X\)</span> = species, and the response is
+quantitative, <span class="math inline">\(Y\)</span> = bill length (mm).
+The first five birds are:</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+Penguin
+</th>
+<th style="text-align:left;">
+Species
+</th>
+<th style="text-align:left;">
+Island
+</th>
+<th style="text-align:left;">
+Bill length (mm)
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+1
+</td>
+<td style="text-align:left;">
+Adélie
+</td>
+<td style="text-align:left;">
+Torgersen
+</td>
+<td style="text-align:left;">
+39.1
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+2
+</td>
+<td style="text-align:left;">
+Adélie
+</td>
+<td style="text-align:left;">
+Torgersen
+</td>
+<td style="text-align:left;">
+39.5
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+3
+</td>
+<td style="text-align:left;">
+Adélie
+</td>
+<td style="text-align:left;">
+Torgersen
+</td>
+<td style="text-align:left;">
+40.3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+4
+</td>
+<td style="text-align:left;">
+Adélie
+</td>
+<td style="text-align:left;">
+Torgersen
+</td>
+<td style="text-align:left;">
+36.7
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+5
+</td>
+<td style="text-align:left;">
+Adélie
+</td>
+<td style="text-align:left;">
+Torgersen
+</td>
+<td style="text-align:left;">
+39.3
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+…
+</td>
+<td style="text-align:left;">
+…
+</td>
+<td style="text-align:left;">
+…
+</td>
+<td style="text-align:left;">
+…
+</td>
+</tr>
+</tbody>
+</table>
+<p>The full data set can be downloaded as a CSV file from the <a
+href="lecslidesindex.html#lecture-36-monday-december-7">lecture slides
+page</a>. Plotting every bird, with a bar at each species’ mean:</p>
+<p><img src="assets/l36_bills.png" alt="Dot plot of bill length in millimetres for each penguin, one row per species, with a red bar at each species mean. Adelie bills cluster from about 33 to 46 mm around a mean near 39. Chinstrap bills run from about 41 to 58 mm around a mean near 49. Gentoo bills run from about 41 to 60 mm around a mean near 47.5. The Chinstrap and Gentoo clouds overlap heavily; the Adelie cloud sits well to the left of both." width="100%" /></p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+Species
+</th>
+<th style="text-align:right;">
+<span class="math inline">\(n_i\)</span>
+</th>
+<th style="text-align:left;">
+Mean <span class="math inline">\(\bar{y}_i\)</span> (mm)
+</th>
+<th style="text-align:left;">
+Standard deviation <span class="math inline">\(s_i\)</span> (mm)
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+Adélie
+</td>
+<td style="text-align:right;">
+151
+</td>
+<td style="text-align:left;">
+38.79
+</td>
+<td style="text-align:left;">
+2.66
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Chinstrap
+</td>
+<td style="text-align:right;">
+68
+</td>
+<td style="text-align:left;">
+48.83
+</td>
+<td style="text-align:left;">
+3.34
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Gentoo
+</td>
+<td style="text-align:right;">
+123
+</td>
+<td style="text-align:left;">
+47.50
+</td>
+<td style="text-align:left;">
+3.08
+</td>
+</tr>
+</tbody>
+</table>
+<p>The three sample means differ. Adélie bills are about 10 mm shorter
+than the other two, while Chinstrap and Gentoo differ by only about 1.3
+mm. The question is the usual one: are the differences between the
+<strong>population</strong> means real, or could samples this different
+arise by chance even if all three population means were equal?</p>
+</div>
+</div>
+<div id="why-not-a-t-test-for-every-pair" class="section level1">
+<h1>Why not a t-test for every pair?</h1>
+<div id="counting-the-pairs" class="section level2">
+<h2>Counting the pairs</h2>
+<p>We already know how to compare two means. With three species we could
+run three two-sample <span class="math inline">\(t\)</span>-tests:
+Adélie vs Chinstrap, Adélie vs Gentoo, and Chinstrap vs Gentoo. In
+general, <span class="math inline">\(k\)</span> groups have</p>
+<p><span class="math display">\[m = \frac{k(k-1)}{2}\]</span></p>
+<p>pairs, because each of the <span class="math inline">\(k\)</span>
+groups can be paired with <span class="math inline">\(k - 1\)</span>
+others and that counts every pair twice. Three groups give 3 pairs, five
+give 10, and seven give 21. The number of tests grows quickly, and that
+is where the trouble starts.</p>
+</div>
+<div id="the-multiple-comparisons-problem" class="section level2">
+<h2>The multiple comparisons problem</h2>
+<p>Recall that a <strong>Type I error</strong> is rejecting <span
+class="math inline">\(H_0\)</span> when <span
+class="math inline">\(H_0\)</span> is true: a false alarm. A single test
+at level <span class="math inline">\(\alpha = 0.05\)</span> is built so
+that, when <span class="math inline">\(H_0\)</span> is true, it gives a
+false alarm only 5% of the time. Each test in a collection carries its
+own 5% risk, though. The more tests we run, the more chances we give
+ourselves to be fooled, and the more likely it becomes that <strong>at
+least one</strong> test is a false alarm.</p>
+<p>The <strong>multiple comparisons problem</strong> is this growth in
+the chance of a false alarm as the number of tests grows. The
+probability that a whole collection, or <em>family</em>, of tests
+contains at least one Type I error is called the <strong>familywise
+error rate</strong>.</p>
+<p>Suppose <span class="math inline">\(H_0\)</span> is true for every
+one of <span class="math inline">\(m\)</span> tests, each run at level
+<span class="math inline">\(\alpha\)</span>, and the tests are
+independent. Each test avoids a Type I error with probability <span
+class="math inline">\(1 - \alpha\)</span>, so by the multiplication rule
+for independent events, all <span class="math inline">\(m\)</span> avoid
+one with probability <span class="math inline">\((1 -
+\alpha)^m\)</span>. By the complement rule,</p>
+<p><span class="math display">\[P(\text{at least one Type I error}) = 1
+- (1 - \alpha)^m.\]</span></p>
+<p>With every pair of <span class="math inline">\(k\)</span> groups
+tested at <span class="math inline">\(\alpha = 0.05\)</span>:</p>
 <table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
 <thead>
 <tr>
@@ -776,7 +969,7 @@ independent the probability of at least one false positive would be</p>
 Number of groups <span class="math inline">\(k\)</span>
 </th>
 <th style="text-align:right;">
-Number of pairwise tests
+Pairwise tests <span class="math inline">\(m\)</span>
 </th>
 <th style="text-align:left;">
 P(at least one Type I error)
@@ -792,7 +985,7 @@ P(at least one Type I error)
 1
 </td>
 <td style="text-align:left;">
-0.0500
+0.050
 </td>
 </tr>
 <tr>
@@ -803,7 +996,7 @@ P(at least one Type I error)
 3
 </td>
 <td style="text-align:left;">
-0.1426
+0.143
 </td>
 </tr>
 <tr>
@@ -814,7 +1007,7 @@ P(at least one Type I error)
 6
 </td>
 <td style="text-align:left;">
-0.2649
+0.265
 </td>
 </tr>
 <tr>
@@ -825,7 +1018,7 @@ P(at least one Type I error)
 10
 </td>
 <td style="text-align:left;">
-0.4013
+0.401
 </td>
 </tr>
 <tr>
@@ -836,134 +1029,548 @@ P(at least one Type I error)
 15
 </td>
 <td style="text-align:left;">
-0.5367
+0.537
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:left;">
+0.659
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+8
+</td>
+<td style="text-align:right;">
+28
+</td>
+<td style="text-align:left;">
+0.762
 </td>
 </tr>
 </tbody>
 </table>
-<p>With six groups you would be wrong more often than a coin flip. This
-is called the <strong>multiple comparisons problem</strong>, and it is
-the reason we do not simply test every pair. ANOVA replaces all of those
-tests with a <strong>single</strong> test of one overall question:</p>
-<p><span class="math display">\[ H_0: \mu_1 = \mu_2 = \cdots = \mu_k
-\]</span></p>
-<p><span class="math display">\[ H_A: \text{at least one } \mu_i \text{
-differs from the others} \]</span></p>
-<p>Notice how modest the alternative is. ANOVA does not claim to tell
-you <em>which</em> means differ, or by how much — only that they are not
-all the same. Finding out which ones differ is the subject of the next
-lecture.</p>
+<p><img src="assets/l36_fwer.png" alt="Line plot of the probability of at least one Type I error against the number of groups k, from 2 to 8, when every pair is tested at alpha equal to 0.05. The values rise steadily: 0.05, 0.14, 0.26, 0.40, 0.54, 0.66 and 0.76. A dashed red line marks alpha equal to 0.05 for comparison." width="85%" /></p>
+<p>With two groups there is one test and the rate is just <span
+class="math inline">\(\alpha\)</span>. With seven groups the analyst is
+more likely than not to “find” at least one difference even when there
+is none to find.</p>
 </div>
-<div id="the-idea-behind-the-analysis-of-variance"
-class="section level2">
-<h2>The idea behind the analysis of variance</h2>
-<p>Suppose we measure a response in each of three groups. There are two
-quite different reasons the observations are not all identical:</p>
+<div id="example-three-species-three-t-tests" class="section level2">
+<h2>Example: three species, three t-tests</h2>
+<p>Suppose the three penguin species really do have the same mean bill
+length, so <span class="math inline">\(H_0\)</span> is true. We run a
+<span class="math inline">\(t\)</span>-test on every pair of species at
+the 0.05 level and treat the three tests as independent. (a) How many
+tests do we run? (b) What is the probability that none of them is a Type
+I error? (c) What is the familywise error rate?</p>
+<p><strong>Solution.</strong> (a) <span class="math inline">\(m = 3(2)/2
+= 3\)</span> tests. (b) <span class="math inline">\((1 - 0.05)^3 =
+0.95^3 = 0.857\)</span>. (c) <span class="math inline">\(1 - 0.857 =
+0.143\)</span>. Instead of a 5% chance of a false alarm, we have a 14.3%
+chance, almost three times <span
+class="math inline">\(\alpha\)</span>.</p>
+</div>
+<div id="a-simulation" class="section level2">
+<h2>A simulation</h2>
+<p>The formula assumes the tests are independent. Pairwise tests are not
+quite independent, since each group’s data appear in several tests, so
+it is worth checking the idea directly. Imagine five lab sections of 20
+students each, all drawn from the <strong>same</strong> population of
+final-exam scores (normal, mean 75, standard deviation 10), so that
+<span class="math inline">\(H_0\)</span> is true for every pair. A
+computer generated the five sections, ran all 10 pairwise <span
+class="math inline">\(t\)</span>-tests at the 0.05 level, and recorded
+whether any of them came out significant. It repeated this 10,000
+times.</p>
+<p>At least one pair came out “significant” in <strong>28.7%</strong> of
+the repetitions, nearly six times the 5% we were aiming for, even though
+no section differs from any other. That is a little below the
+independence formula’s <span class="math inline">\(1 - 0.95^{10} =
+0.401\)</span>, because the overlapping tests tend to make their
+mistakes together, but the lesson is the same: every extra test buys
+another chance to be fooled.</p>
+<pre class="r"><code># the simulation in R: five sections of 20 from the same normal population, all pairs t-tested
+set.seed(2026)
+hit &lt;- replicate(10000, {
+  y &lt;- rnorm(100, mean = 75, sd = 10)                     # 5 sections x 20 students, one population
+  p &lt;- pairwise.t.test(y, rep(1:5, each = 20),            # all 10 pairwise t-tests
+                       p.adjust.method = &#39;none&#39;, pool.sd = FALSE)$p.value
+  any(p &lt; 0.05, na.rm = TRUE)                             # was at least one &quot;significant&quot;?
+})
+mean(hit)                                                 # proportion of studies with a false alarm</code></pre>
+</div>
+<div id="practice-five-lab-sections" class="section level2">
+<h2>Practice: five lab sections</h2>
+<p><em>A department suspects that its five STAT 251 lab sections (20
+students each) differ in mean final-exam score. An analyst runs a <span
+class="math inline">\(t\)</span>-test on every pair of sections at the
+0.05 level and finds exactly one significant pair.</em> (a) How many
+tests did the analyst run? (b) If the sections truly do not differ, what
+is the familywise error rate, treating the tests as independent? (c) Is
+one significant pair convincing evidence that the sections differ?</p>
+<p><strong>Solution.</strong> (a) <span class="math inline">\(m = 5(4)/2
+= 10\)</span> tests. (b) <span class="math inline">\(1 - 0.95^{10} = 1 -
+0.599 = 0.401\)</span>. (c) No. Even if the sections were identical, a
+study like this would turn up at least one significant pair about 40% of
+the time (about 29% in the simulation above). One significant result out
+of ten is roughly what chance alone tends to produce.</p>
+</div>
+<div id="the-bonferroni-correction" class="section level2">
+<h2>The Bonferroni correction</h2>
+<p>One simple fix is to make each test stricter. The <strong>Bonferroni
+correction</strong> runs each of the <span
+class="math inline">\(m\)</span> tests at level <span
+class="math inline">\(\alpha/m\)</span> instead of <span
+class="math inline">\(\alpha\)</span>. With the five lab sections, each
+of the 10 tests is run at <span class="math inline">\(0.05/10 =
+0.005\)</span>; with the three penguin species, each of the 3 tests is
+run at <span class="math inline">\(0.05/3 = 0.0167\)</span>. This keeps
+the familywise error rate at or below <span
+class="math inline">\(\alpha\)</span>, whether or not the tests are
+independent, because the chance that at least one of <span
+class="math inline">\(m\)</span> events happens is never more than the
+sum of their chances: <span class="math inline">\(m \times \alpha/m =
+\alpha\)</span>.</p>
+<p>The price is paid in the other kind of error. Each test now needs a
+much smaller P-value to reject, so real differences are more likely to
+be missed: the Bonferroni correction trades Type I errors for Type II
+errors, and the trade gets worse as <span
+class="math inline">\(m\)</span> grows. A better first step is to ask
+one question about all the groups at once, with a single test at level
+<span class="math inline">\(\alpha\)</span>. That test is the analysis
+of variance.</p>
+</div>
+</div>
+<div id="one-way-analysis-of-variance" class="section level1">
+<h1>One-way analysis of variance</h1>
+<div id="factor-levels-and-response" class="section level2">
+<h2>Factor, levels and response</h2>
+<p>The analysis of variance uses its own vocabulary for the setting we
+have been describing.</p>
 <ul>
-<li>observations <strong>within</strong> the same group differ from one
-another, because individuals naturally vary; and</li>
-<li>observations in <strong>different</strong> groups differ, because
-the group means may not be the same.</li>
+<li>The <strong>factor</strong> is the categorical explanatory variable
+that sorts individuals into groups: penguin species.</li>
+<li>The <strong>levels</strong> of the factor are its <span
+class="math inline">\(k\)</span> categories, the groups being compared:
+Adélie, Chinstrap and Gentoo, so <span class="math inline">\(k =
+3\)</span>.</li>
+<li>The <strong>response</strong> is the quantitative variable measured
+on each individual: bill length.</li>
 </ul>
-<p>The first is noise. The second is signal. ANOVA compares the size of
-the second to the size of the first. If the group means are far apart
-<em>relative to</em> the scatter inside the groups, we have evidence
-that the population means really do differ. If the group means are close
-together compared with the noise, we do not.</p>
-<p>The plot below shows the same three group means in two situations. On
-the left the within-group scatter is small and the separation between
-groups stands out clearly. On the right the group means sit in exactly
-the same places, but the noise is so large that the separation is
-unconvincing.</p>
-<p><img src="lecturemenu16_files/figure-html/unnamed-chunk-2-1.png" alt="Two panels of jittered dot plots of a response for groups A, B and C, each with a black bar at the group mean; the means are the same in both panels, about 9, 13 and 11. Left, small within-group variation: tight clusters that are clearly separated. Right, large within-group variation: wide, heavily overlapping clouds." width="960" /></p>
-<p>The black bars mark the group means. They sit in the same places in
-both panels — what changes is how believable the separation is. ANOVA
-turns that visual judgement into a number.</p>
+<p><strong>One-way ANOVA</strong> (“one-way” because there is a single
+factor) is one test of whether the population mean of the response is
+the same at every level of the factor.</p>
 </div>
-<div id="notation" class="section level2">
-<h2>Notation</h2>
-<p>Suppose we have <span class="math inline">\(k\)</span> groups.
-Write</p>
+<div id="the-hypotheses" class="section level2">
+<h2>The hypotheses</h2>
+<p>Let <span class="math inline">\(\mu_i\)</span> be the population mean
+response at level <span class="math inline">\(i\)</span>, for <span
+class="math inline">\(i = 1, \ldots, k\)</span>. For the penguins, <span
+class="math inline">\(\mu_1\)</span>, <span
+class="math inline">\(\mu_2\)</span> and <span
+class="math inline">\(\mu_3\)</span> are the mean bill lengths of all
+Adélie, all Chinstrap and all Gentoo penguins. The suspicion is that the
+factor matters, so</p>
+<p><span class="math display">\[H_A: \text{at least one } \mu_i \text{
+differs from the others},\]</span></p>
+<p>against the null hypothesis that the factor makes no difference to
+the mean,</p>
+<p><span class="math display">\[H_0: \mu_1 = \mu_2 = \cdots =
+\mu_k.\]</span></p>
+<p>Notice how little <span class="math inline">\(H_A\)</span> claims. It
+does not say that <strong>all</strong> the means differ, and it does not
+say <strong>which</strong> ones differ. If ANOVA rejects <span
+class="math inline">\(H_0\)</span> for the penguins, we will know that
+the three species do not all share one mean bill length, but not
+whether, say, Chinstrap and Gentoo differ from each other. Finding which
+means differ takes a follow-up step, done with care for exactly the
+multiple comparisons problem above.</p>
+<p>Like the two-sample <span class="math inline">\(t\)</span>-test,
+one-way ANOVA rests on conditions about how the data arose. The textbook
+lists them: each population is normal, the samples are random and
+independent, and the populations share a common standard deviation.</p>
+</div>
+<div id="signal-and-noise" class="section level2">
+<h2>Signal and noise</h2>
+<p>The name “analysis of variance” sounds like a test about variances,
+but its question is about means. It answers that question by comparing
+two kinds of variation in the data:</p>
 <ul>
-<li><span class="math inline">\(n_i\)</span> for the number of
-observations in group <span class="math inline">\(i\)</span>, and <span
-class="math inline">\(N = n_1 + n_2 + \cdots + n_k\)</span> for the
-total sample size;</li>
-<li><span class="math inline">\(y_{ij}\)</span> for the <span
+<li><strong>Between-group variation</strong> measures how far the group
+means sit from each other. This is the <strong>signal</strong>: if the
+population means differ, it tends to be large.</li>
+<li><strong>Within-group variation</strong> measures how far individual
+observations sit from their own group’s mean. This is the
+<strong>noise</strong>: individuals vary even when they belong to the
+same group.</li>
+</ul>
+<p>Whether a gap between group means is convincing depends on the noise.
+In the two panels below, the three group means are
+<strong>exactly</strong> the same, about 9, 13 and 11. On the left the
+observations hug their group means and the differences are obvious. On
+the right the same differences are buried in scatter, and they could
+easily be chance.</p>
+<p><img src="assets/l36_signal_noise.png" alt="Two panels of dot plots for groups A, B and C, twelve points per group, with a red bar at each group mean. The means are identical in both panels: about 9 for A, 13 for B and 11 for C. In the left panel, labelled little noise, each group's points lie within about one unit of its mean, so the three clusters are clearly separated. In the right panel, labelled lots of noise, the points spread from about 3 to 19 and the three groups overlap almost completely." width="100%" /></p>
+<p>ANOVA turns this visual judgement into a number, the
+<strong>F-ratio</strong>:</p>
+<p><span class="math display">\[F = \frac{\text{variation between
+groups}}{\text{variation within groups}}.\]</span></p>
+<p>If <span class="math inline">\(H_0\)</span> is true, the group means
+differ only because of the same chance variation that moves individuals
+around, so the top and bottom of the ratio measure the same thing and
+<span class="math inline">\(F\)</span> should be <strong>near
+1</strong>. If the population means really differ, the variation between
+groups is inflated and <span class="math inline">\(F\)</span> is
+<strong>much larger than 1</strong>. Only large values of <span
+class="math inline">\(F\)</span> count as evidence against <span
+class="math inline">\(H_0\)</span>. Measuring each kind of variation
+precisely (with sums of squares), and deciding how large is “large”
+(with the <span class="math inline">\(F\)</span> distribution), is what
+turns the F-ratio into a test.</p>
+</div>
+<div id="practice-which-study-is-more-convincing"
+class="section level2">
+<h2>Practice: which study is more convincing?</h2>
+<p><em>Two labs each compare the mean weight gain of mice on three
+diets. Which study gives stronger evidence that the diet means
+differ?</em></p>
+<p><img src="assets/l36_which.png" alt="Two panels of dot plots, Study A and Study B, each with three groups of twelve points and a red bar at each group mean. In Study A the group means are about 10, 14 and 18, but the points within each group spread widely, from about 3 to 29 overall, and the groups overlap. In Study B the group means are about 11, 12 and 13, closer together than in Study A, but the points within each group lie within about half a unit of their mean." width="100%" /></p>
+<p><strong>Solution.</strong> Study B. Its group means are closer
+together than Study A’s, but its observations barely vary within each
+group, so even a one-unit gap between means stands far above the noise.
+In Study A the larger gaps sit inside much larger scatter. The F-ratio
+weighs exactly this: computed from the data, it is about 56 for Study B
+and only about 9 for Study A. A difference between means is convincing
+only relative to the variation within the groups.</p>
+</div>
+<div id="back-to-the-penguins" class="section level2">
+<h2>Back to the penguins</h2>
+<p>For the penguins, the species means are as much as 10 mm apart, while
+within each species the standard deviation is only about 3 mm. Most of
+the variation in bill length is between species rather than within them,
+so the signal is large compared with the noise and we should expect a
+large value of <span class="math inline">\(F\)</span>. The formal test
+puts a P-value on that expectation.</p>
+</div>
+<div id="a-little-history" class="section level2">
+<h2>A little history</h2>
+<p>The analysis of variance was invented by the British statistician
+<strong>Ronald A. Fisher</strong>. In 1919 Fisher joined Rothamsted
+Experimental Station, an agricultural research centre in Harpenden,
+England, where crop experiments had been running since the 1840s. His
+job was to help the station’s scientists make sense of their field
+trials: which fertilizers, crop varieties and treatments really raised
+yields, and which apparent differences were only the natural variation
+from one plot of land to the next. ANOVA grew out of that work. It first
+appeared in a 1923 paper on a potato fertilizer experiment and was set
+out for researchers in his book <em>Statistical Methods for Research
+Workers</em> (1925). The <span class="math inline">\(F\)</span>
+distribution used to test the F-ratio is named in his honour.</p>
+<p>Fisher’s time at Rothamsted also produced the core ideas of
+experimental design, collected in his book <em>The Design of
+Experiments</em> (1935): randomization, replication, and blocking.
+Design and analysis grew up together, and the analysis of variance
+remains the backbone method for analysing designed experiments, in
+agriculture and far beyond it, from clinical trials to engineering and
+psychology.</p>
+</div>
+</div>
+<div id="anova-as-a-linear-model" class="section level1">
+<h1>ANOVA as a linear model</h1>
+<p>The F-ratio was introduced above as an idea: signal over noise. To
+turn it into a test we need to measure both pieces precisely, and the
+cleanest way to do that uses a tool we already have. One-way ANOVA is
+<strong>simple linear regression with a categorical explanatory
+variable</strong>, once that variable is coded as a number.</p>
+<div id="dummy-variables" class="section level2">
+<h2>Dummy variables</h2>
+<p>A regression line needs a quantitative <span
+class="math inline">\(x\)</span>, but species is a category. The trick
+is to code the category as 0 or 1. A <strong>dummy variable</strong> (or
+indicator variable) equals 1 when an individual belongs to a particular
+group and 0 when it does not. With two groups, one dummy variable is
+enough to say which group each individual is in.</p>
+</div>
+<div id="two-groups-the-full-linear-model" class="section level2">
+<h2>Two groups: the full linear model</h2>
+<p>Take just two of the species, Chinstrap (<span
+class="math inline">\(n_1 = 68\)</span>) and Gentoo (<span
+class="math inline">\(n_2 = 123\)</span>), and define</p>
+<p><span class="math display">\[x = \begin{cases} 0 &amp; \text{if the
+penguin is a Chinstrap,} \\ 1 &amp; \text{if the penguin is a Gentoo.}
+\end{cases}\]</span></p>
+<p>Now write the same linear model we used for regression,</p>
+<p><span class="math display">\[y = \alpha + \beta x + \varepsilon,
+\qquad \varepsilon \sim N(0, \sigma_\varepsilon).\]</span></p>
+<p>Because <span class="math inline">\(x\)</span> takes only two values,
+the “line” has only two points on it, and each one is a group’s
+mean:</p>
+<ul>
+<li>for a Chinstrap, <span class="math inline">\(x = 0\)</span>, so
+<span class="math inline">\(\mu_1 = \alpha + \beta(0) =
+\alpha\)</span>;</li>
+<li>for a Gentoo, <span class="math inline">\(x = 1\)</span>, so <span
+class="math inline">\(\mu_2 = \alpha + \beta(1) = \alpha +
+\beta\)</span>.</li>
+</ul>
+<p>So the intercept <span class="math inline">\(\alpha\)</span> is the
+mean of the group coded 0, and the slope is the <strong>difference in
+means</strong>, <span class="math inline">\(\beta = \mu_2 -
+\mu_1\)</span>. A slope of zero means the two group means are equal:</p>
+<p><span class="math display">\[H_0: \beta = 0 \quad \Longleftrightarrow
+\quad H_0: \mu_1 = \mu_2.\]</span></p>
+<p>The test that the slope is zero, from the regression notes, is
+therefore a test that two means are equal.</p>
+</div>
+<div id="the-group-means-are-the-fitted-values" class="section level2">
+<h2>The group means are the fitted values</h2>
+<p>Least squares picks <span class="math inline">\(\hat\alpha\)</span>
+and <span class="math inline">\(\hat\beta\)</span> to make the sum of
+squared residuals as small as possible. Within one group every
+individual gets the same fitted value, and the number that makes a
+group’s squared deviations smallest is that group’s own mean. So the
+least-squares estimates are</p>
+<p><span class="math display">\[\hat\alpha = \bar{y}_1, \qquad \hat\beta
+= \bar{y}_2 - \bar{y}_1,\]</span></p>
+<p>and <strong>every fitted value is a group mean</strong>: <span
+class="math inline">\(\hat{y} = \bar{y}_1\)</span> for a Chinstrap and
+<span class="math inline">\(\hat{y} = \bar{y}_2\)</span> for a Gentoo.
+For the penguins, <span class="math inline">\(\bar{y}_1 =
+48.834\)</span> mm and <span class="math inline">\(\bar{y}_2 =
+47.505\)</span> mm, so</p>
+<p><span class="math display">\[\hat{y} = 48.834 - 1.329x.\]</span></p>
+<p>Gentoo bills are, on average, 1.329 mm shorter than Chinstrap bills.
+R gives the same numbers when the dummy variable is used as <span
+class="math inline">\(x\)</span>:</p>
+<pre class="r"><code># Chinstrap and Gentoo only, with x = 1 for a Gentoo and 0 for a Chinstrap
+cg &lt;- subset(pg, species != &#39;Adelie&#39;)
+cg$x &lt;- ifelse(cg$species == &#39;Gentoo&#39;, 1, 0)
+coef(lm(bill_length_mm ~ x, data = cg))</code></pre>
+<pre><code>## (Intercept)           x 
+##   48.833824   -1.328945</code></pre>
+<p>Each residual, <span class="math inline">\(y - \hat{y}\)</span>, is
+now the distance from a penguin’s bill length to <strong>its own
+species’ mean</strong>. That is exactly the “within-group variation” of
+the signal-and-noise picture.</p>
+</div>
+<div id="full-and-reduced-models" class="section level2">
+<h2>Full and reduced models</h2>
+<p>The hypothesis <span class="math inline">\(H_0: \mu_1 =
+\mu_2\)</span> compares two models.</p>
+<ul>
+<li>The <strong>reduced model</strong> says the groups share one mean,
+<span class="math inline">\(y = \mu + \varepsilon\)</span>. Its best
+fitted value for everyone is the <strong>grand mean</strong> <span
+class="math inline">\(\bar{y}\)</span> of all the observations, and its
+sum of squared residuals is the total sum of squares, <span
+class="math inline">\(SST = \sum (y - \bar{y})^2\)</span>.</li>
+<li>The <strong>full model</strong> gives each group its own mean, <span
+class="math inline">\(y = \alpha + \beta x + \varepsilon\)</span>. Its
+fitted values are the group means, and its sum of squared residuals
+measures only the variation <strong>within</strong> the groups.</li>
+</ul>
+<p>The full model always fits at least as well, because it has an extra
+parameter. The question is whether it fits <strong>enough</strong>
+better to believe the group means really differ. The drop in squared
+error from the reduced to the full model is the variation
+<strong>between</strong> the groups. This is the same split of <span
+class="math inline">\(SST\)</span> as in regression: what the model
+explains plus what it leaves over.</p>
+</div>
+<div id="more-than-two-groups" class="section level2">
+<h2>More than two groups</h2>
+<p>With <span class="math inline">\(k\)</span> groups we need <span
+class="math inline">\(k - 1\)</span> dummy variables. One group is the
+<strong>baseline</strong>, with every dummy equal to 0, and each other
+group gets its own dummy. For the three penguin species, take Adélie as
+the baseline and define <span class="math inline">\(x_C = 1\)</span> for
+a Chinstrap (0 otherwise) and <span class="math inline">\(x_G =
+1\)</span> for a Gentoo (0 otherwise). The full model is</p>
+<p><span class="math display">\[y = \alpha + \beta_C x_C + \beta_G x_G +
+\varepsilon,\]</span></p>
+<p>so that</p>
+<p><span class="math display">\[\mu_A = \alpha, \qquad \mu_C = \alpha +
+\beta_C, \qquad \mu_G = \alpha + \beta_G.\]</span></p>
+<p>With two explanatory variables the model is no longer a line. There
+are now <strong>three axes</strong>: <span
+class="math inline">\(x_C\)</span>, <span
+class="math inline">\(x_G\)</span> and the response <span
+class="math inline">\(y\)</span>. The equation <span
+class="math inline">\(y = \alpha + \beta_C x_C + \beta_G x_G\)</span>
+describes a flat surface in that three-dimensional space, a
+<strong>plane</strong> (with more dummies, a <em>hyperplane</em>, the
+same idea in more dimensions than we can draw). Least squares fits that
+plane instead of a line. The data can only sit at three points on the
+floor of the picture: <span class="math inline">\((0, 0)\)</span> for
+Adélie, <span class="math inline">\((1, 0)\)</span> for Chinstrap and
+<span class="math inline">\((0, 1)\)</span> for Gentoo. No penguin is
+both a Chinstrap and a Gentoo, so the corner <span
+class="math inline">\((1, 1)\)</span> is empty. The fitted plane passes
+exactly through each species’ mean, directly above its corner:</p>
+<p><img src="lecturemenu16_files/figure-html/unnamed-chunk-10-1.png" alt="Three-dimensional plot with axes x_C, the Chinstrap dummy, from 0 to 1; x_G, the Gentoo dummy, from 0 to 1; and bill length in millimetres, from 30 to 62. A tilted, shaded plane spans the square floor. The penguins appear as three vertical columns of points: Adelie above the corner (0, 0), Chinstrap above (1, 0) and Gentoo above (0, 1). A large diamond marks each species' mean where the plane meets its column: the Adelie mean, alpha, near 39 mm; the Chinstrap mean, alpha plus beta C, near 49 mm; and the Gentoo mean, alpha plus beta G, near 47.5 mm. The fourth corner, (1, 1), is marked with a grey cross labelled no data." width="85%" /></p>
+<p>To see the dummy variables R creates, look at the <strong>design
+matrix</strong>, the table of <span class="math inline">\(x\)</span>
+values the regression actually uses. Here is a small made-up example
+with six observations in three groups, a, b and c:</p>
+<pre class="r"><code>y &lt;- c(5.1, 3.5, 2.3, 5.8, 7.6, 8.1)
+x &lt;- c(&quot;a&quot;, &quot;a&quot;, &quot;b&quot;, &quot;b&quot;, &quot;c&quot;, &quot;c&quot;)
+data &lt;- cbind.data.frame(height = y, group = x)
+model &lt;- lm(height ~ group, data = data)
+model.matrix(model)</code></pre>
+<pre><code>##   (Intercept) groupb groupc
+## 1           1      0      0
+## 2           1      0      0
+## 3           1      1      0
+## 4           1      1      0
+## 5           1      0      1
+## 6           1      0      1
+## attr(,&quot;assign&quot;)
+## [1] 0 1 1
+## attr(,&quot;contrasts&quot;)
+## attr(,&quot;contrasts&quot;)$group
+## [1] &quot;contr.treatment&quot;</code></pre>
+<p>Each row is one observation. The <code>(Intercept)</code> column of
+1s carries <span class="math inline">\(\alpha\)</span>, and the columns
+<code>groupb</code> and <code>groupc</code> are the two dummy variables:
+group a, the baseline, has 0 in both, b has a 1 under
+<code>groupb</code>, and c has a 1 under <code>groupc</code>. Three
+levels, two dummies.</p>
+<p>Each <span class="math inline">\(\beta\)</span> is that species’
+difference from the baseline, and the one-way ANOVA null hypothesis is
+that every <span class="math inline">\(\beta\)</span> is zero:</p>
+<p><span class="math display">\[H_0: \beta_C = \beta_G = 0 \quad
+\Longleftrightarrow \quad H_0: \mu_A = \mu_C = \mu_G.\]</span></p>
+<p>Again the fitted values are the group means. From the penguin data,
+<span class="math inline">\(\hat{y} = 38.791 + 10.042\,x_C +
+8.713\,x_G\)</span>: Chinstrap bills average 10.042 mm longer than
+Adélie bills and Gentoo bills 8.713 mm longer. R builds the dummy
+variables itself when the explanatory variable is a category:</p>
+<pre class="r"><code>coef(lm(bill_length_mm ~ species, data = pg))</code></pre>
+<pre><code>##      (Intercept) speciesChinstrap    speciesGentoo 
+##        38.791391        10.042433         8.713487</code></pre>
+<p>A single slope can be tested with a <span
+class="math inline">\(t\)</span>-test, but <span
+class="math inline">\(H_0\)</span> now says that <strong>two</strong>
+slopes are zero at once, and in general <span class="math inline">\(k -
+1\)</span> of them. Testing them one at a time would bring back the
+multiple comparisons problem. The F-test tests them all together.</p>
+</div>
+</div>
+<div id="the-f-test" class="section level1">
+<h1>The F-test</h1>
+<div id="sums-of-squares" class="section level2">
+<h2>Sums of squares</h2>
+<p>Suppose there are <span class="math inline">\(k\)</span> groups,
+group <span class="math inline">\(i\)</span> has <span
+class="math inline">\(n_i\)</span> observations, mean <span
+class="math inline">\(\bar{y}_i\)</span> and standard deviation <span
+class="math inline">\(s_i\)</span>, and <span class="math inline">\(N =
+n_1 + \cdots + n_k\)</span> is the total number of observations with
+grand mean <span class="math inline">\(\bar{y}\)</span>. Write <span
+class="math inline">\(y_{ij}\)</span> for the <span
 class="math inline">\(j\)</span>th observation in group <span
-class="math inline">\(i\)</span>;</li>
-<li><span class="math inline">\(\bar{y}_i\)</span> for the mean of group
-<span class="math inline">\(i\)</span> (the <strong>group
-mean</strong>);</li>
-<li><span class="math inline">\(\bar{y}\)</span> for the mean of all
-<span class="math inline">\(N\)</span> observations together (the
-<strong>grand mean</strong>).</li>
+class="math inline">\(i\)</span>. The variation splits into three sums
+of squares.</p>
+<ul>
+<li><strong>Total sum of squares</strong>, the squared error of the
+reduced model (one mean for everyone): <span class="math display">\[SST
+= \sum_{i=1}^{k} \sum_{j=1}^{n_i} (y_{ij} - \bar{y})^2.\]</span></li>
+<li><strong>Between-group sum of squares</strong>, how far the group
+means sit from the grand mean, weighted by group size (the signal):
+<span class="math display">\[SSB = \sum_{i=1}^{k} n_i (\bar{y}_i -
+\bar{y})^2.\]</span></li>
+<li><strong>Within-group sum of squares</strong>, the squared error of
+the full model, each observation measured from its own group mean (the
+noise): <span class="math display">\[SSW = \sum_{i=1}^{k}
+\sum_{j=1}^{n_i} (y_{ij} - \bar{y}_i)^2 = \sum_{i=1}^{k} (n_i -
+1)s_i^2.\]</span></li>
 </ul>
+<p>The last form follows because <span class="math inline">\(s_i^2 =
+\sum_j (y_{ij} - \bar{y}_i)^2/(n_i - 1)\)</span>, and it means <span
+class="math inline">\(SSW\)</span> can be computed from each group’s
+standard deviation. The three are related by</p>
+<p><span class="math display">\[SST = SSB + SSW.\]</span></p>
+<p>In regression language, <span class="math inline">\(SSB\)</span> is
+the regression sum of squares <span class="math inline">\(SSR\)</span>
+and <span class="math inline">\(SSW\)</span> is the error sum of squares
+<span class="math inline">\(SSE\)</span>. The fraction of the variation
+explained by the groups is <span class="math inline">\(r^2 =
+SSB/SST\)</span>, just as before.</p>
 </div>
-<div id="partitioning-the-total-variation" class="section level2">
-<h2>Partitioning the total variation</h2>
-<p>Measure the total variation in the response as the sum of squared
-deviations of every observation from the grand mean:</p>
-<p><span class="math display">\[ SS_T = \sum_{i=1}^{k} \sum_{j=1}^{n_i}
-(y_{ij} - \bar{y})^2 \]</span></p>
-<p>This total splits into exactly two pieces. The
-<strong>between-group</strong> sum of squares measures how far the group
-means sit from the grand mean,</p>
-<p><span class="math display">\[ SS_B = \sum_{i=1}^{k} n_i (\bar{y}_i -
-\bar{y})^2 \]</span></p>
-<p>and the <strong>within-group</strong> sum of squares measures how far
-individual observations sit from their own group mean,</p>
-<p><span class="math display">\[ SS_W = \sum_{i=1}^{k} \sum_{j=1}^{n_i}
-(y_{ij} - \bar{y}_i)^2 \]</span></p>
-<p>and these add up:</p>
-<p><span class="math display">\[ SS_T = SS_B + SS_W \]</span></p>
-<p>This should look familiar. In simple linear regression we split the
-total variation the same way, into a part explained by the model and a
-part left over, <span class="math inline">\(SS_T = SS_R + SS_E\)</span>.
-ANOVA is the same idea with a categorical explanatory variable instead
-of a quantitative one: <span class="math inline">\(SS_B\)</span> plays
-the role of <span class="math inline">\(SS_R\)</span>, and <span
-class="math inline">\(SS_W\)</span> plays the role of <span
-class="math inline">\(SS_E\)</span>.</p>
+<div id="mean-squares" class="section level2">
+<h2>Mean squares</h2>
+<p>Sums of squares grow with the number of terms in them, so before
+comparing them we divide each by its <strong>degrees of freedom</strong>
+to get a <strong>mean square</strong>, an average squared deviation.</p>
+<ul>
+<li><span class="math inline">\(SSB\)</span> is built from <span
+class="math inline">\(k\)</span> group means around one grand mean, so
+it has <span class="math inline">\(k - 1\)</span> degrees of freedom,
+one for each dummy variable: <span class="math display">\[MSB =
+\frac{SSB}{k-1}.\]</span></li>
+<li><span class="math inline">\(SSW\)</span> has <span
+class="math inline">\(n_i - 1\)</span> degrees of freedom in each group,
+<span class="math inline">\(N - k\)</span> in all: <span
+class="math display">\[MSW = \frac{SSW}{N-k}.\]</span></li>
+</ul>
+<p>The degrees of freedom add up the same way as the sums of squares:
+<span class="math inline">\((k - 1) + (N - k) = N - 1\)</span>. The
+within-group mean square is the pooled variance of the groups, a
+weighted average of the <span class="math inline">\(s_i^2\)</span>. It
+estimates <span class="math inline">\(\sigma_\varepsilon^2\)</span>, the
+variance of the errors, and its square root <span
+class="math inline">\(s_\varepsilon = \sqrt{MSW}\)</span> is the
+residual standard deviation, just as in regression.</p>
 </div>
-<div id="from-sums-of-squares-to-the-f-statistic"
-class="section level2">
-<h2>From sums of squares to the <span
-class="math inline">\(F\)</span>-statistic</h2>
-<p>We cannot compare <span class="math inline">\(SS_B\)</span> and <span
-class="math inline">\(SS_W\)</span> directly, because each is built from
-a different number of free quantities. As always, we divide by degrees
-of freedom to get a <strong>mean square</strong>, which is just a
-variance:</p>
-<p><span class="math display">\[ MS_B = \frac{SS_B}{k-1} \qquad\qquad
-MS_W = \frac{SS_W}{N-k} \]</span></p>
-<p>The between-group mean square has <span
-class="math inline">\(k-1\)</span> degrees of freedom because it is
-built from <span class="math inline">\(k\)</span> group means around one
-grand mean. The within-group mean square has <span
-class="math inline">\(N - k\)</span> degrees of freedom because each of
-the <span class="math inline">\(k\)</span> groups contributes <span
-class="math inline">\(n_i - 1\)</span>. The two add to <span
-class="math inline">\(N-1\)</span>, the total degrees of freedom.</p>
-<p>The test statistic is their ratio:</p>
-<p><span class="math display">\[ F_0 = \frac{MS_B}{MS_W} =
-\frac{SS_B/(k-1)}{SS_W/(N-k)} \sim F(k-1, \ N-k) \]</span></p>
-<p>If <span class="math inline">\(H_0\)</span> is true and all the
-population means really are equal, then the group means differ only by
-chance, <span class="math inline">\(MS_B\)</span> and <span
-class="math inline">\(MS_W\)</span> are both estimating the same
-underlying variance, and <span class="math inline">\(F_0\)</span> should
-be near <span class="math inline">\(1\)</span>. If the means genuinely
-differ, <span class="math inline">\(MS_B\)</span> is inflated and <span
-class="math inline">\(F_0\)</span> is large. Because only large values
-of <span class="math inline">\(F_0\)</span> are evidence against <span
-class="math inline">\(H_0\)</span>, <strong>the ANOVA <span
-class="math inline">\(F\)</span>-test is always upper-tailed</strong> —
-even though the alternative hypothesis is two-sided in spirit. The <span
-class="math inline">\(p\)</span>-value is</p>
-<p><span class="math display">\[ p\text{-value} = P(F &gt; F_0 \mid H_0
-\ \text{true}) \]</span></p>
-<p>The results are collected in an <strong>ANOVA table</strong>:</p>
+<div id="the-f-ratio-and-the-f-distribution" class="section level2">
+<h2>The F-ratio and the F distribution</h2>
+<p>The test statistic is the ratio of the two mean squares:</p>
+<p><span class="math display">\[F_{obs} = \frac{MSB}{MSW} =
+\frac{SSB/(k-1)}{SSW/(N-k)}.\]</span></p>
+<p>When <span class="math inline">\(H_0\)</span> is true, <span
+class="math inline">\(MSB\)</span> and <span
+class="math inline">\(MSW\)</span> both estimate <span
+class="math inline">\(\sigma_\varepsilon^2\)</span> and <span
+class="math inline">\(F_{obs}\)</span> tends to be near 1. When the
+population means differ, <span class="math inline">\(MSB\)</span> is
+inflated and <span class="math inline">\(F_{obs}\)</span> is large.</p>
+<p>If <span class="math inline">\(H_0\)</span> is true (and the
+conditions below hold), <span class="math inline">\(F_{obs}\)</span>
+follows an <strong>F distribution</strong> with <span
+class="math inline">\(k - 1\)</span> <strong>numerator</strong> degrees
+of freedom and <span class="math inline">\(N - k\)</span>
+<strong>denominator</strong> degrees of freedom, written <span
+class="math inline">\(F_{obs} \sim F(k-1, N-k)\)</span>. An F
+distribution is never negative and is skewed to the right. Only large
+values of <span class="math inline">\(F_{obs}\)</span> are evidence
+against <span class="math inline">\(H_0\)</span>, so the test is always
+<strong>upper-tailed</strong>:</p>
+<p><span class="math display">\[\text{P-value} = P(F \geq F_{obs} \mid
+H_0 \text{ true}).\]</span></p>
+<p>As always, reject <span class="math inline">\(H_0\)</span> when the
+P-value is less than <span class="math inline">\(\alpha\)</span>. The
+P-value comes from software, for example
+<code>pf(F_obs, k - 1, N - k, lower.tail = FALSE)</code> in R.
+Equivalently, reject <span class="math inline">\(H_0\)</span> when <span
+class="math inline">\(F_{obs}\)</span> is larger than the critical value
+<span class="math inline">\(F_{k-1, N-k, 1-\alpha}\)</span>, which R
+gives as <code>qf(1 - alpha, k - 1, N - k)</code>.</p>
+<p><img src="lecturemenu16_files/figure-html/unnamed-chunk-13-1.png" alt="Density curve of the F distribution with 2 and 339 degrees of freedom, drawn from 0 to 6. It starts at its highest point at 0 and decreases steadily to the right. The area to the right of 3.02 is shaded red and labelled as the upper 5 percent, the rejection region at alpha equal to 0.05." width="85%" /></p>
+<p>The curve above is <span class="math inline">\(F(2, 339)\)</span>,
+the null distribution for the three penguin species. Its upper 5% begins
+at 3.02.</p>
+</div>
+<div id="the-anova-table" class="section level2">
+<h2>The ANOVA table</h2>
+<p>The pieces of the test are usually laid out in an <strong>ANOVA
+table</strong>:</p>
 <table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
 <thead>
 <tr>
@@ -971,19 +1578,19 @@ class="math inline">\(p\)</span>-value is</p>
 Source
 </th>
 <th style="text-align:left;">
-Sum of Squares
+Degrees of freedom
 </th>
 <th style="text-align:left;">
-Degrees of Freedom
+Sum of squares
 </th>
 <th style="text-align:left;">
-Mean Square
+Mean square
 </th>
 <th style="text-align:left;">
-F-statistic
+<span class="math inline">\(F_{obs}\)</span>
 </th>
 <th style="text-align:left;">
-<span class="math inline">\(p\)</span>-value
+P-value
 </th>
 </tr>
 </thead>
@@ -993,20 +1600,19 @@ F-statistic
 Between groups
 </td>
 <td style="text-align:left;">
-<span class="math inline">\(SS_B = \sum n_i(\bar{y}_i -
-\bar{y})^2\)</span>
+<span class="math inline">\(k - 1\)</span>
 </td>
 <td style="text-align:left;">
-<span class="math inline">\(k-1\)</span>
+<span class="math inline">\(SSB\)</span>
 </td>
 <td style="text-align:left;">
-<span class="math inline">\(MS_B = SS_B/(k-1)\)</span>
+<span class="math inline">\(MSB = SSB/(k-1)\)</span>
 </td>
 <td style="text-align:left;">
-<span class="math inline">\(F_0 = MS_B/MS_W\)</span>
+<span class="math inline">\(MSB/MSW\)</span>
 </td>
 <td style="text-align:left;">
-<span class="math inline">\(P(F &gt; F_0|H_0)\)</span>
+<span class="math inline">\(P(F \geq F_{obs} \mid H_0)\)</span>
 </td>
 </tr>
 <tr>
@@ -1014,14 +1620,13 @@ Between groups
 Within groups (error)
 </td>
 <td style="text-align:left;">
-<span class="math inline">\(SS_W = \sum\sum (y_{ij} -
-\bar{y}_i)^2\)</span>
+<span class="math inline">\(N - k\)</span>
 </td>
 <td style="text-align:left;">
-<span class="math inline">\(N-k\)</span>
+<span class="math inline">\(SSW\)</span>
 </td>
 <td style="text-align:left;">
-<span class="math inline">\(MS_W = SS_W/(N-k)\)</span>
+<span class="math inline">\(MSW = SSW/(N-k)\)</span>
 </td>
 <td style="text-align:left;">
 </td>
@@ -1033,11 +1638,10 @@ Within groups (error)
 Total
 </td>
 <td style="text-align:left;">
-<span class="math inline">\(SS_T = \sum\sum (y_{ij} -
-\bar{y})^2\)</span>
+<span class="math inline">\(N - 1\)</span>
 </td>
 <td style="text-align:left;">
-<span class="math inline">\(N-1\)</span>
+<span class="math inline">\(SST\)</span>
 </td>
 <td style="text-align:left;">
 </td>
@@ -1049,166 +1653,190 @@ Total
 </tbody>
 </table>
 </div>
-<div id="a-worked-example-by-hand" class="section level2">
-<h2>A worked example by hand</h2>
-<p>A greenhouse trial compares three fertilizers. Four plants are grown
-with each, and the height of each plant is recorded in centimetres after
-four weeks.</p>
+<div id="example-chinstrap-and-gentoo" class="section level2">
+<h2>Example: Chinstrap and Gentoo</h2>
+<p><em>Do Chinstrap and Gentoo penguins differ in mean bill length? Test
+at the 0.05 level.</em> From the summary statistics:</p>
 <table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
 <thead>
 <tr>
 <th style="text-align:left;">
-Fertilizer
-</th>
-<th style="text-align:left;">
-Heights (cm)
+Species
 </th>
 <th style="text-align:right;">
 <span class="math inline">\(n_i\)</span>
 </th>
-<th style="text-align:right;">
-Group mean <span class="math inline">\(\bar{y}_i\)</span>
+<th style="text-align:left;">
+<span class="math inline">\(\bar{y}_i\)</span> (mm)
+</th>
+<th style="text-align:left;">
+<span class="math inline">\(s_i\)</span> (mm)
 </th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left;">
-A
+Chinstrap (<span class="math inline">\(x = 0\)</span>)
+</td>
+<td style="text-align:right;">
+68
 </td>
 <td style="text-align:left;">
-8, 10, 9, 9
+48.834
 </td>
-<td style="text-align:right;">
-4
-</td>
-<td style="text-align:right;">
-9
+<td style="text-align:left;">
+3.339
 </td>
 </tr>
 <tr>
 <td style="text-align:left;">
-B
+Gentoo (<span class="math inline">\(x = 1\)</span>)
+</td>
+<td style="text-align:right;">
+123
 </td>
 <td style="text-align:left;">
-12, 14, 13, 13
-</td>
-<td style="text-align:right;">
-4
-</td>
-<td style="text-align:right;">
-13
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-C
+47.505
 </td>
 <td style="text-align:left;">
-10, 11, 12, 11
-</td>
-<td style="text-align:right;">
-4
-</td>
-<td style="text-align:right;">
-11
+3.082
 </td>
 </tr>
 </tbody>
 </table>
-<p>Here <span class="math inline">\(k = 3\)</span>, each <span
-class="math inline">\(n_i = 4\)</span>, and <span
-class="math inline">\(N = 12\)</span>. The grand mean is</p>
-<p><span class="math display">\[ \bar{y} = \frac{8 + 10 + \cdots +
-11}{12} = 11 \]</span></p>
-<p><strong>Step 1 — between-group sum of squares.</strong> Each group
-has <span class="math inline">\(n_i = 4\)</span> observations:</p>
-<p><span class="math display">\[ SS_B = 4(9 - 11)^2 + 4(13 - 11)^2 +
-4(11 - 11)^2 = 16 + 16 + 0 = 32 \]</span></p>
-<p><strong>Step 2 — within-group sum of squares.</strong> Deviations are
-taken from each group’s <em>own</em> mean:</p>
-<p><span class="math display">\[ SS_W = \underbrace{(-1)^2 + 1^2 + 0^2 +
-0^2}_{\text{group A}} + \underbrace{(-1)^2 + 1^2 + 0^2 +
-0^2}_{\text{group B}} + \underbrace{(-1)^2 + 0^2 + 1^2 +
-0^2}_{\text{group C}} = 2 + 2 + 2 = 6 \]</span></p>
-<p><strong>Step 3 — check the partition.</strong> <span
-class="math inline">\(SS_T = SS_B + SS_W = 32 + 6 = 38\)</span>, which
-matches the total sum of squared deviations from the grand mean.</p>
-<p><strong>Step 4 — degrees of freedom and mean squares.</strong></p>
-<p><span class="math display">\[ MS_B = \frac{SS_B}{k-1} = \frac{32}{2}
-= 16 \qquad\qquad MS_W = \frac{SS_W}{N-k} = \frac{6}{9} = 0.667
-\]</span></p>
-<p><strong>Step 5 — the test statistic.</strong></p>
-<p><span class="math display">\[ F_0 = \frac{MS_B}{MS_W} =
-\frac{16}{0.667} = 24 \sim F(2, 9) \]</span></p>
-<p><strong>Step 6 — the decision.</strong> The critical value at <span
-class="math inline">\(\alpha = 0.05\)</span> is <span
-class="math inline">\(F_{0.95}(2, 9) = 4.26\)</span>, and the <span
-class="math inline">\(p\)</span>-value is</p>
-<p><span class="math display">\[ P(F &gt; 24 \mid H_0 \ \text{true}) =
-0.00025 \]</span></p>
-<p>Since <span class="math inline">\(24 &gt; 4.26\)</span>, or
-equivalently since <span class="math inline">\(0.00025 &lt;
-0.05\)</span>, we <strong>reject <span
-class="math inline">\(H_0\)</span></strong> and conclude that the three
-fertilizers do not all produce the same mean plant height.</p>
-<p>The completed ANOVA table:</p>
+<p><strong>Solution.</strong></p>
+<ol style="list-style-type: decimal">
+<li><strong>Hypotheses.</strong> <span class="math inline">\(H_A: \mu_1
+\neq \mu_2\)</span> against <span class="math inline">\(H_0: \mu_1 =
+\mu_2\)</span>, or in the linear model, <span class="math inline">\(H_A:
+\beta \neq 0\)</span> against <span class="math inline">\(H_0: \beta =
+0\)</span>. Here <span class="math inline">\(k = 2\)</span> and <span
+class="math inline">\(N = 191\)</span>.</li>
+<li><strong>Grand mean.</strong> <span class="math inline">\(\bar{y} =
+\dfrac{68(48.834) + 123(47.505)}{191} = 47.978\)</span>.</li>
+<li><strong>Between groups.</strong> <span class="math inline">\(SSB =
+68(48.834 - 47.978)^2 + 123(47.505 - 47.978)^2 = 49.83 + 27.52 =
+77.34\)</span>.</li>
+<li><strong>Within groups.</strong> <span class="math inline">\(SSW =
+67(3.339)^2 + 122(3.082)^2 = 746.98 + 1158.84 = 1905.82\)</span>.</li>
+<li><strong>Mean squares.</strong> <span class="math inline">\(MSB =
+77.34/1 = 77.34\)</span> and <span class="math inline">\(MSW =
+1905.82/189 = 10.08\)</span>.</li>
+<li><strong>Test statistic.</strong> <span class="math inline">\(F_{obs}
+= 77.34/10.08 = 7.67\)</span>, with 1 and 189 degrees of freedom.</li>
+<li><strong>P-value and decision.</strong> <span
+class="math inline">\(P(F \geq 7.67) = 0.0062\)</span>, which is less
+than 0.05 (equivalently, <span class="math inline">\(7.67\)</span> is
+past the critical value <span class="math inline">\(F_{1, 189, 0.95} =
+3.89\)</span>). Reject <span class="math inline">\(H_0\)</span>:
+Chinstrap and Gentoo penguins differ in mean bill length.</li>
+</ol>
+<p>The regression of bill length on the dummy variable gives <span
+class="math inline">\(t_{obs} = -2.77\)</span> for the slope, and <span
+class="math inline">\((-2.77)^2 = 7.67 = F_{obs}\)</span>, with the same
+P-value. <strong>With two groups, the F-test and the <span
+class="math inline">\(t\)</span>-test for the slope are the same
+test</strong>, and that test is the two-sample <span
+class="math inline">\(t\)</span>-test that pools the two standard
+deviations. ANOVA is what that test becomes when there are more than two
+groups.</p>
+</div>
+<div id="example-all-three-species" class="section level2">
+<h2>Example: all three species</h2>
+<p><em>Do the three species differ in mean bill length? Test at the 0.05
+level.</em> Here <span class="math inline">\(k = 3\)</span> and <span
+class="math inline">\(N = 342\)</span>; the group summaries are in the
+<a href="#data-palmer-penguins">Palmer penguins</a> table (to three
+decimals, <span class="math inline">\(\bar{y}_i\)</span> = 38.791,
+48.834, 47.505 mm and <span class="math inline">\(s_i\)</span> = 2.663,
+3.339, 3.082 mm).</p>
+<p><strong>Solution.</strong></p>
+<ol style="list-style-type: decimal">
+<li><strong>Hypotheses.</strong> <span
+class="math inline">\(H_A\)</span>: at least one <span
+class="math inline">\(\mu_i\)</span> differs, against <span
+class="math inline">\(H_0: \mu_A = \mu_C = \mu_G\)</span>.</li>
+<li><strong>Grand mean.</strong> <span class="math inline">\(\bar{y} =
+\dfrac{151(38.791) + 68(48.834) + 123(47.505)}{342} =
+43.922\)</span>.</li>
+<li><strong>Between groups.</strong> <span class="math inline">\(SSB =
+151(38.791 - 43.922)^2 + 68(48.834 - 43.922)^2 + 123(47.505 - 43.922)^2
+= 3975.40 + 1640.69 + 1579.06 = 7195.15\)</span>.</li>
+<li><strong>Within groups.</strong> <span class="math inline">\(SSW =
+150(2.663)^2 + 67(3.339)^2 + 122(3.082)^2 = 1063.74 + 746.98 + 1158.84 =
+2969.56\)</span>.</li>
+<li><strong>Mean squares.</strong> <span class="math inline">\(MSB =
+7195.15/2 = 3597.6\)</span> and <span class="math inline">\(MSW =
+2969.56/339 = 8.76\)</span>.</li>
+<li><strong>Test statistic.</strong> <span class="math inline">\(F_{obs}
+= 3597.6/8.76 = 410.7\)</span>, with 2 and 339 degrees of freedom.</li>
+<li><strong>P-value and decision.</strong> The critical value is <span
+class="math inline">\(F_{2, 339, 0.95} = 3.02\)</span>, and 410.7 is far
+beyond it: the P-value is less than 0.0001 (software gives about <span
+class="math inline">\(10^{-91}\)</span>). Reject <span
+class="math inline">\(H_0\)</span>. The three species do not all have
+the same mean bill length.</li>
+</ol>
+<p>The completed ANOVA table (software, which carries more decimals,
+gets <span class="math inline">\(SSB = 7194.3\)</span> and <span
+class="math inline">\(F_{obs} = 410.6\)</span>):</p>
 <table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
 <thead>
 <tr>
 <th style="text-align:left;">
 Source
 </th>
-<th style="text-align:left;">
-Sum of Squares
+<th style="text-align:right;">
+Degrees of freedom
 </th>
 <th style="text-align:left;">
-Degrees of Freedom
+Sum of squares
 </th>
 <th style="text-align:left;">
-Mean Square
+Mean square
 </th>
 <th style="text-align:left;">
-F-statistic
+<span class="math inline">\(F_{obs}\)</span>
 </th>
 <th style="text-align:left;">
-<span class="math inline">\(p\)</span>-value
+P-value
 </th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left;">
-Between groups
+Between species
 </td>
-<td style="text-align:left;">
-32
-</td>
-<td style="text-align:left;">
+<td style="text-align:right;">
 2
 </td>
 <td style="text-align:left;">
-16
+7195.15
 </td>
 <td style="text-align:left;">
-24
+3597.6
 </td>
 <td style="text-align:left;">
-0.00025
+410.7
+</td>
+<td style="text-align:left;">
+&lt; 0.0001
 </td>
 </tr>
 <tr>
 <td style="text-align:left;">
-Within groups
+Within species
+</td>
+<td style="text-align:right;">
+339
 </td>
 <td style="text-align:left;">
-6
+2969.56
 </td>
 <td style="text-align:left;">
-9
-</td>
-<td style="text-align:left;">
-0.667
+8.76
 </td>
 <td style="text-align:left;">
 </td>
@@ -1219,11 +1847,11 @@ Within groups
 <td style="text-align:left;">
 Total
 </td>
-<td style="text-align:left;">
-38
+<td style="text-align:right;">
+341
 </td>
 <td style="text-align:left;">
-11
+10164.71
 </td>
 <td style="text-align:left;">
 </td>
@@ -1234,410 +1862,161 @@ Total
 </tr>
 </tbody>
 </table>
-<p>R produces exactly the same table with the <code>aov()</code>
-function:</p>
-<pre class="r"><code>fert &lt;- data.frame(
-  Fertilizer = rep(c(&#39;A&#39;,&#39;B&#39;,&#39;C&#39;), each = 4),
-  Height = c(8, 10, 9, 9, 12, 14, 13, 13, 10, 11, 12, 11)
-)
-
-#fit the model with aov(response ~ group, data = dataframe)
-model = aov(Height ~ Fertilizer, data = fert)
-
-summary(model)</code></pre>
-<pre><code>##             Df Sum Sq Mean Sq F value   Pr(&gt;F)    
-## Fertilizer   2     32  16.000      24 0.000247 ***
-## Residuals    9      6   0.667                     
+<p>Species explains <span class="math inline">\(r^2 = 7195.15/10164.71 =
+0.708\)</span>, about 71%, of the variation in bill length. The
+within-group standard deviation is <span
+class="math inline">\(s_\varepsilon = \sqrt{8.76} = 2.96\)</span>
+mm.</p>
+</div>
+<div id="running-anova-in-r" class="section level2">
+<h2>Running ANOVA in R</h2>
+<p>R fits the full model with <code>lm()</code> and produces the ANOVA
+table with <code>anova()</code>. The function <code>aov()</code> does
+the same in one step:</p>
+<pre class="r"><code>fit &lt;- lm(bill_length_mm ~ species, data = pg)
+anova(fit)</code></pre>
+<pre><code>## Analysis of Variance Table
+## 
+## Response: bill_length_mm
+##            Df Sum Sq Mean Sq F value    Pr(&gt;F)    
+## species     2 7194.3  3597.2   410.6 &lt; 2.2e-16 ***
+## Residuals 339 2969.9     8.8                      
 ## ---
 ## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
 </div>
-<div id="assumptions" class="section level2">
-<h2>Assumptions</h2>
-<p>The <span class="math inline">\(F\)</span>-test above is trustworthy
-only when three conditions hold:</p>
-<ol style="list-style-type: decimal">
-<li><strong>Independence.</strong> The observations are independent of
-one another, both within and between groups. This comes from how the
-data were collected and cannot be fixed after the fact.</li>
-<li><strong>Normality.</strong> The response is approximately normally
-distributed within each group. As with the <span
-class="math inline">\(t\)</span>-test, this matters most when the
-samples are small.</li>
-<li><strong>Equal variances.</strong> The population variances are the
-same in every group. This is the assumption that makes it sensible to
-pool all the within-group scatter into a single <span
-class="math inline">\(MS_W\)</span>.</li>
-</ol>
-<p>A useful rule of thumb for the third condition: if the
-<strong>largest group standard deviation is less than twice the
-smallest</strong>, the equal-variance assumption is reasonable. We check
-all three on real data in the next lecture.</p>
+<div id="checking-the-conditions" class="section level2">
+<h2>Checking the conditions</h2>
+<p>The F-test rests on the same conditions as regression, applied to the
+residuals (each observation minus its group mean):</p>
+<ul>
+<li><strong>Independence.</strong> The observations are independent,
+within and between groups. This depends on how the data were collected
+(random samples, or random assignment in an experiment), and no plot can
+check it.</li>
+<li><strong>Normality.</strong> Within each group the response is
+normal. Check with a normal Q–Q plot of the residuals; with large
+groups, mild departures do little harm.</li>
+<li><strong>Equal spread.</strong> Every group has the same standard
+deviation <span class="math inline">\(\sigma_\varepsilon\)</span>. A
+common rule of thumb: the condition is reasonable if the largest group
+standard deviation is less than twice the smallest.</li>
+</ul>
+<p>For the penguins, the largest standard deviation is 3.339 mm and the
+smallest 2.663 mm, a ratio of <span class="math inline">\(3.339/2.663 =
+1.25\)</span>, well under 2. The Q–Q plot of the residuals is close to a
+straight line, bending only slightly at the ends, which with groups this
+large is no concern:</p>
+<p><img src="lecturemenu16_files/figure-html/unnamed-chunk-18-1.png" alt="Normal Q-Q plot of the 342 residuals from the three-species model. The points follow the straight reference line closely through the middle. At both ends they drift slightly above the line: the lowest residuals, near minus 8 millimetres, are a little less extreme than a normal distribution predicts, and a few of the largest, up to about 12 millimetres, a little more extreme." width="60%" /></p>
+<p>Both conditions look reasonable, so the F-test can be trusted.</p>
 </div>
-</div>
-<div id="lecture-34" class="section level1">
-<h1>Lecture 34</h1>
-<p>Last time we built the ANOVA <span
-class="math inline">\(F\)</span>-test and used it to reject the
-hypothesis that three fertilizers produce the same mean plant height.
-But rejecting <span class="math inline">\(H_0\)</span> leaves the
-interesting question unanswered: the means are not all equal, so
-<em>which</em> ones differ? Today we answer that, we check the
-assumptions the <span class="math inline">\(F\)</span>-test rests on,
-and we connect ANOVA back to two tests you already know.</p>
-<div id="running-an-anova-in-r" class="section level2">
-<h2>Running an ANOVA in R</h2>
-<p>R ships with a data set called <code>PlantGrowth</code>, which
-records the dried weight of plants grown under a control condition and
-two different treatments, with ten plants in each group <span
-class="citation">(Dobson 1983)</span>.</p>
-<pre class="r"><code>#PlantGrowth is included with R - no package needed
-data(&quot;PlantGrowth&quot;)
-
-str(PlantGrowth)</code></pre>
-<pre><code>## &#39;data.frame&#39;:    30 obs. of  2 variables:
-##  $ weight: num  4.17 5.58 5.18 6.11 4.5 4.61 5.17 4.53 5.33 5.14 ...
-##  $ group : Factor w/ 3 levels &quot;ctrl&quot;,&quot;trt1&quot;,..: 1 1 1 1 1 1 1 1 1 1 ...</code></pre>
-<p>Always plot the data before testing. Side-by-side boxplots show the
-group centres and spreads at a glance:</p>
-<pre class="r"><code>ggplot(PlantGrowth, aes(x = group, y = weight, fill = group)) +
-  geom_boxplot(alpha = 0.5, outlier.shape = NA) +
-  geom_jitter(width = 0.12, size = 2) +
-  theme_bw() +
-  theme(legend.position = &#39;none&#39;,
-        axis.title = element_text(size = 13)) +
-  xlab(&#39;Group&#39;) + ylab(&#39;Dried weight (g)&#39;)</code></pre>
-<p><img src="lecturemenu16_files/figure-html/unnamed-chunk-8-1.png" alt="Side-by-side boxplots with the individual points overlaid of dried plant weight in grams for groups ctrl, trt1 and trt2, ten plants each. trt1 has the lowest centre (median about 4.55), ctrl is in the middle (about 5.16) and trt2 the highest (about 5.44); the boxes overlap, and trt2 is the least spread out." width="768" /></p>
-<p>The group means and standard deviations:</p>
+<div id="which-means-differ" class="section level2">
+<h2>Which means differ?</h2>
+<p>Rejecting <span class="math inline">\(H_0\)</span> says the means are
+not all equal, but not which ones differ. To find out, we can return to
+the pairwise <span class="math inline">\(t\)</span>-tests, now as a
+<strong>follow-up</strong> to a significant F-test, and protect against
+multiple comparisons with the Bonferroni correction: each of the 3 pairs
+is tested at <span class="math inline">\(0.05/3 = 0.0167\)</span>.</p>
 <table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
 <thead>
 <tr>
 <th style="text-align:left;">
-Group
+Pair
 </th>
-<th style="text-align:right;">
-<span class="math inline">\(n_i\)</span>
+<th style="text-align:left;">
+Difference in means (mm)
 </th>
-<th style="text-align:right;">
-Mean <span class="math inline">\(\bar{y}_i\)</span>
+<th style="text-align:left;">
+P-value
 </th>
-<th style="text-align:right;">
-Standard deviation <span class="math inline">\(s_i\)</span>
+<th style="text-align:left;">
+Below 0.0167?
 </th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left;">
-ctrl
-</td>
-<td style="text-align:right;">
-10
-</td>
-<td style="text-align:right;">
-5.032
-</td>
-<td style="text-align:right;">
-0.583
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-trt1
-</td>
-<td style="text-align:right;">
-10
-</td>
-<td style="text-align:right;">
-4.661
-</td>
-<td style="text-align:right;">
-0.794
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-trt2
-</td>
-<td style="text-align:right;">
-10
-</td>
-<td style="text-align:right;">
-5.526
-</td>
-<td style="text-align:right;">
-0.443
-</td>
-</tr>
-</tbody>
-</table>
-<p>Now the ANOVA:</p>
-<pre class="r"><code>model = aov(weight ~ group, data = PlantGrowth)
-
-summary(model)</code></pre>
-<pre><code>##             Df Sum Sq Mean Sq F value Pr(&gt;F)  
-## group        2  3.766  1.8832   4.846 0.0159 *
-## Residuals   27 10.492  0.3886                 
-## ---
-## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
-<p>The <span class="math inline">\(F\)</span>-statistic is <span
-class="math inline">\(F_0 = 4.85\)</span> on <span
-class="math inline">\(2\)</span> and <span
-class="math inline">\(27\)</span> degrees of freedom, with a <span
-class="math inline">\(p\)</span>-value of <span
-class="math inline">\(0.016\)</span>. Since <span
-class="math inline">\(0.016 &lt; 0.05\)</span> we reject <span
-class="math inline">\(H_0\)</span> and conclude that the three groups do
-not all have the same mean dried weight.</p>
-</div>
-<div id="a-significant-f-does-not-tell-you-which-means-differ"
-class="section level2">
-<h2>A significant <span class="math inline">\(F\)</span> does not tell
-you which means differ</h2>
-<p>This is the point where it is tempting to look at the group means,
-notice that <code>trt2</code> has the largest and <code>trt1</code> the
-smallest, and announce that both treatments differ from the control. The
-<span class="math inline">\(F\)</span>-test does not license any of
-that. It says only that the three means are not all equal.</p>
-<p>To find out <em>which</em> pairs differ we need a procedure that
-compares pairs while keeping the overall Type I error rate at <span
-class="math inline">\(\alpha\)</span> — exactly the problem that stopped
-us running separate <span class="math inline">\(t\)</span>-tests in the
-first place.</p>
-</div>
-<div id="multiple-comparisons-tukeys-honest-significant-difference"
-class="section level2">
-<h2>Multiple comparisons: Tukey’s Honest Significant Difference</h2>
-<p>The standard tool is <strong>Tukey’s Honest Significant
-Difference</strong> (HSD) <span class="citation">(Tukey 1949)</span>. It
-compares every pair of group means and widens the intervals just enough
-that the <span class="math inline">\(95\%\)</span> confidence level
-applies to the whole <em>family</em> of comparisons at once, not to each
-one separately. In R it is one line:</p>
-<pre class="r"><code>TukeyHSD(model)</code></pre>
-<pre><code>##   Tukey multiple comparisons of means
-##     95% family-wise confidence level
-## 
-## Fit: aov(formula = weight ~ group, data = PlantGrowth)
-## 
-## $group
-##             diff        lwr       upr     p adj
-## trt1-ctrl -0.371 -1.0622161 0.3202161 0.3908711
-## trt2-ctrl  0.494 -0.1972161 1.1852161 0.1979960
-## trt2-trt1  0.865  0.1737839 1.5562161 0.0120064</code></pre>
-<p>Read the output one row at a time. <code>diff</code> is the
-difference in sample means, <code>lwr</code> and <code>upr</code> give a
-confidence interval for the true difference, and <code>p adj</code> is
-the <span class="math inline">\(p\)</span>-value adjusted for the fact
-that we are making three comparisons. <strong>A pair differs
-significantly when its interval does not contain zero</strong>,
-equivalently when <code>p adj</code> <span class="math inline">\(&lt;
-\alpha\)</span>.</p>
-<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
-<thead>
-<tr>
-<th style="text-align:left;">
-Comparison
-</th>
-<th style="text-align:right;">
-Difference in means
-</th>
-<th style="text-align:left;">
-95% CI
-</th>
-<th style="text-align:right;">
-Adjusted <span class="math inline">\(p\)</span>-value
-</th>
-<th style="text-align:left;">
-Contains 0?
-</th>
-<th style="text-align:left;">
-Conclusion
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left;">
-trt1-ctrl
-</td>
-<td style="text-align:right;">
--0.371
+Chinstrap vs Adélie
 </td>
 <td style="text-align:left;">
-(-1.062, 0.320)
+10.04
 </td>
-<td style="text-align:right;">
-0.3909
+<td style="text-align:left;">
+&lt; 0.0001
 </td>
 <td style="text-align:left;">
 yes
 </td>
-<td style="text-align:left;">
-no evidence of a difference
-</td>
 </tr>
 <tr>
 <td style="text-align:left;">
-trt2-ctrl
-</td>
-<td style="text-align:right;">
-0.494
+Gentoo vs Adélie
 </td>
 <td style="text-align:left;">
-(-0.197, 1.185)
+8.71
 </td>
-<td style="text-align:right;">
-0.1980
+<td style="text-align:left;">
+&lt; 0.0001
 </td>
 <td style="text-align:left;">
 yes
 </td>
-<td style="text-align:left;">
-no evidence of a difference
-</td>
 </tr>
 <tr>
 <td style="text-align:left;">
-trt2-trt1
-</td>
-<td style="text-align:right;">
-0.865
+Chinstrap vs Gentoo
 </td>
 <td style="text-align:left;">
-(0.174, 1.556)
-</td>
-<td style="text-align:right;">
-0.0120
+1.33
 </td>
 <td style="text-align:left;">
-no
+0.0077
 </td>
 <td style="text-align:left;">
-means differ
+yes
 </td>
 </tr>
 </tbody>
 </table>
-<p>The result is worth pausing on. The only significant pair is
-<code>trt2</code> versus <code>trt1</code> (<span
-class="math inline">\(p = 0.012\)</span>). <strong>Neither treatment
-differs significantly from the control.</strong> The overall <span
-class="math inline">\(F\)</span>-test told us the means are not all
-equal, and Tukey tells us the reason is that the two treatments differ
-from <em>each other</em> — not that either one beats the control. Had we
-jumped straight from a significant <span
-class="math inline">\(F\)</span> to “the treatments work”, we would have
-reported something the data do not support.</p>
-<p>An alternative you may see is the <strong>Bonferroni
-correction</strong>, which simply tests each of the <span
-class="math inline">\(m\)</span> pairs at level <span
-class="math inline">\(\alpha/m\)</span> instead of <span
-class="math inline">\(\alpha\)</span>. With three comparisons at <span
-class="math inline">\(\alpha = 0.05\)</span>, each pair is tested at
-<span class="math inline">\(0.0167\)</span>. It is easy to explain and
-always valid, but it is more conservative than Tukey — it will miss real
-differences more often — so Tukey’s HSD is generally preferred when all
-pairwise comparisons are of interest.</p>
-</div>
-<div id="checking-the-assumptions" class="section level2">
-<h2>Checking the assumptions</h2>
-<p><strong>Equal variances.</strong> From the table of group standard
-deviations above, the largest is <span
-class="math inline">\(0.794\)</span> and the smallest is <span
-class="math inline">\(0.443\)</span>. Since <span
-class="math inline">\(0.794 &lt; 2 \times 0.443 = 0.886\)</span>, the
-rule of thumb is satisfied.</p>
-<p><strong>Normality and constant spread.</strong> As in regression, we
-examine the residuals — the distance from each observation to its group
-mean. A normal quantile plot checks normality, and a plot of residuals
-against fitted values checks that the spread is similar across
-groups.</p>
-<pre class="r"><code>resid.df &lt;- data.frame(fitted = fitted(model), residual = residuals(model))
-
-p1 &lt;- ggplot(resid.df, aes(sample = residual)) +
-  stat_qq(size = 2) + stat_qq_line(colour = &#39;red&#39;) +
-  theme_bw() + xlab(&#39;Theoretical quantiles&#39;) + ylab(&#39;Sample quantiles&#39;) +
-  ggtitle(&#39;Normal Q-Q plot of residuals&#39;)
-
-p2 &lt;- ggplot(resid.df, aes(x = fitted, y = residual)) +
-  geom_point(size = 2) +
-  geom_hline(yintercept = 0, colour = &#39;red&#39;) +
-  theme_bw() + xlab(&#39;Fitted value (group mean)&#39;) + ylab(&#39;Residual&#39;) +
-  ggtitle(&#39;Residuals vs fitted values&#39;)
-
-ggarrange(p1, p2, ncol = 2)</code></pre>
-<p><img src="lecturemenu16_files/figure-html/unnamed-chunk-13-1.png" alt="Left: normal Q-Q plot of the ANOVA residuals; the points lie close to the red reference line, with the few largest residuals slightly above it. Right: residuals against fitted values, forming three vertical strips at the group means (about 4.66, 5.03 and 5.53), centred on a red line at zero with comparable heights." width="960" /></p>
-<p>The points in the Q-Q plot lie close to the diagonal, so normality is
-reasonable. In the residual plot the three vertical strips have
-comparable heights, which again supports equal variances.
-<strong>Independence</strong> cannot be checked from these plots; it is
-a question about how the plants were assigned and measured.</p>
-</div>
-<div id="connections-to-what-we-already-know" class="section level2">
-<h2>Connections to what we already know</h2>
-<p><strong>ANOVA with two groups is the pooled two-sample <span
-class="math inline">\(t\)</span>-test.</strong> If <span
-class="math inline">\(k = 2\)</span>, the ANOVA <span
-class="math inline">\(F\)</span>-statistic is exactly the square of the
-two-sample <span class="math inline">\(t\)</span>-statistic, and the two
-tests give identical <span class="math inline">\(p\)</span>-values.
-Dropping <code>trt2</code> and comparing the remaining two groups both
-ways:</p>
-<pre class="r"><code>two &lt;- PlantGrowth[PlantGrowth$group != &#39;trt2&#39;, ]
-two$group &lt;- droplevels(two$group)
-
-t.stat &lt;- t.test(weight ~ group, data = two, var.equal = TRUE)$statistic
-f.stat &lt;- summary(aov(weight ~ group, data = two))[[1]][1, &#39;F value&#39;]
-
-c(`t squared` = round(unname(t.stat)^2, 4), `F statistic` = round(f.stat, 4))</code></pre>
-<pre><code>##   t squared F statistic 
-##      1.4191      1.4191</code></pre>
-<p><strong>ANOVA and regression are the same partition.</strong> In Week
-15 the regression output ended with an omnibus <span
-class="math inline">\(F\)</span>-statistic testing whether the predictor
-explained a significant share of the variation in the response. That
-test split <span class="math inline">\(SS_T\)</span> into <span
-class="math inline">\(SS_R + SS_E\)</span>; ANOVA splits it into <span
-class="math inline">\(SS_B + SS_W\)</span>. The arithmetic is identical
-— only the kind of explanatory variable changes, from quantitative in
-regression to categorical here.</p>
-</div>
-<div id="summary-carrying-out-a-one-way-anova" class="section level2">
-<h2>Summary: carrying out a one-way ANOVA</h2>
-<ol style="list-style-type: decimal">
-<li><strong>Plot the data first.</strong> Side-by-side boxplots show
-whether a difference is plausible before any test is run.</li>
-<li><strong>State the hypotheses.</strong> <span
-class="math inline">\(H_0: \mu_1 = \cdots = \mu_k\)</span> against <span
-class="math inline">\(H_A:\)</span> at least one mean differs.</li>
-<li><strong>Run the <span class="math inline">\(F\)</span>-test</strong>
-with <code>aov()</code> and read the <span
-class="math inline">\(p\)</span>-value. Remember it is always
-upper-tailed.</li>
-<li><strong>If you reject <span
-class="math inline">\(H_0\)</span></strong>, follow up with Tukey’s HSD
-to find <em>which</em> pairs differ. If you fail to reject, stop — there
-is nothing to follow up.</li>
-<li><strong>Check the assumptions</strong>: independence from the study
-design, normality from a Q-Q plot of residuals, and equal variances from
-the residual plot and the largest-versus-smallest standard deviation
-rule.</li>
-</ol>
-</div>
-<div id="references" class="section level2 unnumbered">
-<h2 class="unnumbered">References</h2>
-<div id="refs" class="references csl-bib-body hanging-indent"
-entry-spacing="0">
-<div id="ref-dobson1983" class="csl-entry">
-Dobson, A. J. 1983. <em>An Introduction to Statistical Modelling</em>.
-London: Chapman; Hall.
-</div>
-<div id="ref-tukey1949" class="csl-entry">
-Tukey, John W. 1949. <span>“Comparing Individual Means in the Analysis
-of Variance.”</span> <em>Biometrics</em> 5 (2): 99–114.
+<p>All three pairs differ. Adélie bills are much shorter than the other
+two species’, and even the 1.33 mm gap between Chinstrap and Gentoo is
+unlikely to be chance. Software packages also offer <strong>Tukey’s
+honest significant difference</strong>, a follow-up built for comparing
+every pair of means after an ANOVA (in R,
+<code>TukeyHSD(aov(fit))</code>); for the penguins it reaches the same
+conclusions.</p>
 </div>
 </div>
-</div>
+<div id="sources" class="section level1">
+<h1>Sources</h1>
+<ul>
+<li>Textbook: OpenStax <em>Introductory Statistics 2e</em>, Sections
+13.1–13.2 (pp. 679–682): one-way ANOVA, its assumptions and hypotheses,
+and the F-ratio as variation between samples over variation within
+samples. The multiple comparisons argument, the Bonferroni correction
+and the examples here are ours. Sums of squares, mean squares, the ANOVA
+table and the F distribution follow Sections 13.2–13.3 (pp. 680–689);
+the dummy-variable (linear model) view of ANOVA and the full/reduced
+model comparison extend the regression notes.</li>
+<li>The Palmer penguin data are from K. B. Gorman, T. D. Williams and W.
+R. Fraser (2014), “Ecological sexual dimorphism and environmental
+variability within a community of Antarctic penguins (genus
+<em>Pygoscelis</em>)”, <em>PLoS ONE</em> 9(3): e90081, distributed in
+the <code>palmerpenguins</code> R package (A. M. Horst, A. P. Hill and
+K. B. Gorman, 2020). The bill lengths can be downloaded from the <a
+href="lecslidesindex.html#lecture-36-monday-december-7">lecture slides
+page</a>.</li>
+<li>History: R. A. Fisher and W. A. Mackenzie (1923), “Studies in crop
+variation. II. The manurial response of different potato varieties”,
+<em>Journal of Agricultural Science</em> 13, 311–320; R. A. Fisher
+(1925), <em>Statistical Methods for Research Workers</em>, Oliver and
+Boyd; R. A. Fisher (1935), <em>The Design of Experiments</em>, Oliver
+and Boyd. The <span class="math inline">\(F\)</span> distribution was
+named for Fisher by G. W. Snedecor (1934), <em>Calculation and
+Interpretation of Analysis of Variance and Covariance</em>, Collegiate
+Press.</li>
+</ul>
 </div>
 
 <!--

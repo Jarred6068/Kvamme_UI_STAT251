@@ -34,7 +34,16 @@ always_allow_html: true
   line), then the coefficient of determination (SST/SSE/SSR, r^2) and the start of inference for the slope (the
   population line, conditions, SE of the slope, t-test, CI). The L33 ice cream practice slides (27-28) and summary
   (29) were NOT carried. Sections added: "How well does the line fit?" and "Inference for the slope".
-  Still to come on this page: Fri Dec 4 (the F-test, checking assumptions with residual plots).
+  Lecture 34 stopped after the r^2 practice (slide 18), so inference for the slope moved to Fri Dec 4 (Lecture 35;
+  deck lecture_slides/Week 15/2026/Week15_Lecture35_Slides_12_04_2026.pptx; figures and number checks:
+  assets/make_lecture35_figures.R). Jarred's plan: an r^2 review; inference for association, with H0 framed both as
+  beta = 0 and as rho = 0 (mathematically equivalent in simple linear regression; he explains why) but only the
+  slope test carried out - the full Pearson correlation test is NOT taught and stays optional Extras reading, on no
+  exam; the CI for the slope and a 2010 NL practice (wins on ERA); then the model's assumptions; then, if time,
+  checking them, Q-Q plot first, on Fisher's irises (setosa, well behaved) and Central Park monthly temperatures
+  2008-2017 (a time series, "bad data": not independent, not normal). No F-test (it comes with ANOVA in Week 16).
+  Sections added: "One hypothesis, two ways", "Example: does ERA predict wins?", "Checking the conditions" and the
+  iris and Central Park examples; "Conditions for inference" moved after the tests. The lecture's data sets are also saved as CSVs next to the deck.
   Notation follows the 2024 notes: y = alpha + beta x + epsilon, fitted line y-hat = alpha-hat + beta-hat x.
   Nov 30 2026 reorder (Jarred): open with Cramer V on two shaded tables vs three levels of linear association,
   then covariance (sign + its weaknesses, no covariance example on the slides), r, and the linear model; the
@@ -157,6 +166,26 @@ stopifnot(round(sum((al$scoring - mean(al$scoring))^2), 3) == 4.323, round(sum(r
           round(qt(0.975, 12), 3) == 2.179, round(qt(0.995, 12), 3) == 3.055,
           round(2.179 * 10.90, 2) == 23.75, round(26.07 - 23.75, 2) == 2.32, round(26.07 + 23.75, 2) == 49.82,
           identical(round(unname(confint(fa)[2, ]), 1), c(2.3, 49.8)))
+
+# the correlation test, wins on ERA, and checking the conditions (figures: assets/make_lecture35_figures.R)
+tcor <- function(r, n) r * sqrt(n - 2) / sqrt(1 - r^2)
+stopifnot(round(0.6631 * 3, 4) == 1.9893, round(1 - 0.6631^2, 4) == 0.5603, round(sqrt(1 - 0.6631^2), 4) == 0.7485,
+          round(1.9893 / 0.7485, 2) == 2.66, all.equal(tcor(cor(x3, yF), 11), sx3$coefficients[2, 3]))
+fe <- lm(W ~ ERA, data = nl); se <- summary(fe)
+stopifnot(round(cor(nl$ERA, nl$W), 3) == -0.850, round(0.850 * sqrt(14), 3) == 3.180,
+          round(sqrt(1 - 0.850^2), 4) == 0.5268, round(-3.180 / 0.5268, 2) == -6.04,
+          all.equal(tcor(cor(nl$ERA, nl$W), 16), se$coefficients[2, 3]),
+          round(coef(fe)[[2]], 2) == -19.15, round(coef(fe)[[1]], 2) == 157.45, round(sum(resid(fe)^2), 2) == 483.66,
+          round(sd(nl$ERA), 4) == 0.4782, round(sqrt(483.66 / 14), 3) == 5.878, round(0.4782 * sqrt(15), 4) == 1.8521,
+          round(5.878 / 1.8521, 3) == 3.174, round(se$coefficients[2, 2], 3) == 3.174, round(-19.15 / 3.174, 2) == -6.03,
+          round(qt(0.975, 14), 3) == 2.145, round(qt(0.9995, 14), 3) == 4.140, se$coefficients[2, 4] < 0.001,
+          round(2.145 * 3.174, 2) == 6.81, round(-19.15 - 6.81, 2) == -25.96, round(-19.15 + 6.81, 2) == -12.34)
+se_iris <- subset(iris, Species == 'setosa'); fi <- lm(Sepal.Width ~ Sepal.Length, data = se_iris)
+stopifnot(nrow(se_iris) == 50, round(cor(se_iris$Sepal.Length, se_iris$Sepal.Width), 2) == 0.74,
+          round(coef(fi)[[1]], 2) == -0.57, round(coef(fi)[[2]], 2) == 0.80, round(min(resid(fi)), 2) == -0.72)
+cpt <- read.csv('Data/central_park_temps.csv'); cpt <- subset(cpt, YEAR >= 2008 & YEAR <= 2017)
+tp <- data.frame(m = 1:120, temp = as.vector(t(as.matrix(cpt[, 2:13])))); ft <- lm(temp ~ m, data = tp)
+stopifnot(!anyNA(tp$temp), round(coef(ft)[[1]], 2) == 54.42, round(coef(ft)[[2]], 3) == 0.025)
 ```
 
 This chapter is about two **quantitative** variables measured on the same individuals. The
@@ -165,8 +194,9 @@ described in words as positive or negative, linear or curved, strong or weak. He
 the strength of a linear relationship (the covariance and the correlation coefficient $r$), and then go one step
 further and **fit a straight line** to it, so that one variable can be used to predict the other. That second
 step is **simple linear regression**. Finally we measure how well the line fits (the coefficient of determination
-$r^2$) and ask whether the relationship it describes is real in the population (the $t$-test and confidence interval
-for the slope).
+$r^2$) and ask whether the relationship it describes is real in the population (the $t$-test and
+confidence interval for the slope), and check the conditions behind that inference with
+residual plots.
 
 The textbook sections are
 [OpenStax 12.1](https://openstax.org/books/introductory-statistics-2e/pages/12-1-linear-equations),
@@ -895,51 +925,46 @@ book phrases a prediction as what students with a 73 "will earn ... on average".
 In this language, "**no linear relationship**" is the statement $\beta = 0$: the mean of $y$ is the same at every $x$,
 so knowing $x$ does not help predict $y$.
 
-```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "A rising straight line labelled mu sub y equals alpha plus beta x. At three values of x, labelled x1, x2 and x3, a normal curve is drawn sideways, centred on the line, with a few points scattered along each vertical. The three curves have the same width, labelled same spread, sigma at every x."}
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "A rising straight line labelled mu sub y equals alpha plus beta x. At three values of x, labelled x1, x2 and x3, a normal curve is drawn sideways, centred on the line, with a few points scattered along each vertical. The three curves have the same width, labelled same spread, sigma epsilon at every x."}
 knitr::include_graphics('assets/l34_model.png')
 ```
 
 The model for each observation is the line plus an error, $y_i = \alpha + \beta x_i + \varepsilon_i$. For inference
-we assume the errors are normal with mean 0 and the same standard deviation $\sigma$ at every $x$. Equivalently, at each
+we assume the errors are normal with mean 0 and the same standard deviation $\sigma_\varepsilon$ at every $x$. Equivalently, at each
 $x$,
-$$y \sim N(\alpha + \beta x,\ \sigma) \quad \text{(normal)}.$$
+$$y \sim N(\alpha + \beta x,\ \sigma_\varepsilon) \quad \text{(normal)}.$$
 
-## Conditions for inference
+## One hypothesis, two ways
 
-From the textbook's
-[assumptions for the test](https://openstax.org/books/introductory-statistics-2e/pages/12-4-testing-the-significance-of-the-correlation-coefficient)
-(Figure 12.19 there is the picture above):
-
-> * The relationship between the variables being correlated should be linear. The data points should fall along an
->   approximate straight-line pattern when plotted as $(x, y)$ data points on a scatter plot.
-> * The $y$ values for any particular $x$ value are normally distributed about the line. This implies that there are
->   more $y$ values scattered closer to the line than are scattered farther away. Assumption (1) implies that these
->   normal distributions are centered on the line: the means of these normal distributions of $y$ values lie on the
->   line.
-> * The standard deviations of the population $y$ values about the line are equal for each value of $x$. In other
->   words, each of these normal distributions of $y$ values has the same shape and spread about the line.
-> * The residual errors are mutually independent (no pattern).
-> * The data are produced from a well-designed, random sample or randomized experiment.
-
-In short: **linear**, **normal** about the line, **equal spread** at every $x$, and **independent** observations from a
-random sample or randomized experiment. Because these conditions are about the errors, they are checked with the
-residuals; residual plots for doing that are described in a later section.
+The correlation has a population version too. The **population correlation coefficient** $\rho$ (the Greek letter
+rho) is the correlation between $x$ and $y$ over the whole population, and the sample correlation $r$ estimates it. So
+the null hypothesis of **no linear association** can be written in two ways:
+$$H_0: \beta = 0 \ \ \text{(the population line is flat)} \qquad \text{or} \qquad H_0: \rho = 0 \ \ \text{(no linear
+  association in the population)}.$$
+In simple linear regression, with a single explanatory variable $x$, these say exactly the same thing. The slope and the
+correlation are tied together by
+$$\hat{\beta} = r\,\frac{s_y}{s_x},$$
+so the slope is 0 exactly when the correlation is 0, and a test of one is mathematically equivalent to a test of the
+other: the same test statistic, degrees of freedom and P-value. We carry out the test through the slope, below. (With
+two or more explanatory variables, multiple regression, this equivalence no longer holds.) The version written in terms
+of $r$, the Pearson correlation test, is optional reading under **Resources &rarr; Extras &rarr;
+[The Pearson Correlation Test](misc/Pearson-Correlation-Test.html)**.
 
 ## The standard error of the slope
 
 The test statistic needs the standard error of $\hat{\beta}$, which is built from two pieces.
 
-**The residual standard deviation** $s$ estimates $\sigma$, the typical distance of a point from the line:
-$$s = \sqrt{\frac{SSE}{n - 2}}.$$
+**The residual standard deviation** $s_\varepsilon$ estimates $\sigma_\varepsilon$, the typical distance of a point from the line:
+$$s_\varepsilon = \sqrt{\frac{SSE}{n - 2}}.$$
 It is the standard deviation of the residuals, with $n - 2$ in place of $n - 1$ because the line uses up **two**
 estimated parameters, $\hat{\alpha}$ and $\hat{\beta}$, before we can compute the residuals. (A sample standard
 deviation divides by $n - 1$ for the same reason: it estimates one parameter, $\bar{x}$, first.)
 
 **The standard error of the slope** measures how much $\hat{\beta}$ varies from sample to sample:
-$$SE(\hat{\beta}) = \frac{s}{s_x\sqrt{n - 1}} = \sqrt{\frac{s^2}{\sum (x_i - \bar{x})^2}}.$$
+$$SE(\hat{\beta}) = \frac{s_\varepsilon}{s_x\sqrt{n - 1}} = \sqrt{\frac{s_\varepsilon^2}{\sum (x_i - \bar{x})^2}}.$$
 The slope is pinned down more precisely (a smaller standard error) when
 
-* the points are close to the line (small $s$);
+* the points are close to the line (small $s_\varepsilon$);
 * the $x$ values are spread out (large $s_x$): a line through points spread across a wide range of $x$ is hard to tilt;
 * there is more data (large $n$).
 
@@ -950,7 +975,7 @@ depends on.
 
 The five steps, for the parameter $\beta$:
 
-1. **Assumptions.** The conditions above.
+1. **Assumptions.** The [conditions for inference](#conditions-for-inference) below.
 2. **Hypotheses.** The null value is almost always $\beta_0 = 0$, no linear relationship:
    $$H_0: \beta = 0.$$
    The alternative is usually two-sided, $H_A: \beta \neq 0$ (there is a linear relationship, in either direction).
@@ -993,16 +1018,16 @@ not significant OR if the scatter plot does not show a linear trend, the line sh
 >   third exam score ($x$) and the final exam score ($y$) because the correlation coefficient is significantly
 >   different from zero.
 
-The book states the hypotheses about the population correlation $\rho$ and gets the P-value from a calculator. We test
-the slope instead, by hand; the two tests are the same test (see the note at the end of this example). The numbers
-are $\hat{\beta} = 4.83$, $SSE = 2424.3$, $s_x = 2.857$ and $n = 11$.
+The book states the hypotheses about the population correlation $\rho$ and gets the P-value from a calculator. As
+[One hypothesis, two ways](#one-hypothesis-two-ways) explains, that is the same test as one on the slope, which we do by
+hand here. The numbers are $\hat{\beta} = 4.83$, $SSE = 2424.3$, $s_x = 2.857$ and $n = 11$.
 
 1. **Assumptions.** A random sample of students; the scatterplot looks roughly linear. (With 11 points the normality
    and equal-spread conditions are hard to judge.)
 2. **Hypotheses.** $H_0: \beta = 0$ (the third exam score has no linear relationship with the final exam score);
    $H_A: \beta \neq 0$.
 3. **Test statistic.**
-   $$s = \sqrt{\frac{2424.3}{11 - 2}} = \sqrt{269.37} = 16.41, \qquad
+   $$s_\varepsilon = \sqrt{\frac{2424.3}{11 - 2}} = \sqrt{269.37} = 16.41, \qquad
      SE(\hat{\beta}) = \frac{16.41}{2.857\sqrt{10}} = \frac{16.41}{9.035} = 1.816,$$
    $$t_{obs} = \frac{4.83 - 0}{1.816} = 2.66, \qquad df = 11 - 2 = 9.$$
 4. **P-value.** In the [t-table](misc/t_table.html) row for $df = 9$, $t_{obs} = 2.66$ falls between 2.262 (two-tail
@@ -1017,11 +1042,6 @@ knitr::include_graphics('assets/l34_t_pvalue.png')
 ```
 
 The P-value is the area in both tails: $2(0.013) = 0.026$.
-
-**The same test through $r$.** The book computes its test statistic from the correlation:
-$t = r\sqrt{n - 2}/\sqrt{1 - r^2} = 0.6631\sqrt{9}/\sqrt{1 - 0.4397} = 2.66$. This is always exactly the slope's
-$t_{obs}$, because $\beta = 0$ and $\rho = 0$ say the same thing: a flat population line. The correlation version is
-written up in **Resources &rarr; Extras &rarr; [The Pearson Correlation Test](misc/Pearson-Correlation-Test.html)**.
 
 ## A confidence interval for the slope
 
@@ -1046,7 +1066,7 @@ $s_x = 0.01257$ and $n = 14$. Test at the 0.05 level and give a 95% confidence i
 **Solution.**
 
 1. **Hypotheses.** $H_0: \beta = 0$; $H_A: \beta \neq 0$.
-2. **Standard error.** $s = \sqrt{2.926/12} = 0.4938$ runs per game, and
+2. **Standard error.** $s_\varepsilon = \sqrt{2.926/12} = 0.4938$ runs per game, and
    $$SE(\hat{\beta}) = \frac{0.4938}{0.01257\sqrt{13}} = \frac{0.4938}{0.04532} = 10.90.$$
    (Software, without rounding: 10.89.)
 3. **Test statistic.** $t_{obs} = 26.07/10.90 = 2.39$, with $df = 14 - 2 = 12$.
@@ -1059,6 +1079,139 @@ $s_x = 0.01257$ and $n = 14$. Test at the 0.05 level and give a 95% confidence i
    In the more sensible units of a 0.010 rise in batting average, that is 0.02 to 0.50 more runs per game, on average.
    The interval is very wide, and with only 14 teams and $r^2 = 0.32$ the relationship, though significant, is not
    precisely estimated.
+
+## Example: does ERA predict wins?
+
+The [2010 National League data](#practice-runs-era-and-wins) give a second full example. A team's **ERA** is the
+number of runs its pitchers allow per nine innings, so lower is better, and teams with better pitching seem to win
+more. Fitting wins ($y$) on ERA ($x$) for the 16 teams gives
+$$\hat{y} = 157.45 - 19.15x, \qquad SSE = 483.66, \qquad s_x = 0.4782.$$
+
+**Is there a linear association between ERA and wins?** Test at the 0.05 level.
+
+1. **Hypotheses.** $H_0: \beta = 0$; $H_A: \beta \neq 0$. In terms of the correlation, the same hypotheses are
+   $H_0: \rho = 0$ and $H_A: \rho \neq 0$.
+2. **Standard error.**
+   $$s_\varepsilon = \sqrt{\frac{483.66}{14}} = 5.878, \qquad SE(\hat{\beta}) = \frac{5.878}{0.4782\sqrt{15}} = \frac{5.878}{1.8521}
+     = 3.174.$$
+3. **Test statistic.** $t_{obs} = \dfrac{-19.15 - 0}{3.174} = -6.03$, with $df = 16 - 2 = 14$.
+4. **P-value.** In the $df = 14$ row of the [t-table](misc/t_table.html), $|t_{obs}| = 6.03$ is beyond 4.140, the
+   two-tail 0.001 column, so $\text{P-value} < 0.001$.
+5. **Decision.** The P-value is less than 0.05, so we reject $H_0$: there is strong evidence of a linear association
+   between team ERA and wins. (The 16 teams are a whole season rather than a random sample, so the conclusion is about
+   seasons like this one.)
+
+**How large is the effect?** With $t_{14,\,0.975} = 2.145$, the 95% confidence interval for the slope is
+$$-19.15 \pm 2.145(3.174) = -19.15 \pm 6.81 = (-25.96,\ -12.34).$$
+We are 95% confident that each additional run of ERA goes with between about 12 and 26 fewer wins, on average.
+
+## Conditions for inference
+
+Every test and interval above rests on the regression model, $y = \alpha + \beta x + \varepsilon$ with errors that are
+normal, centred on the line and equally spread (the [model picture](#the-population-regression-line)). From the
+textbook's
+[assumptions for the test](https://openstax.org/books/introductory-statistics-2e/pages/12-4-testing-the-significance-of-the-correlation-coefficient)
+(Figure 12.19 there is the model picture):
+
+> * The relationship between the variables being correlated should be linear. The data points should fall along an
+>   approximate straight-line pattern when plotted as $(x, y)$ data points on a scatter plot.
+> * The $y$ values for any particular $x$ value are normally distributed about the line. This implies that there are
+>   more $y$ values scattered closer to the line than are scattered farther away. Assumption (1) implies that these
+>   normal distributions are centered on the line: the means of these normal distributions of $y$ values lie on the
+>   line.
+> * The standard deviations of the population $y$ values about the line are equal for each value of $x$. In other
+>   words, each of these normal distributions of $y$ values has the same shape and spread about the line.
+> * The residual errors are mutually independent (no pattern).
+> * The data are produced from a well-designed, random sample or randomized experiment.
+
+In short: **linear**, **normal** about the line, **equal spread** at every $x$, and **independent** observations from a
+random sample or randomized experiment. If they fail, the $t$ distribution is no longer the right reference, and the
+P-values and confidence intervals above can be badly wrong.
+
+## Checking the conditions
+
+The conditions are about the errors $\varepsilon$, which we never see. We check them with their estimates, the
+**residuals** $y_i - \hat{y}_i$, using two plots.
+
+**The normal Q&ndash;Q plot** plots each residual against the value a normal distribution would put in its place
+(its *normal quantile*). If the residuals are roughly normal, the points lie close to a straight line.
+
+* Points that bend away from the line, in an **S shape** or a **curve at one end** (skewness), mean the residuals are
+  not normal.
+* A lone point far off the line at either end is an **outlier**.
+
+**The residual plot** puts the residuals on the vertical axis against the fitted values $\hat{y}$ (or against $x$,
+which gives the same picture for one predictor). If the conditions hold, it is a **patternless horizontal band**
+around 0.
+
+* **Linear?** A **curve** in the residual plot means the relationship bends, and a straight line is the wrong model.
+* **Equal spread?** A **fan**, residuals spreading out (or narrowing) as $\hat{y}$ grows, means $\sigma_\varepsilon$ is not the
+  same at every $x$.
+* **Independent?** Mostly this comes from how the data were collected: a random sample or a randomized experiment.
+  But when the data were collected **over time**, plot the residuals in time order. Runs or waves (a residual that
+  predicts the next one) mean the observations are not independent.
+
+The two examples below show a data set that passes these checks and one that fails them.
+
+## Example: Fisher's irises
+
+In the 1930s the botanist Edgar Anderson measured the flowers of three species of iris, and the statistician R. A.
+Fisher made the data famous. Take the 50 flowers of one species, *Iris setosa*, with $x$ = sepal length and $y$ = sepal
+width (both in cm; the sepals are the leaf-like parts under the petals). The first five flowers are
+
+```{r, echo=FALSE}
+tab(data.frame(Flower = 1:5, `Sepal length (cm)` = fmt(se_iris$Sepal.Length[1:5], 1),
+               `Sepal width (cm)` = fmt(se_iris$Sepal.Width[1:5], 1), check.names = FALSE),
+    caption = 'The first 5 of the 50 Iris setosa flowers.')
+```
+
+and the least-squares line is $\hat{y} = -0.57 + 0.80x$, with $r = 0.74$.
+
+```{r, echo=FALSE, out.width='65%', fig.align='center', fig.alt = "Normal Q-Q plot of the 50 iris residuals, residual against normal quantile from about minus 2.3 to 2.3. The points lie close to the straight reference line all the way along, except the lowest residual, about minus 0.72, which sits a little below the line at the far left."}
+knitr::include_graphics('assets/l35_iris_qq.png')
+```
+
+The Q&ndash;Q points follow the straight line closely; only the lowest residual ($-0.72$, a flower with an unusually
+narrow sepal) sits a little off it. The residuals look normal.
+
+```{r, echo=FALSE, out.width='65%', fig.align='center', fig.alt = "Residual plot for the iris line: 50 residuals against fitted sepal widths from about 2.9 to 4.1 cm. The points form an even horizontal band between about minus 0.45 and plus 0.5 around the dashed zero line, with no curve and no fan; one point sits lower, at about minus 0.72."}
+knitr::include_graphics('assets/l35_iris_resid.png')
+```
+
+The residual plot is a patternless band around 0, with no curve and no fan. The flowers were measured separately, so
+independence is reasonable too. The conditions look fine, and inference for this line can be trusted.
+
+## Example: Central Park temperatures
+
+The National Weather Service records the mean temperature in Central Park, New York, every month. Take the 120 months
+from January 2008 to December 2017, with $x$ = month number (1 = January 2008, ..., 120 = December 2017) and $y$ = mean
+temperature in °F:
+
+```{r, echo=FALSE}
+tab(data.frame(Month = paste(month.abb[1:5], 2008), `Month number` = 1:5, `Mean temperature (°F)` = fmt(tp$temp[1:5], 1),
+               check.names = FALSE),
+    caption = 'The first 5 of the 120 months.')
+```
+
+The least-squares line is nearly flat, $\hat{y} = 54.42 + 0.025x$. Data collected over time like this, a **time
+series**, are a classic case where the conditions fail.
+
+```{r, echo=FALSE, out.width='65%', fig.align='center', fig.alt = "Normal Q-Q plot of the 120 temperature residuals, residual against normal quantile from about minus 2.6 to 2.6. The points follow an S shape: in the middle they rise along the reference line, but at both ends they flatten out, staying between about minus 33 and plus 26 while the line runs on to minus 60 and plus 60."}
+knitr::include_graphics('assets/l35_temps_qq.png')
+```
+
+The Q&ndash;Q plot is an **S shape**: both ends flatten away from the line. The residuals pile up near $\pm 20$ (summer
+and winter) with too few in the middle and no long tails, which is not what a normal distribution looks like.
+
+```{r, echo=FALSE, out.width='100%', fig.align='center', fig.alt = "Residuals of the temperature line plotted in time order, against month number from 1 to 120, joined by a thin line. They trace a regular wave that repeats every 12 months, peaking near plus 20 each summer and dipping near minus 20 to minus 30 each winter, ten cycles in all."}
+knitr::include_graphics('assets/l35_temps_resid.png')
+```
+
+Plotted in time order, the residuals trace a **wave that repeats every 12 months**. Each month's residual predicts the
+next (a warm July is followed by a warm August), so the observations are **not independent**, and the straight line
+misses the seasonal pattern entirely, so it is not the right model either. Any $t$-test, P-value or confidence interval
+from this line would be meaningless. Time series need models that allow for this dependence, which are beyond this
+course.
 
 ## Reading regression output from software
 
@@ -1073,9 +1226,10 @@ summary(exam_fit)
 * The `x3` row of the **Coefficients** table is the slope: `Estimate` is $\hat{\beta} = 4.827$, `Std. Error` is
   $SE(\hat{\beta}) = 1.816$, `t value` is $t_{obs} = 2.658$ and `Pr(>|t|)` is the two-sided P-value, 0.026.
 * The `(Intercept)` row is $\hat{\alpha} = -173.51$, with a test of $H_0: \alpha = 0$ that is rarely of interest.
-* `Residual standard error: 16.41 on 9 degrees of freedom` is $s$, with $df = n - 2$.
+* `Residual standard error: 16.41 on 9 degrees of freedom` is $s_\varepsilon$, with $df = n - 2$.
 * `Multiple R-squared: 0.4397` is $r^2$.
-* The last line, the $F$-statistic, is a second test of $H_0: \beta = 0$ (for simple regression, $F = t_{obs}^2$).
+* The last line, the $F$-statistic, is a third test of $H_0: \beta = 0$ (for simple regression, $F = t_{obs}^2$ and
+  the P-value is the same). $F$-tests come up again with the analysis of variance.
 * `confint(exam_fit)` gives the 95% confidence intervals for $\alpha$ and $\beta$.
 
 # Sources
@@ -1088,11 +1242,14 @@ summary(exam_fit)
   only for a scatterplot or gives only graphs, the correlations, lines and residuals here are ours. The coefficient
   of determination is in Section 12.3 (pp. 630&ndash;631) and the significance test, its assumptions and
   Figure 12.19 in Section 12.4 (pp. 631&ndash;635); the book's calculator output for the exam data (Figure 12.14,
-  p. 629) gives $t = 2.658$, $p = 0.026$, $s = 16.41$ and $r^2 = 0.4397$, which match the hand computations here. The
+  p. 629) gives $t = 2.658$, $p = 0.026$, $s = 16.41$ (our $s_\varepsilon$) and $r^2 = 0.4397$, which match the hand computations here. The
   slope test, its standard error and the confidence interval for the slope follow the 2024 course notes.
-* The 2010 National League team statistics are in the course data folder (`Data/NL_team_statistics.csv`). The
-  American League batting data (`Data/AL_team_statistics.csv`) carry over from the 2024 course notes.
-* The guess-the-correlation and cautions scatterplots are simulated (`assets/make_lecture32_figures.R`). The
-  sums-of-squares, "could the slope be luck?", regression-model and P-value figures are drawn by
-  `assets/make_lecture34_figures.R` (the four samples in the luck figure are simulated); the other figures are drawn
-  by `assets/make_lecture33_figures.R`.
+* The 2010 National League and American League team statistics are from A. Agresti, C. A. Franklin and B. Klingenberg (2021),
+  *Statistics: The Art and Science of Learning from Data*, 5th ed., Pearson, Chapter 3 data files
+  ([Art of Stat: data sets for the textbook](https://artofstat.com/datasets)).
+* Fisher's iris data are R's built-in `iris` data set (E. Anderson, 1935, *Bulletin of the American Iris Society* 59,
+  2&ndash;5; R. A. Fisher, 1936, *Annals of Eugenics* 7, 179&ndash;188); only the 50 *Iris setosa* flowers are used. The
+  Central Park monthly mean temperatures are National Weather Service records,
+  January 2008 to December 2017.
+* The ERA, iris and Central Park data used here can be downloaded as CSV files from the
+  [lecture slides page](lecslidesindex.html#lecture-35-friday-december-4).

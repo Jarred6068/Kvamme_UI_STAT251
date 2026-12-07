@@ -1,0 +1,3507 @@
+<!DOCTYPE html>
+
+<html lang="en" xml:lang="en">
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+<meta name="author" content="STAT 251 Section 01" />
+
+
+<title>Week 11 Notes</title>
+
+<script src="site_libs/header-attrs-2.28/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/bootstrap.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/textmate.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+<!--
+  Pre-paint theme resolution. Included via `includes: in_header:` so it lands in
+  <head> and runs synchronously before first paint - that is what prevents a
+  flash of the wrong theme on load.
+
+  We ALWAYS set data-theme (never leave it unset), which lets site.css express
+  dark mode as a plain `:root[data-theme="dark"]` block with no duplicated
+  @media (prefers-color-scheme) rules.
+-->
+<script>
+(function () {
+  var stored = null;
+  // localStorage THROWS (not returns null) in Safari private browsing and in
+  // some file:// contexts - which is exactly how these pages get previewed
+  // locally. An uncaught throw here would leave data-theme unset and kill
+  // every dark-mode rule on the page.
+  try { stored = window.localStorage.getItem('stat251-theme'); } catch (e) { stored = null; }
+
+  var theme = (stored === 'dark' || stored === 'light') ? stored :
+    (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+
+<!--
+  MathJax 4, SVG output, with speech.
+
+  WHY VERSION 4. The pages used to load MathJax 2.7 from mathjax.rstudio.com.
+  Its SVG output is aria-hidden and has no spoken text. The only thing assistive
+  technology got was a hidden MathML copy, which only a screen reader with a math
+  module (NVDA + MathCAT, JAWS, VoiceOver) can voice. Read-aloud tools (Edge and
+  Chrome Read Aloud, Read&Write, Speechify, phone Speak Screen) read nothing, or
+  stray letters, for all ~6,000 expressions on the site. MathJax 4 runs Speech
+  Rule Engine on every expression and attaches a natural-language label, e.g.
+  "P of open paren X is greater than or equal to 2 close paren equals ...",
+  that any text-to-speech tool or screen reader reads.
+
+  WHY SVG. CHTML output (v2 HTML-CSS, and v3 CHTML) prints square-root bars too
+  wide in headless Chrome: on the Exam 1 study guide the bar over
+  sqrt( (1/(n-1)) sum (x_i - xbar)^2 ) ran past the expression into the line
+  above. SVG draws it the right width; re-checked with v4 SVG before switching.
+
+  The script URL itself is set by `mathjax:` in _site.yml and in every
+  per-directory _output.yml (rmarkdown injects it at the end of <body>). This
+  block has to be in <head> so window.MathJax exists before that script runs.
+  Keep the version pinned and the same in all seven places.
+
+  inTabOrder: false. MathJax makes every expression a Tab stop by default (for
+  its keyboard explorer), which put ~300 Tab stops on a single lecture page in
+  front of the links a keyboard user is trying to reach. Screen-reader users
+  still reach every expression in browse mode, and the label is on the
+  expression either way. It is options.a11y, NOT menuOptions.settings - the
+  menu setting is accepted but ignored at startup.
+
+  SVG output inherits currentColor, so both themes are unaffected (see the
+  MathJax rule in assets/brand/site.css).
+-->
+<script>
+window.MathJax = {
+  options: { a11y: { inTabOrder: false } }
+};
+</script>
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+<link rel="stylesheet" href="assets/brand/uidaho-branding.css" type="text/css" />
+<link rel="stylesheet" href="assets/brand/site.css" type="text/css" />
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">STAT251-01</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li>
+  <a href="about.html">About</a>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Syllabus
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="syllabus.html">Course Syllabus</a>
+    </li>
+    <li>
+      <a href="Course_Schedule.html">Course Schedule</a>
+    </li>
+    <li>
+      <a href="sac_schedule.html">SAC Schedule</a>
+    </li>
+    <li>
+      <a href="university_resources.html">University Resources</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Lectures
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Lecture Notes</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="lecturemenu1.html">Week 1</a>
+        </li>
+        <li>
+          <a href="lecturemenu2.html">Week 2</a>
+        </li>
+        <li>
+          <a href="lecturemenu3.html">Week 3</a>
+        </li>
+        <li>
+          <a href="lecturemenu4.html">Weeks 4-5</a>
+        </li>
+        <li>
+          <a href="lecturemenu6.html">Week 6</a>
+        </li>
+        <li>
+          <a href="lecturemenu7.html">Week 7</a>
+        </li>
+        <li>
+          <a href="lecturemenu8.html">Week 8</a>
+        </li>
+        <li>
+          <a href="lecturemenu9.html">Week 9</a>
+        </li>
+        <li>
+          <a href="lecturemenu10.html">Week 10</a>
+        </li>
+        <li>
+          <a href="lecturemenu11.html">Week 11</a>
+        </li>
+        <li>
+          <a href="lecturemenu12.html">Week 12</a>
+        </li>
+        <li>
+          <a href="lecturemenu13.html">Week 13</a>
+        </li>
+        <li>
+          <a href="lecturemenu15.html">Week 15</a>
+        </li>
+      </ul>
+    </li>
+    <li>
+      <a href="lecslidesindex.html">Lecture Slides</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Homeworks
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Assignments</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="homeworks/2026/homework_1_2026.html">Homework 1</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_2_2026.html">Homework 2</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_3_2026.html">Homework 3</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_4_2026.html">Homework 4</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_5_2026.html">Homework 5</a>
+        </li>
+      </ul>
+    </li>
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Solutions</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="homeworks/2026/homework_1_2026_solns.html">Hmwk 1 Solutions</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_2_2026_solns.html">Hmwk 2 Solutions</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_3_2026_solns.html">Hmwk 3 Solutions</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_4_2026_solns.html">Hmwk 4 Solutions</a>
+        </li>
+      </ul>
+    </li>
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Data &amp; PDF Downloads</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="homeworks/homework_downloads.html#hw1">Homework 1</a>
+        </li>
+        <li>
+          <a href="homeworks/homework_downloads.html#hw2">Homework 2</a>
+        </li>
+        <li>
+          <a href="homeworks/homework_downloads.html#hw3">Homework 3</a>
+        </li>
+        <li>
+          <a href="homeworks/homework_downloads.html#hw4">Homework 4</a>
+        </li>
+        <li>
+          <a href="homeworks/homework_downloads.html#hw5">Homework 5</a>
+        </li>
+        <li>
+          <a href="homeworks/homework_downloads.html">All downloads</a>
+        </li>
+      </ul>
+    </li>
+    <li>
+      <a href="homeworks/reading_and_book_problems.html">Reading &amp; Extra Problems</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Exam Study Guides
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="study_guides/exam1_study_guide.html">Exam 1 Study Guide</a>
+    </li>
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Exam 1 Review</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="Review_problems/exam1_review_problems.html">Problems</a>
+        </li>
+        <li>
+          <a href="Review_problems/exam1_review_problems_solns.html">Solutions</a>
+        </li>
+      </ul>
+    </li>
+    <li>
+      <a href="study_guides/exam2_study_guide.html">Exam 2 Study Guide</a>
+    </li>
+    <li>
+      <a href="study_guides/exam3_study_guide.html">Exam 3 Study Guide</a>
+    </li>
+    <li>
+      <a href="study_guides/final_exam_study_guide.html">Final Exam Study Guide</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Course Project
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="project.html">Project Description</a>
+    </li>
+    <li>
+      <a href="project_check.html">Project Check</a>
+    </li>
+    <li>
+      <a href="data.html">Data</a>
+    </li>
+    <li>
+      <a href="example_project_categorical.html">Example Project 1: Categorical</a>
+    </li>
+    <li>
+      <a href="example_project_continuous.html">Example Project 2: Quantitative</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Resources
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="https://stat-tools.jmks-homelab.dev/">Tools/Calculators</a>
+    </li>
+    <li>
+      <a href="sampling_tools.html">Online Sampling Tools</a>
+    </li>
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Tables</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="misc/Z_table.html">Z-table</a>
+        </li>
+        <li>
+          <a href="misc/t_table.html">t-table</a>
+        </li>
+        <li>
+          <a href="misc/chisq_table.html">Chi-square table</a>
+        </li>
+      </ul>
+    </li>
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">R code</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="misc/rcode_examples.html">plotting in R</a>
+        </li>
+        <li>
+          <a href="misc/hp_r_code.html">Functions</a>
+        </li>
+      </ul>
+    </li>
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Extras</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="./misc/Non-Parametric-Tests-For-Two-Samples.html">Non-parametric Tests</a>
+        </li>
+        <li>
+          <a href="./misc/Fisher-Exact-Test.html">Fisher's Exact Test</a>
+        </li>
+        <li>
+          <a href="./misc/Pearson-Correlation-Test.html">The Pearson Correlation Test</a>
+        </li>
+      </ul>
+    </li>
+    <li>
+      <a href="misc/R_download_instructions.html">Downloading R/Rstudio</a>
+    </li>
+  </ul>
+</li>
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+<!--
+  Bypass block (WCAG 2.4.1). Included via `includes: before_body:` so it is the
+  very first thing inside <body> - ahead of the navbar, which is what it skips.
+
+  Every top-level page puts a ~25-link fixed navbar in front of the content, so
+  without this a keyboard or switch user tabs the entire menu on every single
+  page before reaching anything they came for.
+
+  .sr-only / .sr-only-focusable are Bootstrap 3's own classes (already in
+  site_libs/bootstrap-3.3.5) - visually hidden until focused, then revealed.
+  site.css only adds the on-brand painted state and the z-index needed to sit
+  above .navbar-fixed-top.
+
+  The #main-content target does not exist in pandoc's template; a11y.html
+  stamps it onto .main-container at parse time. Both files must ship together.
+-->
+<a href="#main-content" class="sr-only sr-only-focusable skip-link">Skip to main content</a>
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">Week 11 Notes</h1>
+<h4 class="author">STAT 251 Section 01</h4>
+
+</div>
+
+
+<!--
+  SCOPE OF THIS PAGE (Nov 2 2026). Week 11 per Course_Schedule.Rmd (the date source of truth):
+    Mon Nov 2    Lecture 25  the three distributions behind a test (variable, estimate, test
+                             statistic) and why z_obs is a z-score if H0 is true (OpenStax 9.15 as
+                             the number); composite hypotheses (Table 9.1, the 9.20 glass t-test and
+                             the 9.9 bread z-test); types of errors (OpenStax
+                             9.5-9.8) and statistical power (the 9.14 goggles at an assumed true
+                             mean of 16.0 s). Jarred expects some of this to carry over to Wednesday.
+    Wed Nov 4    Lecture 26  confidence intervals and two-sided tests (a generic picture, no example:
+                             the null sets theta0 +/- ME; review of Monday's decision rule), then types
+                             of errors and power (carried over: Lecture 25 stopped after slide 18, the
+                             Try It 9.9 practice); parametric vs non-parametric tests and the sign test
+                             (hypotheses, S ~ Binomial(n, 0.5), E(S) = n/2, SE(S) = sqrt(n)/2, the z
+                             approximation for n/2 >= 15; the couples' ratings from the 2024 notes,
+                             git show 27a60f5:docs/lecturemenu12.Rmd; hypothetical stretching-program
+                             and coffee-blend practice)
+    Fri Nov 6    Lecture 27  a Q&A review (Type I vs II, power, two ways to raise it); power in five
+                             steps (the rebar, adapted from Penn State STAT 415 Example 10.4 with our
+                             alpha = 0.05 and true mean 175); two-sample tests, independent vs dependent
+                             samples; the two-sample z-test for two proportions (pooled p-hat; OpenStax
+                             10.8 hives as the example, 10.9 seat belts and 10.10 EVs as practice; the
+                             COVID manuscripts from the 2024 notes, git show 27a60f5:docs/lecturemenu12.Rmd,
+                             notes only)
+  Jarred moved types of errors and power from Wednesday to Monday, and confidence intervals and
+  the sign test from Monday to Wednesday (Nov 2 2026). The sigma known / unknown tests for a mean
+  carry over from Lecture 24 but have no section here (Jarred: they are on the Week 10 page).
+  Deck: lecture_slides/Week 11/2026/Week11_Lecture25_Slides_11_02_2026.pptx (built from Lecture 24's
+  slides as templates; figures from assets/make_lecture25_figures.R): blank Review, sigma known, sigma
+  unknown, Marco (Try It 9.14, z), first statistics test (9.16, t), then this page through the composite
+  hypotheses; each practice problem has its own story slide. It was 30 slides; after class it was trimmed
+  to the 18 delivered (Nov 4 2026), and slides 19-30 moved to Lecture 26.
+  Deck: lecture_slides/Week 11/2026/Week11_Lecture26_Slides_11_04_2026.pptx (30 slides; figures from
+  assets/make_lecture26_figures.R): a Q&A Review on simple/composite hypotheses and the boundary, the
+  CI-and-two-sided-test picture, the carried slides (types of errors, the decision-vs-truth table, a new
+  errors-and-power picture on the two distributions, errors in context, cell phone owners, power, two new
+  power-vs-n pictures, what raises the power, E. coli, the patient), then the assumptions of the tests so
+  far, "When is a t-test a stretch?", parametric vs non-parametric, four sign test slides (definition,
+  hypotheses, test statistic with E(S)/SE(S)/z, P-value), the couples' data and example, the binomial
+  P-value picture, and the stretching-program and coffee-blend practice.
+  Deck: lecture_slides/Week 11/2026/Week11_Lecture27_Slides_11_06_2026.pptx (19 slides, built from the
+  Lecture 26 slides as templates; figures from assets/make_lecture27_figures.R): Q&A Review, the five
+  power steps, the rebar practice and its picture, one population or two? (Q&A), two-sample tests,
+  independent vs dependent, independent or dependent? (Q&A), then two proportions: notation, hypotheses,
+  the sampling distribution of p1-hat - p2-hat, pooling under H0, assumptions and P-value, the hives data,
+  example and P-value picture, and the seat-belt and EV practice.
+
+  This page replaced the 2024 Week 11 page (git show 320f927:docs/lecturemenu11.Rmd), whose
+  decision-rule framing, error table and power picture it follows. Textbook: OpenStax
+  Introductory Statistics 2e, Sections 9.1-9.5. The notation and five steps match the Week 10 page.
+  The power example's true mean of 16.0 s is our assumption, not the book's.
+-->
+<div id="three-distributions-behind-every-test" class="section level1">
+<h1>Three distributions behind every test</h1>
+<p>Every test so far has quietly used <strong>three different
+distributions</strong>. Most mistakes with tests come from mixing them
+up, so it is worth laying them side by side before going further.</p>
+<p>Take two variables measured on each individual in a sample:</p>
+<ul>
+<li><span class="math inline">\(X\)</span>, a
+<strong>quantitative</strong> variable. For example, <span
+class="math inline">\(X\)</span> = the most weight a college football
+player can bench press, in pounds.</li>
+<li><span class="math inline">\(Y\)</span>, a
+<strong>categorical</strong> variable with two outcomes, recorded as
+<span class="math inline">\(Y = 1\)</span> for a “success” and <span
+class="math inline">\(Y = 0\)</span> otherwise. For example, <span
+class="math inline">\(Y = 1\)</span> if a household has three cell
+phones.</li>
+</ul>
+<p><strong>1. The distribution of the variable.</strong> This is how the
+values of <span class="math inline">\(X\)</span> (or <span
+class="math inline">\(Y\)</span>) are spread across the whole
+<strong>population</strong>, one individual at a time.</p>
+<ul>
+<li><span class="math inline">\(X\)</span> has a population mean <span
+class="math inline">\(\mu\)</span> and a population standard deviation
+<span class="math inline">\(\sigma\)</span>. Its shape can be anything:
+normal, skewed, lumpy. When it is normal, we write <span
+class="math display">\[X \sim N(\mu, \sigma) \qquad
+\text{(normal)}\]</span> read “<span class="math inline">\(X\)</span>
+follows a normal distribution with mean <span
+class="math inline">\(\mu\)</span> and standard deviation <span
+class="math inline">\(\sigma\)</span>”.</li>
+<li><span class="math inline">\(Y\)</span> has only two values, so its
+whole distribution is two probabilities: <span
+class="math display">\[P(Y = 1) = p, \qquad P(Y = 0) = 1 - p\]</span>
+Recall, this is called a <strong>Bernoulli</strong> distribution,
+written <span class="math inline">\(Y \sim
+\text{Bernoulli}(p)\)</span>.</li>
+</ul>
+<p><strong>2. The sampling distribution of the estimate.</strong> We
+estimate <span class="math inline">\(\mu\)</span> with <span
+class="math inline">\(\bar{x}\)</span> and <span
+class="math inline">\(p\)</span> with <span
+class="math inline">\(\hat{p}\)</span>, both computed from a sample of
+size <span class="math inline">\(n\)</span>. A different sample gives a
+different <span class="math inline">\(\bar{x}\)</span> or <span
+class="math inline">\(\hat{p}\)</span>, and the sampling distribution
+(Week 8) describes how they vary from sample to sample.</p>
+<ul>
+<li>The sample mean is <span class="math display">\[\bar{x} \sim
+N\left(\mu, \frac{\sigma}{\sqrt{n}}\right) \qquad
+\text{(normal)}\]</span> exactly if <span
+class="math inline">\(X\)</span> is normal, and approximately when <span
+class="math inline">\(n \geq 30\)</span> whatever the shape of <span
+class="math inline">\(X\)</span> (the Central Limit Theorem).</li>
+<li>The sample proportion is approximately <span
+class="math display">\[\hat{p} \sim N\left(p,
+\sqrt{\frac{p(1-p)}{n}}\right) \qquad \text{(normal)}\]</span> when
+<span class="math inline">\(np \geq 15\)</span> and <span
+class="math inline">\(n(1-p) \geq 15\)</span>.</li>
+</ul>
+<p><strong>3. The distribution of the test statistic, if <span
+class="math inline">\(H_0\)</span> is true.</strong> A test standardizes
+the estimate, using the <strong>null value</strong> in place of the
+unknown parameter. If <span class="math inline">\(H_0\)</span> is true,
+the result has a distribution we know exactly, so we can say how
+surprising our sample is: <span class="math display">\[z_{obs} =
+\frac{\bar{x} - \mu_0}{\sigma/\sqrt{n}} \sim N(0, 1) \qquad z_{obs} =
+\frac{\hat{p} - p_0}{\sqrt{p_0(1-p_0)/n}} \sim N(0, 1) \qquad
+\text{(standard normal)}\]</span> <span class="math display">\[t_{obs} =
+\frac{\bar{x} - \mu_0}{s/\sqrt{n}} \sim t(n - 1) \qquad
+\text{(Student&#39;s } t \text{ with } df = n - 1\text{)}\]</span> The
+subscript “obs” (observed) marks the test statistic computed from our
+sample. It keeps it apart from a <strong>critical value</strong> such as
+<span class="math inline">\(Z_{1-\alpha/2}\)</span> (two-sided) or <span
+class="math inline">\(Z_{1-\alpha}\)</span> (upper-tailed), which comes
+from the table and not from the data. For example, <span
+class="math inline">\(Z_{1-\alpha} = Z_{0.95} = 1.645\)</span> when
+<span class="math inline">\(\alpha = 0.05\)</span>.</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+</th>
+<th style="text-align:left;">
+Quantitative <span class="math inline">\(X\)</span>: the mean
+</th>
+<th style="text-align:left;">
+Categorical <span class="math inline">\(Y\)</span>: the proportion
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+<strong>1. the variable</strong> (one individual)
+</td>
+<td style="text-align:left;">
+mean <span class="math inline">\(\mu\)</span>, SD <span
+class="math inline">\(\sigma\)</span>, any shape;<br>if normal, <span
+class="math inline">\(X \sim N(\mu, \sigma)\)</span> (normal)
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(Y \sim
+\text{Bernoulli}(p)\)</span>:<br><span class="math inline">\(P(Y = 1) =
+p\)</span>, <span class="math inline">\(P(Y = 0) = 1 - p\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<strong>2. the estimate</strong> (one sample of size <span
+class="math inline">\(n\)</span>)
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(\bar{x} \sim N(\mu,
+\sigma/\sqrt{n})\)</span> (normal),<br>if <span
+class="math inline">\(X\)</span> is normal or <span
+class="math inline">\(n \geq 30\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(\hat{p} \sim N\left(p,
+\sqrt{p(1-p)/n}\right)\)</span> (normal),<br>if <span
+class="math inline">\(np \geq 15\)</span> and <span
+class="math inline">\(n(1-p) \geq 15\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<strong>3. the test statistic</strong>, if <span
+class="math inline">\(H_0\)</span> is true
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(\sigma\)</span> known: <span
+class="math inline">\(z_{obs} = \dfrac{\bar{x} - \mu_0}{\sigma/\sqrt{n}}
+\sim N(0, 1)\)</span> (standard normal)<br><span
+class="math inline">\(\sigma\)</span> unknown: <span
+class="math inline">\(t_{obs} = \dfrac{\bar{x} - \mu_0}{s/\sqrt{n}} \sim
+t(n - 1)\)</span> (Student’s <span class="math inline">\(t\)</span>)
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(z_{obs} = \dfrac{\hat{p} -
+p_0}{\sqrt{p_0(1-p_0)/n}} \sim N(0, 1)\)</span> (standard normal)
+</td>
+</tr>
+</tbody>
+</table>
+<p>Here are the three, side by side, for a quantitative <span
+class="math inline">\(X\)</span> (top row) and a two-outcome <span
+class="math inline">\(Y\)</span> (bottom row). The estimate and
+test-statistic panels are drawn as if <span
+class="math inline">\(H_0\)</span> is true.</p>
+<p><img src="lecturemenu11_files/figure-html/unnamed-chunk-2-1.png" alt="Six panels in two rows. Top row: first, the distribution of X, a slightly right-skewed curve with its mean mu marked; second, the sampling distribution of the mean, x-bar, a normal curve centred at mu and much narrower than the distribution of X, on the same axis; third, the distribution of the test statistic z_obs, the standard normal curve centred at 0. Bottom row: first, the distribution of Y, Bernoulli with parameter p, two bars, P of Y = 0 equal to 1 minus p and P of Y = 1 equal to p; second, the sampling distribution of the sample proportion, p-hat, a normal curve centred at p; third, the same standard normal curve for z_obs." width="1056" style="display: block; margin: auto;" /></p>
+<p>Three things to notice:</p>
+<ul>
+<li><strong>The estimate varies much less than the variable.</strong>
+Panels 1 and 2 of the top row share an axis: one individual’s <span
+class="math inline">\(X\)</span> can land far from <span
+class="math inline">\(\mu\)</span>, but the mean of <span
+class="math inline">\(n\)</span> of them stays close. That is the <span
+class="math inline">\(\sqrt{n}\)</span> in <span
+class="math inline">\(\sigma/\sqrt{n}\)</span>.</li>
+<li><strong>The variable does not have to be normal.</strong> <span
+class="math inline">\(X\)</span> is skewed, and <span
+class="math inline">\(Y\)</span> is two bars, nothing like a bell. Their
+estimates <span class="math inline">\(\bar{x}\)</span> and <span
+class="math inline">\(\hat{p}\)</span> are still close to normal when
+<span class="math inline">\(n\)</span> is large (the Central Limit
+Theorem).</li>
+<li><strong>The last panel is the same in both rows.</strong>
+Standardizing removes the units and the null value, so every <span
+class="math inline">\(z_{obs}\)</span> ends on the same standard normal
+curve, and one <span class="math inline">\(z\)</span>-table serves them
+all. A <span class="math inline">\(t_{obs}\)</span> ends on a <span
+class="math inline">\(t\)</span> curve instead, which depends only on
+<span class="math inline">\(df\)</span>.</li>
+</ul>
+<p>The <strong>P-value is always an area under the third
+distribution</strong>: the distribution of the test statistic when <span
+class="math inline">\(H_0\)</span> is true.</p>
+<div id="why-the-test-statistic-is-standard-normal-when-h_0-is-true"
+class="section level2">
+<h2>Why the test statistic is standard normal when <span
+class="math inline">\(H_0\)</span> is true</h2>
+<p>Recall the <strong>z-score</strong> from Week 6. To standardize a
+value, subtract the <strong>mean of its distribution</strong> and divide
+by the <strong>standard deviation of its distribution</strong>: <span
+class="math display">\[z = \frac{\text{value} -
+\text{mean}}{\text{SD}}\]</span> If the value comes from a normal
+distribution, its z-score follows <span class="math inline">\(N(0,
+1)\)</span> (standard normal). Every normal curve turns into the same
+standard normal curve once we measure in SDs from its centre.</p>
+<p>Now look at the test statistic for a mean, one piece at a time.</p>
+<ul>
+<li>The value we standardize is <span
+class="math inline">\(\bar{x}\)</span>. Its distribution is <span
+class="math inline">\(\bar{x} \sim N(\mu,
+\sigma/\sqrt{n})\)</span>.</li>
+<li><strong>If <span class="math inline">\(H_0\)</span> is
+true</strong>, then <span class="math inline">\(\mu = \mu_0\)</span>, so
+<span class="math inline">\(\bar{x} \sim N(\mu_0,
+\sigma/\sqrt{n})\)</span>. The mean of its distribution is <span
+class="math inline">\(\mu_0\)</span>, and its SD is <span
+class="math inline">\(\sigma/\sqrt{n}\)</span>.</li>
+<li>So the test statistic is exactly the z-score of <span
+class="math inline">\(\bar{x}\)</span>: <span
+class="math display">\[z_{obs} = \frac{\bar{x} - \mu_0}{\sigma/\sqrt{n}}
+= \frac{\text{value} - \text{its mean if } H_0 \text{ is
+true}}{\text{its SD}} \sim N(0, 1) \qquad \text{(standard
+normal)}\]</span></li>
+</ul>
+<p>The proportion works the same way. If <span
+class="math inline">\(H_0\)</span> is true, <span
+class="math inline">\(p = p_0\)</span>, so <span
+class="math inline">\(\hat{p} \sim N\left(p_0,
+\sqrt{p_0(1-p_0)/n}\right)\)</span>, and <span
+class="math display">\[z_{obs} = \frac{\hat{p} -
+p_0}{\sqrt{p_0(1-p_0)/n}} \sim N(0, 1) \qquad \text{(standard
+normal)}\]</span> is the z-score of <span
+class="math inline">\(\hat{p}\)</span>. This is why the standard error
+in a test uses <span class="math inline">\(p_0\)</span> and not <span
+class="math inline">\(\hat{p}\)</span>: if <span
+class="math inline">\(H_0\)</span> is true, <span
+class="math inline">\(\sqrt{p_0(1-p_0)/n}\)</span> <strong>is</strong>
+the SD of <span class="math inline">\(\hat{p}\)</span>.</p>
+<p><strong>A number to hold on to: the bench press.</strong> <em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/9-5-additional-information-and-full-hypothesis-test-examples">OpenStax
+Introductory Statistics 2e, Section 9.5, Example 9.15</a>.</em></p>
+<blockquote>
+<p>A college football coach records the mean weight that his players can
+bench press as <strong>275 pounds</strong>, with a standard deviation of
+<span class="math inline">\(\sigma = 55\)</span> pounds. Three of the
+players think the mean is more than that. They ask <strong>30</strong>
+of their teammates for their estimated maximum bench press. The answers
+range from 205 to 385 pounds; the weights, with the number of players
+giving each in parentheses, are 205 (3), 215 (3), 225 (1), 241 (2), 252
+(2), 265 (2), 275 (2), 313 (2), 316 (5), 338 (2), 341 (1), 345 (2), 368
+(2), 385 (1). Using a 2.5% significance level, test whether the mean
+bench press is more than 275 pounds.</p>
+</blockquote>
+<p>The hypotheses are <span class="math inline">\(H_0: \mu =
+275\)</span> and <span class="math inline">\(H_A: \mu &gt; 275\)</span>,
+and the 30 weights add up to 8,585 pounds, so <span
+class="math inline">\(\bar{x} = 8{,}585/30 \approx 286.17\)</span>
+pounds.</p>
+<ul>
+<li><strong>If <span class="math inline">\(H_0\)</span> is
+true</strong>, the mean of 30 players follows <span
+class="math display">\[\bar{x} \sim N\left(275,
+\frac{55}{\sqrt{30}}\right) = N(275, 10.04) \qquad
+\text{(normal)}\]</span></li>
+<li>The players’ mean, <span class="math inline">\(\bar{x} =
+286.17\)</span>, sits this many SDs above the centre of that curve:
+<span class="math display">\[\frac{286.17 - 275}{10.04} \approx
+1.11\]</span></li>
+<li>That z-score <strong>is</strong> the test statistic: <span
+class="math inline">\(z_{obs} = 1.11\)</span>, and if <span
+class="math inline">\(H_0\)</span> is true, <span
+class="math inline">\(z_{obs} \sim N(0, 1)\)</span> (standard
+normal).</li>
+</ul>
+<p>To finish the test, the P-value is <span class="math inline">\(P(Z
+\geq 1.11 \mid H_0 \text{ true}) = 1 - 0.8665 = 0.1335\)</span> (the
+book’s calculator, without rounding <span
+class="math inline">\(z_{obs}\)</span>, gives 0.1331). Since <span
+class="math inline">\(0.1335 \geq 0.025\)</span>, <strong>do not reject
+<span class="math inline">\(H_0\)</span></strong>: at the 2.5% level,
+the data are not convincing evidence that the mean bench press is more
+than 275 pounds.</p>
+<p><strong>What if <span class="math inline">\(H_0\)</span> is
+false?</strong> Then the true mean <span
+class="math inline">\(\mu\)</span> is not <span
+class="math inline">\(\mu_0\)</span>, and subtracting <span
+class="math inline">\(\mu_0\)</span> subtracts the wrong centre. <span
+class="math inline">\(z_{obs}\)</span> is still normal with SD 1, but
+its centre moves to <span class="math inline">\((\mu -
+\mu_0)/(\sigma/\sqrt{n})\)</span>, away from 0. That is why a <span
+class="math inline">\(z_{obs}\)</span> far from 0 is evidence against
+<span class="math inline">\(H_0\)</span>: it is the kind of value we
+expect when the curve has shifted. (This shifted curve comes back in the
+section on power.)</p>
+<p><strong>Why <span class="math inline">\(t_{obs}\)</span> is not a
+z-score.</strong> With <span class="math inline">\(\sigma\)</span>
+unknown, we divide by <span class="math inline">\(s/\sqrt{n}\)</span>
+instead. But <span class="math inline">\(s\)</span> is an estimate that
+changes from sample to sample, so we are not dividing by the true SD of
+<span class="math inline">\(\bar{x}\)</span>. That extra uncertainty
+spreads the statistic out, and if <span
+class="math inline">\(H_0\)</span> is true it follows <span
+class="math display">\[t_{obs} = \frac{\bar{x} - \mu_0}{s/\sqrt{n}} \sim
+t(n - 1) \qquad \text{(Student&#39;s } t \text{ with } df = n -
+1\text{)}\]</span> which has heavier tails than <span
+class="math inline">\(N(0, 1)\)</span> and gets closer to it as <span
+class="math inline">\(n\)</span> grows.</p>
+</div>
+</div>
+<div id="composite-hypotheses" class="section level1">
+<h1>Composite hypotheses</h1>
+<p>So far every null hypothesis has named a single value of the
+parameter: <span class="math inline">\(H_0: \mu = 275\)</span>, <span
+class="math inline">\(H_0: p = 0.5\)</span>. A hypothesis that
+<strong>completely specifies</strong> the parameter like this is called
+a <strong>simple</strong> hypothesis.</p>
+<p>Often, though, the “nothing interesting” story does not pin the
+parameter down to one value. If the claim is that a glass conducts
+electricity <strong>better</strong> than 1 (the glass example below),
+then a mean of exactly 1 is not the only way for the claim to be wrong:
+0.99, 0.95 or 0.80 would be just as disappointing. The null has to
+include all of them, <span class="math inline">\(H_0: \mu \leq
+1\)</span>. A hypothesis that allows a whole <strong>range</strong> of
+values, because the value of the parameter is not completely specified,
+is called a <strong>composite</strong> hypothesis.</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+If <span class="math inline">\(H_A\)</span> is
+</th>
+<th style="text-align:left;">
+the simple null is
+</th>
+<th style="text-align:left;">
+the composite null is
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(\theta &gt; \theta_0\)</span> (upper-tailed)
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(H_0: \theta = \theta_0\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(H_0: \theta \leq \theta_0\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(\theta &lt; \theta_0\)</span> (lower-tailed)
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(H_0: \theta = \theta_0\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(H_0: \theta \geq \theta_0\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(\theta \neq \theta_0\)</span> (two-sided)
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(H_0: \theta = \theta_0\)</span>
+</td>
+<td style="text-align:left;">
+(none)
+</td>
+</tr>
+</tbody>
+</table>
+<p>Here <span class="math inline">\(\theta\)</span> stands for whichever
+parameter we are testing, <span class="math inline">\(\mu\)</span> or
+<span class="math inline">\(p\)</span>. Two rules follow from this
+(summarized in OpenStax Table 9.1):</p>
+<ul>
+<li><strong><span class="math inline">\(H_0\)</span> always contains the
+equals sign</strong> (<span class="math inline">\(=\)</span>, <span
+class="math inline">\(\leq\)</span> or <span
+class="math inline">\(\geq\)</span>). <strong><span
+class="math inline">\(H_A\)</span> never does</strong> (<span
+class="math inline">\(\neq\)</span>, <span
+class="math inline">\(&gt;\)</span> or <span
+class="math inline">\(&lt;\)</span>).</li>
+<li>Together, <span class="math inline">\(H_0\)</span> and <span
+class="math inline">\(H_A\)</span> cover <strong>every</strong> possible
+value of the parameter. With <span class="math inline">\(H_A: \mu &gt;
+1\)</span>, the composite null <span class="math inline">\(H_0: \mu \leq
+1\)</span> is “everything else”.</li>
+</ul>
+<div id="when-is-a-composite-null-the-right-one" class="section level2">
+<h2>When is a composite null the right one?</h2>
+<p>A composite null is the honest way to write a
+<strong>one-sided</strong> claim, where the “nothing interesting” story
+is a whole range of values, not one point. Listen for the words:</p>
+<ul>
+<li>“<strong>at least</strong>”, “<strong>no less than</strong>” <span
+class="math inline">\(\rightarrow\)</span> <span
+class="math inline">\(H_0\)</span> uses <span
+class="math inline">\(\geq\)</span>;</li>
+<li>“<strong>at most</strong>”, “<strong>no more than</strong>” <span
+class="math inline">\(\rightarrow\)</span> <span
+class="math inline">\(H_0\)</span> uses <span
+class="math inline">\(\leq\)</span>.</li>
+</ul>
+<p>Some examples (from <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/9-1-null-and-alternative-hypotheses">OpenStax
+Section 9.1</a> and <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/9-2-outcomes-and-the-type-i-and-type-ii-errors">Section
+9.2</a>):</p>
+<p>For each one, name the parameter in words, then write <span
+class="math inline">\(H_0\)</span> and <span
+class="math inline">\(H_A\)</span>. (The book gives each claim in one
+sentence; the setup around it is ours, so there is a story to test.)</p>
+<p><strong>Voter turnout (Example 9.1).</strong> A county election
+official reports that <strong>no more than 30%</strong> of the
+registered voters in Santa Clara County voted in the primary election. A
+local newspaper suspects turnout was <strong>higher</strong>, and
+surveys a random sample of registered voters.</p>
+<ul>
+<li><em>Parameter:</em> <span class="math inline">\(p\)</span> = the
+proportion of <strong>all</strong> registered voters in the county who
+voted in the primary.</li>
+<li><em>Hypotheses:</em> the official’s figure, “30% or less”, is the
+null: <span class="math inline">\(H_0: p \leq 0.30\)</span>. The
+newspaper’s suspicion is the alternative: <span
+class="math inline">\(H_A: p &gt; 0.30\)</span>. Composite,
+<strong>upper-tailed</strong>, tested at <span class="math inline">\(p_0
+= 0.30\)</span>.</li>
+</ul>
+<p><strong>Time to graduate (Example 9.3).</strong> College students are
+often told a degree takes <strong>five years</strong>, on average. An
+advising office believes its students finish <strong>faster</strong>,
+and records how long a random sample of recent graduates took to
+graduate.</p>
+<ul>
+<li><em>Parameter:</em> <span class="math inline">\(\mu\)</span> = the
+mean time to graduate for <strong>all</strong> of the college’s
+students.</li>
+<li><em>Hypotheses:</em> the office’s claim, “less than 5 years”, is the
+alternative, <span class="math inline">\(H_A: \mu &lt; 5\)</span>.
+Taking exactly 5 years or longer are both “not less than 5”, so <span
+class="math inline">\(H_0: \mu \geq 5\)</span>. Composite,
+<strong>lower-tailed</strong>, tested at <span
+class="math inline">\(\mu_0 = 5\)</span>.</li>
+</ul>
+<p><strong>A cure-rate claim (Example 9.8).</strong> A drug company
+advertises that its experimental drug cures <strong>at least
+75%</strong> of men with prostate cancer. An independent research group
+suspects the true cure rate is <strong>lower</strong>, and follows a
+random sample of patients who took the drug.</p>
+<ul>
+<li><em>Parameter:</em> <span class="math inline">\(p\)</span> = the
+proportion of <strong>all</strong> men with prostate cancer who are
+cured by the drug.</li>
+<li><em>Hypotheses:</em> the company’s claim, “75% or more”, is the
+null: <span class="math inline">\(H_0: p \geq 0.75\)</span>. The
+research group’s suspicion is the alternative: <span
+class="math inline">\(H_A: p &lt; 0.75\)</span>. Composite,
+<strong>lower-tailed</strong>, tested at <span class="math inline">\(p_0
+= 0.75\)</span>.</li>
+</ul>
+<p>A two-sided test <strong>never</strong> has a composite null: if
+<span class="math inline">\(H_A\)</span> is <span
+class="math inline">\(\theta \neq \theta_0\)</span>, the only value left
+for <span class="math inline">\(H_0\)</span> is <span
+class="math inline">\(\theta = \theta_0\)</span>.</p>
+</div>
+<div id="example-the-conductivity-of-glass-a-composite-null"
+class="section level2">
+<h2>Example: the conductivity of glass (a composite null)</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/9-5-additional-information-and-full-hypothesis-test-examples">OpenStax
+Introductory Statistics 2e, Section 9.5, Example 9.20</a>.</em></p>
+<blockquote>
+<p>The National Institute of Standards and Technology provides exact
+data on conductivity properties of materials. Following are conductivity
+measurements for <strong>11</strong> randomly selected pieces of a
+particular type of glass:</p>
+<p>1.11, 1.07, 1.11, 1.07, 1.12, 1.08, 0.98, 0.98, 1.02, 0.95, 0.95</p>
+<p>Is there convincing evidence that the average conductivity of this
+type of glass is <strong>greater than one</strong>? Use a significance
+level of 0.05. Assume the population is normal.</p>
+</blockquote>
+<p>Only the data are given, so <span
+class="math inline">\(\sigma\)</span> is unknown and this is a <span
+class="math inline">\(t\)</span>-test.</p>
+<p><strong>Question:</strong> At <span class="math inline">\(\alpha =
+0.05\)</span>, is the mean conductivity of this glass greater than
+1?</p>
+<ol style="list-style-type: decimal">
+<li><strong>Assumptions.</strong> A random sample of 11 pieces. <span
+class="math inline">\(n\)</span> is small, but the population is normal,
+so the test works. <span class="math inline">\(\sigma\)</span> is
+unknown, so we use a <span class="math inline">\(t\)</span>-test.</li>
+<li><strong>Hypotheses.</strong> <span
+class="math inline">\(\mu\)</span> = the mean conductivity of all glass
+of this type. The claim “greater than 1” is the alternative, <span
+class="math inline">\(H_A: \mu &gt; 1\)</span>, and the null is
+everything else, a composite null: <span class="math inline">\(H_0: \mu
+\leq 1\)</span>. The test is <strong>upper-tailed</strong>, and it is
+done at the boundary, <span class="math inline">\(\mu_0 = 1\)</span>
+(the next section explains why).</li>
+<li><strong>Test statistic.</strong> From the data, <span
+class="math inline">\(\bar{x} = 1.04\)</span> and <span
+class="math inline">\(s = 0.0659\)</span>. <span
+class="math display">\[SE = \frac{s}{\sqrt{n}} =
+\frac{0.0659}{\sqrt{11}} \approx 0.0199\]</span> <span
+class="math display">\[t_{obs} = \frac{\bar{x} - \mu_0}{SE} = \frac{1.04
+- 1}{0.0199} \approx 2.01, \qquad df = 11 - 1 = 10\]</span></li>
+<li><strong>P-value.</strong> In row 10 of the <a
+href="misc/t_table.html"><span
+class="math inline">\(t\)</span>-table</a>, <span
+class="math inline">\(1.812 &lt; 2.01 &lt; 2.228\)</span>. Those columns
+have upper-tail areas 0.05 and 0.025, so <span
+class="math display">\[0.025 &lt; P(T \geq 2.01 \mid \mu = 1) &lt;
+0.05\]</span> Software gives 0.036.</li>
+<li><strong>Decision.</strong> The P-value is below <span
+class="math inline">\(\alpha = 0.05\)</span>: <strong>reject <span
+class="math inline">\(H_0\)</span></strong>. The data are convincing
+evidence that the mean conductivity of this glass is greater than
+1.</li>
+</ol>
+</div>
+<div id="how-do-we-test-a-composite-null" class="section level2">
+<h2>How do we test a composite null?</h2>
+<p>There is a catch. To compute a test statistic we need
+<strong>one</strong> null value, but <span class="math inline">\(H_0:
+\mu \leq 1\)</span> has infinitely many: 1, 0.99, 0.98, and so on. Which
+one goes into the formula?</p>
+<p><strong>Answer: the boundary value, <span class="math inline">\(\mu_0
+= 1\)</span>.</strong> The test statistic and P-value are computed
+exactly as if the null were <span class="math inline">\(H_0: \mu =
+1\)</span>, as in the glass example. Here is why. The glass data have
+<span class="math inline">\(\bar{x} = 1.04\)</span>. Look at the P-value
+for three values that are all inside <span class="math inline">\(H_0:
+\mu \leq 1\)</span>:</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+if the true mean were
+</th>
+<th style="text-align:left;">
+<span class="math inline">\(t_{obs}\)</span>
+</th>
+<th style="text-align:left;">
+P-value <span class="math inline">\(P(T \geq t_{obs})\)</span>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(\mu = 0.98\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\((1.04 - 0.98)/0.0199 = 3.02\)</span>
+</td>
+<td style="text-align:left;">
+0.0064
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(\mu = 0.99\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\((1.04 - 0.99)/0.0199 = 2.51\)</span>
+</td>
+<td style="text-align:left;">
+0.0155
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(\mu = 1.00\)</span> (the boundary)
+</td>
+<td style="text-align:left;">
+<span class="math inline">\((1.04 - 1.00)/0.0199 = 2.01\)</span>
+</td>
+<td style="text-align:left;">
+0.0361
+</td>
+</tr>
+</tbody>
+</table>
+<p><img src="lecturemenu11_files/figure-html/unnamed-chunk-5-1.png" alt="Three panels, one for each of three true means allowed by H0: mu at most 1, namely 0.98, 0.99 and 1.00. Each shows the t curve for x-bar of the glass, standard error 0.0199, centred at that mean, with a red vertical line at the observed x-bar of 1.04 and the area to its right shaded as the P-value. The shaded area is tiny at 0.98 (P-value 0.0064), larger at 0.99 (0.0155) and largest at 1.00, the boundary (0.0361)." width="1056" style="display: block; margin: auto;" /></p>
+<p>The farther the true mean is <strong>below</strong> 1, the less
+likely a sample mean as high as 1.04 becomes, so the P-value shrinks.
+The <strong>largest</strong> P-value in <span
+class="math inline">\(H_0\)</span> is at the boundary, <span
+class="math inline">\(\mu = 1\)</span>. So:</p>
+<ul>
+<li>If we reject at the boundary (P-value <span
+class="math inline">\(&lt; \alpha\)</span> there), the P-value is even
+smaller for every other value in <span
+class="math inline">\(H_0\)</span>, so we reject all of <span
+class="math inline">\(H_0\)</span> at once.</li>
+<li>The boundary is the <strong>hardest</strong> case to reject, so
+testing there is the cautious choice. It also means the chance of
+wrongly rejecting is <strong>at most</strong> <span
+class="math inline">\(\alpha\)</span>, whichever value in <span
+class="math inline">\(H_0\)</span> is the truth.</li>
+</ul>
+<p>That is also why many researchers write <span
+class="math inline">\(H_0: \mu = 1\)</span> even when they mean <span
+class="math inline">\(H_0: \mu \leq 1\)</span>: <strong>the calculation
+and the decision are identical.</strong> The composite version says more
+honestly what we would conclude if we do not reject: “the mean could be
+1 <strong>or less</strong>”.</p>
+</div>
+<div id="example-the-bakers-bread-a-composite-null"
+class="section level2">
+<h2>Example: the baker’s bread (a composite null)</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/9-4-rare-events-the-sample-decision-and-conclusion">OpenStax
+Introductory Statistics 2e, Section 9.4, Example 9.9</a>.</em></p>
+<blockquote>
+<p>Suppose a baker claims that his bread height is <strong>more than 15
+cm</strong>, on average. Several of his customers do not believe him. To
+persuade his customers that he is right, the baker decides to do a
+hypothesis test. He bakes <strong>10</strong> loaves of bread. The mean
+height of the sample loaves is <strong>17 cm</strong>. The baker knows
+from baking hundreds of loaves of bread that the standard deviation for
+the height is <span class="math inline">\(\sigma = 0.5\)</span> cm, and
+the distribution of heights is normal.</p>
+</blockquote>
+<p>The book gives no significance level, so we use the usual <span
+class="math inline">\(\alpha = 0.05\)</span>.</p>
+<p><strong>Question:</strong> At <span class="math inline">\(\alpha =
+0.05\)</span>, do the data back up the baker’s claim?</p>
+<ol style="list-style-type: decimal">
+<li><strong>Assumptions.</strong> We treat the 10 loaves as a random
+sample of his bread. The heights are normal, so <span
+class="math inline">\(n = 10\)</span> is enough. <span
+class="math inline">\(\sigma = 0.5\)</span> is known, so we use a <span
+class="math inline">\(z\)</span>-test.</li>
+<li><strong>Hypotheses.</strong> <span
+class="math inline">\(\mu\)</span> = the mean height of all of the
+baker’s loaves. The claim “more than 15 cm” is the alternative, <span
+class="math inline">\(H_A: \mu &gt; 15\)</span>. The customers’ view is
+everything else, “15 cm <strong>or less</strong>”, so the null is
+composite: <span class="math inline">\(H_0: \mu \leq 15\)</span>. The
+test is <strong>upper-tailed</strong>, done at the boundary <span
+class="math inline">\(\mu_0 = 15\)</span>.</li>
+<li><strong>Test statistic.</strong> <span class="math display">\[SE =
+\frac{\sigma}{\sqrt{n}} = \frac{0.5}{\sqrt{10}} \approx 0.1581\]</span>
+<span class="math display">\[z_{obs} = \frac{\bar{x} - \mu_0}{SE} =
+\frac{17 - 15}{0.1581} \approx 12.65\]</span> The sample mean is more
+than 12 standard errors above 15 cm.</li>
+<li><strong>P-value.</strong> <span class="math inline">\(P(Z \geq 12.65
+\mid \mu = 15)\)</span> is far off the end of the <span
+class="math inline">\(z\)</span>-table: <strong>essentially 0</strong>.
+And that is the largest P-value for any value in <span
+class="math inline">\(H_0\)</span>; if the true mean were below 15, a
+sample mean of 17 would be even less likely.</li>
+<li><strong>Decision.</strong> P-value <span
+class="math inline">\(\approx 0 &lt; 0.05\)</span>: <strong>reject <span
+class="math inline">\(H_0\)</span></strong>. The data are convincing
+evidence that the baker’s loaves average more than 15 cm.</li>
+</ol>
+</div>
+<div id="try-it-out" class="section level2">
+<h2>Try it out</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/9-4-rare-events-the-sample-decision-and-conclusion">OpenStax
+Introductory Statistics 2e, Section 9.4, Try It 9.9</a>.</em></p>
+<blockquote>
+<p>A normal distribution has a standard deviation of <strong>1</strong>.
+We want to verify a claim that the mean is <strong>greater than
+12</strong>. A sample of <strong>36</strong> is taken with a sample mean
+of <strong>12.5</strong>. The hypotheses are <span
+class="math inline">\(H_0: \mu \leq 12\)</span> and <span
+class="math inline">\(H_A: \mu &gt; 12\)</span>, and the P-value is
+0.0013. Draw a graph that shows the P-value.</p>
+</blockquote>
+<p>Check the book’s P-value by running the test yourself, and decide at
+<span class="math inline">\(\alpha = 0.05\)</span> (the book gives no
+<span class="math inline">\(\alpha\)</span>).</p>
+<p><em>Answer:</em> <span class="math inline">\(H_0: \mu \leq
+12\)</span> and <span class="math inline">\(H_A: \mu &gt; 12\)</span>,
+tested at the boundary <span class="math inline">\(\mu_0 = 12\)</span>.
+<span class="math inline">\(SE = 1/\sqrt{36} = 1/6 \approx
+0.1667\)</span>, so <span class="math inline">\(z_{obs} = (12.5 -
+12)/(1/6) = 3.00\)</span>. The P-value is <span
+class="math inline">\(P(Z \geq 3.00 \mid \mu = 12) = 1 - 0.9987 = 0.0013
+&lt; 0.05\)</span>: reject <span class="math inline">\(H_0\)</span>. The
+mean is greater than 12.</p>
+</div>
+</div>
+<div id="confidence-intervals-and-two-sided-tests"
+class="section level1">
+<h1>Confidence intervals and two-sided tests</h1>
+<p>This is the decision rule from Monday seen as an interval. Write
+<span class="math inline">\(\theta\)</span> for the parameter (<span
+class="math inline">\(\mu\)</span> or <span
+class="math inline">\(p\)</span>) and <span
+class="math inline">\(\hat{\theta}\)</span> for its estimate (<span
+class="math inline">\(\bar{x}\)</span> or <span
+class="math inline">\(\hat{p}\)</span>).</p>
+<p><strong>The null sets an interval.</strong> If <span
+class="math inline">\(H_0: \theta = \theta_0\)</span> is true, the
+sampling distribution of the estimate is centred at <span
+class="math inline">\(\theta_0\)</span>, and <span
+class="math inline">\(100(1-\alpha)\%\)</span> of all estimates land
+within one <strong>margin of error</strong> of it: <span
+class="math display">\[\theta_0 \pm ME, \qquad ME = Z_{1-\alpha/2}
+\times SE\]</span> (with <span
+class="math inline">\(t_{n-1,\,1-\alpha/2}\)</span> in place of <span
+class="math inline">\(Z_{1-\alpha/2}\)</span> when <span
+class="math inline">\(\sigma\)</span> is unknown). The two tails outside
+this interval hold the remaining <span
+class="math inline">\(\alpha\)</span>, <span
+class="math inline">\(\alpha/2\)</span> on each side.</p>
+<p><strong>An estimate outside it is evidence against <span
+class="math inline">\(H_0\)</span>.</strong> If our estimate lands more
+than <span class="math inline">\(ME\)</span> from <span
+class="math inline">\(\theta_0\)</span>, it is in a region that holds
+only <span class="math inline">\(100\alpha\%\)</span> of the estimates
+<span class="math inline">\(H_0\)</span> predicts. That is the same as
+<span class="math inline">\(|z_{obs}| &gt; Z_{1-\alpha/2}\)</span>, so a
+two-sided test <strong>rejects <span class="math inline">\(H_0\)</span>
+at level <span class="math inline">\(\alpha\)</span></strong>. An
+estimate inside the interval gives no such evidence: <strong>do not
+reject</strong>.</p>
+<p><img src="assets/l26_ci_null.png" alt="The sampling distribution of the estimate, x-bar or p-hat, if H0 is true: a bell curve centred at theta0. Dashed lines mark theta0 minus ME and theta0 plus ME, where ME, the margin of error, is Z sub 1 minus alpha over 2 times SE; the region between them is shaded blue and labelled: if H0 is true, 100 times 1 minus alpha percent of estimates land in theta0 plus or minus ME. Each tail beyond the dashed lines is red and labelled alpha over 2. A blue point inside the interval is labelled estimate inside: do not reject H0. A red point in the right tail is labelled estimate outside, more than ME from theta0: reject H0 at level alpha." width="100%" style="display: block; margin: auto;" /></p>
+<p><strong>The confidence interval says the same thing.</strong> “<span
+class="math inline">\(\hat{\theta}\)</span> is more than <span
+class="math inline">\(ME\)</span> from <span
+class="math inline">\(\theta_0\)</span>” is the same statement as “<span
+class="math inline">\(\theta_0\)</span> is more than <span
+class="math inline">\(ME\)</span> from <span
+class="math inline">\(\hat{\theta}\)</span>”, that is, <span
+class="math inline">\(\theta_0\)</span> lies outside the <span
+class="math inline">\(100(1-\alpha)\%\)</span> confidence interval <span
+class="math inline">\(\hat{\theta} \pm ME\)</span>. So a 95% confidence
+interval is a two-sided test at <span class="math inline">\(\alpha =
+0.05\)</span> of every value at once: values outside it would be
+rejected, values inside it would not.</p>
+<p>Two cautions. The match is for <strong>two-sided</strong> tests; a
+one-sided test puts all of <span class="math inline">\(\alpha\)</span>
+in one tail. And for a <strong>proportion</strong> the match is close
+but not exact, because the test’s <span
+class="math inline">\(SE\)</span> uses <span
+class="math inline">\(p_0\)</span> while the interval’s uses <span
+class="math inline">\(\hat{p}\)</span>.</p>
+</div>
+<div id="types-of-errors" class="section level1">
+<h1>Types of errors</h1>
+<p>A test ends in a decision, reject <span
+class="math inline">\(H_0\)</span> or do not reject it, and it makes
+that decision <strong>without ever learning the truth</strong>. So there
+are four ways it can turn out (OpenStax Table 9.2):</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+</th>
+<th style="text-align:left;">
+<span class="math inline">\(H_0\)</span> is actually true
+</th>
+<th style="text-align:left;">
+<span class="math inline">\(H_0\)</span> is actually false
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+<strong>Do not reject <span class="math inline">\(H_0\)</span></strong>
+</td>
+<td style="text-align:left;">
+correct
+</td>
+<td style="text-align:left;">
+<strong>Type II error</strong><br>probability <span
+class="math inline">\(\beta\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<strong>Reject <span class="math inline">\(H_0\)</span></strong>
+</td>
+<td style="text-align:left;">
+<strong>Type I error</strong><br>probability <span
+class="math inline">\(\alpha\)</span>
+</td>
+<td style="text-align:left;">
+correct<br>probability <span class="math inline">\(1 - \beta\)</span>,
+the <strong>power</strong>
+</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A <strong>Type I error</strong> is rejecting <span
+class="math inline">\(H_0\)</span> when it is true: a <strong>false
+alarm</strong>. Its probability is the significance level, <span
+class="math display">\[\alpha = P(\text{Type I error}) = P(\text{reject
+} H_0 \mid H_0 \text{ true})\]</span> We choose <span
+class="math inline">\(\alpha\)</span> before collecting the data, so we
+decide in advance how often we are willing to raise a false alarm.</li>
+<li>A <strong>Type II error</strong> is not rejecting <span
+class="math inline">\(H_0\)</span> when it is false: a <strong>missed
+effect</strong>. Its probability is <span class="math display">\[\beta =
+P(\text{Type II error}) = P(\text{do not reject } H_0 \mid H_0 \text{
+false})\]</span></li>
+</ul>
+<p>The same four outcomes can be read off the distributions of the test
+statistic. The picture below is a generic upper-tailed <span
+class="math inline">\(z\)</span>-test at <span
+class="math inline">\(\alpha = 0.05\)</span>: one curve shows where
+<span class="math inline">\(z_{obs}\)</span> lands if <span
+class="math inline">\(H_0\)</span> is true, and the critical value <span
+class="math inline">\(Z_{0.95} = 1.645\)</span> splits “do not reject”
+(left) from “reject” (right).</p>
+<p>The other curve needs care. “<span class="math inline">\(H_0\)</span>
+is false” is not one model: the parameter could take any of many values
+outside <span class="math inline">\(H_0\)</span>, and each one gives its
+own curve. The picture draws just <strong>one possible truth</strong>,
+as the power example below does with a true mean of 16.0 seconds. A test
+never tells us which of those values is the truth; rejecting <span
+class="math inline">\(H_0\)</span> only tells us that the null model is
+unlikely.</p>
+<p><img src="assets/l26_errors.png" alt="Two bell curves for the test statistic z_obs: the left one, labelled H0 true, is centred at 0, and the right one, labelled H0 false: one possible truth, is centred further right. A vertical line at the critical value Z0.95 = 1.645 separates do not reject H0 on the left from reject H0 on the right. Under the H0 curve, the large area left of the line is blue, labelled true negative, 1 minus alpha, and the small tail right of the line is red, labelled Type I error, alpha. Under the H0 false curve, the area left of the line is grey, labelled Type II error, beta, and the area right of the line is green, labelled power, 1 minus beta." width="100%" style="display: block; margin: auto;" /></p>
+<ul>
+<li><strong>Under the “<span class="math inline">\(H_0\)</span> true”
+curve</strong> (the world where <span class="math inline">\(H_0\)</span>
+is true): the area left of the line is a correct “do not reject”, a
+<strong>true negative</strong>, with probability <span
+class="math inline">\(1 - \alpha\)</span>; the tail to the right is a
+<strong>Type I error</strong>, with probability <span
+class="math inline">\(\alpha\)</span>.</li>
+<li><strong>Under the “one possible truth” curve</strong> (a world where
+<span class="math inline">\(H_0\)</span> is false): the area left of the
+line is a <strong>Type II error</strong>, with probability <span
+class="math inline">\(\beta\)</span>; the area to the right is a correct
+rejection, the <strong>power</strong>, <span class="math inline">\(1 -
+\beta\)</span>.</li>
+<li>Sliding the line to the right shrinks <span
+class="math inline">\(\alpha\)</span> but grows <span
+class="math inline">\(\beta\)</span>, and sliding it left does the
+opposite. That is the trade-off between the two errors for a fixed
+sample size.</li>
+</ul>
+<p>Back to the courtroom from the Week 10 notes, where <span
+class="math inline">\(H_0\)</span> is “the defendant is innocent”. A
+Type I error convicts an innocent person. A Type II error lets a guilty
+person go free. The legal system sets a high bar, “beyond reasonable
+doubt”, because it considers the first error worse; the price is more of
+the second.</p>
+<p><strong>Which error is worse depends on the situation.</strong> In
+each example below, write <span class="math inline">\(H_0\)</span> down
+first; the errors follow from it.</p>
+<div id="example-errors-in-context" class="section level2">
+<h2>Example: errors in context</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/9-2-outcomes-and-the-type-i-and-type-ii-errors">OpenStax
+Introductory Statistics 2e, Section 9.2, Examples 9.5, 9.7 and
+9.8</a>.</em></p>
+<div id="navahs-rock-climbing-equipment-example-9.5"
+class="section level3">
+<h3>Navah’s rock climbing equipment (Example 9.5)</h3>
+<p>Navah is a rock climber. Before a climb she has to decide whether her
+ropes, harness and anchors are safe to trust. Because she has used the
+gear before, her starting assumption, the null hypothesis, is that it is
+fine. (The book states only the null hypothesis; this setup is
+ours.)</p>
+<blockquote>
+<p>Suppose the null hypothesis, <span
+class="math inline">\(H_0\)</span>, is: <strong>Navah’s rock climbing
+equipment is safe.</strong> State the Type I and Type II errors. Which
+error has the greater consequence?</p>
+</blockquote>
+<ul>
+<li><em>Type I error</em> (reject a true <span
+class="math inline">\(H_0\)</span>): Navah thinks her rock climbing
+equipment may <strong>not</strong> be safe when, in fact, it really is
+safe. She retires good gear.</li>
+<li><em>Type II error</em> (do not reject a false <span
+class="math inline">\(H_0\)</span>): Navah thinks her rock climbing
+equipment <strong>may be safe</strong> when, in fact, it is not safe.
+She goes ahead and climbs on it.</li>
+<li><span class="math inline">\(\alpha\)</span> = the probability that
+Navah thinks her equipment may not be safe when it really is; <span
+class="math inline">\(\beta\)</span> = the probability that she thinks
+it may be safe when it is not.</li>
+<li>The <strong>Type II error</strong> has the greater consequence: if
+Navah thinks her equipment is safe, she will use it, and it can fail.
+Here we want <span class="math inline">\(\beta\)</span> small, even at
+the cost of more false alarms.</li>
+</ul>
+</div>
+<div id="genetic-labs-example-9.7" class="section level3">
+<h3>Genetic Labs (Example 9.7)</h3>
+<blockquote>
+<p>A company called <strong>Genetic Labs</strong> claims to be able to
+increase the likelihood that a pregnancy will result in a
+<strong>male</strong> being born. Statisticians want to test the claim.
+Suppose that the null hypothesis, <span
+class="math inline">\(H_0\)</span>, is: <strong>Genetic Labs has no
+effect on sex outcome.</strong> Describe the Type I and Type II errors,
+and say which has the greater consequence.</p>
+</blockquote>
+<ul>
+<li><em>Type I error:</em> we conclude that Genetic Labs
+<strong>does</strong> influence the sex outcome, when in fact it has no
+effect. Its probability is <span
+class="math inline">\(\alpha\)</span>.</li>
+<li><em>Type II error:</em> we conclude that Genetic Labs does
+<strong>not</strong> influence the sex outcome of a pregnancy when, in
+fact, it does. Its probability is <span
+class="math inline">\(\beta\)</span>.</li>
+<li>The <strong>Type I error</strong> has the greater consequence:
+people would pay for Genetic Labs’ product in the hope of having a boy,
+when it does nothing. Here we want <span
+class="math inline">\(\alpha\)</span> small.</li>
+</ul>
+</div>
+<div id="a-cancer-drug-example-9.8-a-composite-null"
+class="section level3">
+<h3>A cancer drug (Example 9.8, a composite null)</h3>
+<blockquote>
+<p>A certain experimental drug claims a cure rate of <strong>at least
+75%</strong> for males with prostate cancer. Describe both the Type I
+and Type II errors in context. Which error is the more serious?</p>
+</blockquote>
+<p>The claim “at least 75%” is the null, a composite one: <span
+class="math inline">\(H_0: p \geq 0.75\)</span>, and a skeptic tests it
+against <span class="math inline">\(H_A: p &lt; 0.75\)</span>.</p>
+<ul>
+<li><em>Type I error:</em> a cancer patient believes the cure rate for
+the drug is <strong>less than 75%</strong> when it actually is at least
+75%. He may turn down a drug that works.</li>
+<li><em>Type II error:</em> a cancer patient believes the experimental
+drug has <strong>at least a 75%</strong> cure rate when it has a cure
+rate that is less than 75%. He relies on a drug that works less well
+than claimed.</li>
+<li>The <strong>Type II error</strong> is more serious: a patient and
+doctor who believe the drug works at least 75% of the time will likely
+choose it as the treatment.</li>
+</ul>
+</div>
+</div>
+<div id="practice-cell-phone-owners" class="section level2">
+<h2>Practice: cell phone owners</h2>
+<p><em>From <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/9-5-additional-information-and-full-hypothesis-test-examples">OpenStax
+Introductory Statistics 2e, Section 9.5, Try It 9.18</a>.</em></p>
+<blockquote>
+<p>Marketers believe that <strong>92%</strong> of adults in the United
+States own a cell phone. A cell phone manufacturer believes that number
+is actually <strong>lower</strong>. <strong>200</strong> American adults
+are surveyed, of which <strong>174</strong> report having cell phones.
+Use a 5% level of significance. State the null and alternative
+hypotheses, find the P-value, state your conclusion, and identify the
+Type I and Type II errors.</p>
+</blockquote>
+<p>The book leaves this one as an exercise; the solution below is
+ours.</p>
+<ol style="list-style-type: decimal">
+<li><strong>Assumptions.</strong> A random sample of adults: <span
+class="math inline">\(np_0 = 200(0.92) = 184 \geq 15\)</span> and <span
+class="math inline">\(n(1-p_0) = 200(0.08) = 16 \geq 15\)</span>.</li>
+<li><strong>Hypotheses.</strong> <span class="math inline">\(p\)</span>
+= the proportion of all U.S. adults who own a cell phone. The marketers’
+figure is “92% or more”, so <span class="math inline">\(H_0: p \geq
+0.92\)</span> (composite), and the manufacturer’s suspicion is <span
+class="math inline">\(H_A: p &lt; 0.92\)</span>:
+<strong>lower-tailed</strong>, tested at the boundary <span
+class="math inline">\(p_0 = 0.92\)</span>.</li>
+<li><strong>Test statistic.</strong> <span class="math inline">\(\hat{p}
+= 174/200 = 0.87\)</span>. <span class="math display">\[SE =
+\sqrt{\frac{0.92 \times 0.08}{200}} \approx 0.0192, \qquad z_{obs} =
+\frac{0.87 - 0.92}{0.0192} \approx -2.60\]</span></li>
+<li><strong>P-value.</strong> <span class="math inline">\(P(Z \leq -2.60
+\mid p = 0.92) = 0.0047\)</span>.</li>
+<li><strong>Decision.</strong> <span class="math inline">\(0.0047 &lt;
+0.05\)</span>: <strong>reject <span
+class="math inline">\(H_0\)</span></strong>. The data are convincing
+evidence that fewer than 92% of U.S. adults own a cell phone.</li>
+</ol>
+<p><em>The errors.</em> A <strong>Type I error</strong> would be
+concluding that fewer than 92% own a cell phone when really at least 92%
+do. A <strong>Type II error</strong> would be concluding that the 92%
+figure could be right when really fewer own one. Since we rejected <span
+class="math inline">\(H_0\)</span>, the only error we could have made
+here is a Type I error.</p>
+</div>
+</div>
+<div id="statistical-power" class="section level1">
+<h1>Statistical power</h1>
+<p>The <strong>power</strong> of a test is its chance of catching an
+effect that is really there: <span class="math display">\[\text{Power} =
+P(\text{reject } H_0 \mid H_0 \text{ false}) = 1 - \beta\]</span></p>
+<p>A test with low power can easily miss a real effect and end with “do
+not reject”, which is one more reason that “do not reject” never means
+“<span class="math inline">\(H_0\)</span> is true”. We want power close
+to 1.</p>
+<p>Power has a catch: “<span class="math inline">\(H_0\)</span> is
+false” is not one situation. It depends on <strong>how</strong> false. A
+test finds a big effect more easily than a small one, so a power
+calculation always starts by assuming a particular true value of the
+parameter.</p>
+<div id="example-how-often-would-we-catch-the-goggles-working"
+class="section level2">
+<h2>Example: how often would we catch the goggles working?</h2>
+<p>Return to Jeffrey and his goggles from Lecture 24, <em>from <a
+href="https://openstax.org/books/introductory-statistics-2e/pages/9-5-additional-information-and-full-hypothesis-test-examples">OpenStax
+Introductory Statistics 2e, Section 9.5, Example 9.14</a></em>:</p>
+<blockquote>
+<p>Jeffrey, as an eight-year old, established a mean time of
+<strong>16.43 seconds</strong> for swimming the 25-yard freestyle, with
+a standard deviation of <span class="math inline">\(\sigma =
+0.8\)</span> seconds. His dad, Frank, thought that Jeffrey could swim
+the 25-yard freestyle faster using goggles. Frank bought Jeffrey a new
+pair of expensive goggles and timed Jeffrey for <strong>15</strong>
+25-yard freestyle swims. For the 15 swims, Jeffrey’s mean time was 16
+seconds. Frank thought that the goggles helped Jeffrey to swim faster
+than the 16.43 seconds. Conduct a hypothesis test using a preset <span
+class="math inline">\(\alpha = 0.05\)</span>. Assume that the swim times
+for the 25-yard freestyle are normal.</p>
+</blockquote>
+<p>Frank’s test is <span class="math inline">\(H_0: \mu = 16.43\)</span>
+against <span class="math inline">\(H_A: \mu &lt; 16.43\)</span> at
+<span class="math inline">\(\alpha = 0.05\)</span>, a lower-tailed <span
+class="math inline">\(z\)</span>-test (Week 10 works it: <span
+class="math inline">\(z_{obs} = -2.08\)</span>, reject <span
+class="math inline">\(H_0\)</span>). Power asks a different question,
+one Frank could answer <strong>before</strong> timing a single swim.</p>
+<p>Suppose the goggles <strong>really do</strong> help, and Jeffrey’s
+true mean in them is <strong>16.0 seconds</strong>. (This value is our
+assumption; the book does not give one.) Before Frank collects any data,
+what is the chance his test will reject <span
+class="math inline">\(H_0\)</span>?</p>
+<ol style="list-style-type: decimal">
+<li><strong>Find the cutoff.</strong> A lower-tailed test rejects when
+<span class="math inline">\(z_{obs} \leq Z_{\alpha}\)</span>, the
+lower-tail critical value. For <span class="math inline">\(\alpha =
+0.05\)</span>, <span class="math inline">\(Z_{0.05} = -1.645\)</span>.
+In seconds, with <span class="math inline">\(SE = 0.8/\sqrt{15} \approx
+0.2066\)</span>, that is a sample mean of <span
+class="math display">\[\bar{x} \leq 16.43 - 1.645 \times 0.2066 \approx
+16.09 \text{ seconds}\]</span> The cutoff comes from <span
+class="math inline">\(H_0\)</span> alone. If the true mean were 16.43, a
+sample mean this low would happen only 5% of the time; that is <span
+class="math inline">\(\alpha\)</span>.</li>
+<li><strong>Switch to the truth.</strong> If the true mean is 16.0, the
+sample mean has a normal distribution centred at <strong>16.0</strong>,
+with the same <span class="math inline">\(SE\)</span>. The power is the
+chance that it lands below the cutoff: <span
+class="math display">\[\text{Power} = P(\bar{x} \leq 16.09 \mid \mu =
+16.0) = P\left(Z \leq \frac{16.09 - 16.0}{0.2066}\right) = P(Z \leq
+0.44) = 0.67\]</span></li>
+<li><strong>Interpret.</strong> Even if the goggles really cut Jeffrey’s
+mean to 16.0 seconds, a test with 15 swims catches it only about 67% of
+the time. The other <span class="math inline">\(\beta \approx
+0.33\)</span> of the time, Frank’s test misses it: a <strong>Type II
+error</strong>.</li>
+</ol>
+<p><img src="lecturemenu11_files/figure-html/unnamed-chunk-9-1.png" alt="Two bell curves for Jeffrey's mean swim time with goggles, each with standard error 0.21 seconds. The right curve, labelled H0 true, is centred at 16.43 seconds; the left curve, labelled the truth we assumed, is centred at 16.0 seconds. A vertical line at the cutoff, 16.09 seconds, splits them: the test rejects H0 for sample means to the left of it. Under the H0 curve, the small area left of the cutoff is shaded red and labelled alpha = 0.05. Under the true curve, the area left of the cutoff is shaded green and labelled power = 0.67, and the area right of the cutoff is shaded grey and labelled beta = 0.33." width="960" style="display: block; margin: auto;" /></p>
+<p>Read the picture from the cutoff line. Everything to its left is
+“reject <span class="math inline">\(H_0\)</span>”. Under the <span
+class="math inline">\(H_0\)</span> curve, that area is <span
+class="math inline">\(\alpha\)</span>, the false alarms. Under the true
+curve, it is the power. What is left of the true curve, to the right of
+the line, is <span class="math inline">\(\beta\)</span>, the misses.</p>
+<p><strong>The same test with more swims.</strong> Now look at it on the
+scale of the test statistic, <span class="math inline">\(z_{obs} =
+(\bar{x} - 16.43)/(0.8/\sqrt{n})\)</span>. If <span
+class="math inline">\(H_0\)</span> is true, <span
+class="math inline">\(z_{obs} \sim N(0, 1)\)</span> for
+<strong>every</strong> <span class="math inline">\(n\)</span>, and the
+cutoff stays at <span class="math inline">\(Z_{0.05} = -1.645\)</span>:
+neither depends on the sample size. But if the true mean is 16.0
+seconds, <span class="math inline">\(z_{obs}\)</span> is centred at
+<span class="math display">\[\frac{16.0 - 16.43}{0.8/\sqrt{n}} = -2.08,\
+-2.94,\ -4.16 \qquad \text{for } n = 15,\ 30,\ 60\]</span> The same
+0.43-second improvement is divided by a smaller and smaller <span
+class="math inline">\(SE\)</span>, so the curve for this possible truth
+slides away from 0 and more of it falls past the cutoff:</p>
+<p><img src="assets/l26_power_n.png" alt="Three panels for the goggles test on the z_obs scale, for n = 15, 30 and 60 swims. Each has the H0 true curve, a standard normal centred at 0, and a vertical cutoff line at -1.645; we reject H0 left of the line. A second curve, for a true mean of 16.0 seconds, is centred at -2.08 when n = 15, -2.94 when n = 30 and -4.16 when n = 60, and its area left of the line is shaded green. The panels are titled power = 0.67, 0.90 and 0.99." width="100%" style="display: block; margin: auto;" /></p>
+<p>Doing this for every sample size gives a <strong>power
+curve</strong>. Each line below is one possible true mean:</p>
+<p><img src="assets/l26_power_curve.png" alt="Power plotted against the number of swims, n, from 2 to 120, for three possible true means. The curve for a true mean of 15.8 seconds rises fastest and passes 0.8 near n = 10. The curve for 16.0 seconds passes through the marked points 0.67 at n = 15, 0.90 at n = 30 and 0.99 at n = 60, and crosses 0.8 near n = 22. The curve for 16.2 seconds rises slowly and crosses 0.8 near n = 75. A dashed horizontal line marks 80% power." width="100%" style="display: block; margin: auto;" /></p>
+<ul>
+<li>Power climbs toward 1 as <span class="math inline">\(n\)</span>
+grows, for any true mean outside <span
+class="math inline">\(H_0\)</span>.</li>
+<li>The smaller the real effect, the more data it takes. A common target
+is <strong>80% power</strong>: with a true mean of 16.0 seconds that
+takes <span class="math inline">\(n = 22\)</span> swims; with 15.8
+seconds, <span class="math inline">\(n = 10\)</span>; with 16.2 seconds,
+<span class="math inline">\(n = 75\)</span>.</li>
+<li>This is how a study is planned: pick the smallest effect worth
+detecting, then choose <span class="math inline">\(n\)</span> so the
+power for that effect is high enough.</li>
+</ul>
+</div>
+<div id="what-raises-the-power" class="section level2">
+<h2>What raises the power?</h2>
+<p>Each change below starts from the goggles test (<span
+class="math inline">\(n = 15\)</span>, <span
+class="math inline">\(\alpha = 0.05\)</span>, true mean 16.0 seconds)
+and changes <strong>one</strong> thing:</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+Change
+</th>
+<th style="text-align:left;">
+Power
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+none (the example above)
+</td>
+<td style="text-align:left;">
+0.67
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+more swims: <span class="math inline">\(n = 30\)</span>
+</td>
+<td style="text-align:left;">
+0.90
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+more swims: <span class="math inline">\(n = 60\)</span>
+</td>
+<td style="text-align:left;">
+0.99
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+smaller <span class="math inline">\(\alpha = 0.01\)</span>
+</td>
+<td style="text-align:left;">
+0.40
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+larger <span class="math inline">\(\alpha = 0.10\)</span>
+</td>
+<td style="text-align:left;">
+0.79
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+smaller effect: true mean 16.2 s
+</td>
+<td style="text-align:left;">
+0.30
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+bigger effect: true mean 15.8 s
+</td>
+<td style="text-align:left;">
+0.92
+</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>A bigger sample</strong> is the usual fix. More data shrinks
+<span class="math inline">\(SE = \sigma/\sqrt{n}\)</span>, so the two
+curves overlap less. With 30 swims, <span class="math inline">\(SE
+\approx 0.1461\)</span>, the cutoff moves to <span
+class="math inline">\(16.43 - 1.645(0.1461) \approx 16.19\)</span>, and
+the power is <span class="math inline">\(P(Z \leq (16.19 - 16)/0.1461) =
+P(Z \leq 1.30) = 0.90\)</span>.</li>
+<li><strong>A larger <span
+class="math inline">\(\alpha\)</span></strong> moves the cutoff toward
+the alternative and raises the power, but only by allowing more Type I
+errors. For a fixed sample size, <span
+class="math inline">\(\alpha\)</span> and <span
+class="math inline">\(\beta\)</span> pull against each other: making one
+smaller makes the other larger.</li>
+<li><strong>A bigger true effect</strong> is easier to detect. We cannot
+control it, but it matters when planning: a study meant to find a small
+effect needs a large sample.</li>
+<li><strong>Less variability</strong> (a smaller <span
+class="math inline">\(\sigma\)</span>) works like a bigger sample, since
+it also shrinks <span class="math inline">\(SE\)</span>.</li>
+</ul>
+<p>In practice, when the power is too low, statisticians usually
+<strong>increase the sample size</strong> while keeping <span
+class="math inline">\(\alpha\)</span> the same.</p>
+</div>
+<div id="calculating-power-step-by-step" class="section level2">
+<h2>Calculating power, step by step</h2>
+<p>The goggles example did the whole calculation in one pass. Here are
+the same moves broken into five steps. They work for any <span
+class="math inline">\(z\)</span>-test for a mean with <span
+class="math inline">\(\sigma\)</span> known. Steps 1 to 3 use
+<strong>only <span class="math inline">\(H_0\)</span></strong>; step 4
+is where we switch to one possible truth.</p>
+<ol style="list-style-type: decimal">
+<li><strong>Set up.</strong> Write down <span class="math inline">\(H_0:
+\mu = \mu_0\)</span>, the alternative <span
+class="math inline">\(H_A\)</span>, <span
+class="math inline">\(\alpha\)</span>, <span
+class="math inline">\(\sigma\)</span> and <span
+class="math inline">\(n\)</span>. Then choose <strong>one possible
+truth</strong>, <span class="math inline">\(\mu = \mu_{true}\)</span>: a
+value inside <span class="math inline">\(H_A\)</span> that would matter
+in practice. A power is always a power <em>against</em> some <span
+class="math inline">\(\mu_{true}\)</span>; a different choice gives a
+different power.</li>
+<li><strong>Find the SE.</strong> <span class="math inline">\(SE =
+\sigma / \sqrt{n}\)</span>. It is the same whether <span
+class="math inline">\(H_0\)</span> is true or not: only the centre of
+the sampling distribution of <span
+class="math inline">\(\bar{x}\)</span> changes.</li>
+<li><strong>Find the cutoff, from <span
+class="math inline">\(H_0\)</span>.</strong> The test rejects when <span
+class="math inline">\(z_{obs}\)</span> passes the critical value. Turn
+that critical value into a sample mean, <span
+class="math inline">\(\bar{x}^*\)</span>, using <span
+class="math inline">\(\mu_0\)</span> (the table below).</li>
+<li><strong>Switch to the truth.</strong> If <span
+class="math inline">\(\mu = \mu_{true}\)</span>, then <span
+class="math inline">\(\bar{x}\)</span> is normal with mean <span
+class="math inline">\(\mu_{true}\)</span> and the same <span
+class="math inline">\(SE\)</span>. Measure the cutoff from this new
+centre: <span class="math display">\[z^* = \frac{\bar{x}^* -
+\mu_{true}}{SE}\]</span></li>
+<li><strong>Find the power, then <span
+class="math inline">\(\beta\)</span>.</strong> The power is the area of
+the true curve on the <strong>reject</strong> side of the cutoff (the
+table below). Then <span class="math inline">\(\beta = 1 -
+\text{power}\)</span>.</li>
+</ol>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+Step
+</th>
+<th style="text-align:left;">
+Upper-tailed, <span class="math inline">\(H_A: \mu &gt; \mu_0\)</span>
+</th>
+<th style="text-align:left;">
+Lower-tailed, <span class="math inline">\(H_A: \mu &lt; \mu_0\)</span>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+reject <span class="math inline">\(H_0\)</span> when
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(z_{obs} \geq Z_{1-\alpha}\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(z_{obs} \leq Z_{\alpha}\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<ol start="3" style="list-style-type: decimal">
+<li>the cutoff
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(\bar{x}^* = \mu_0 + Z_{1-\alpha} \times
+SE\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(\bar{x}^* = \mu_0 + Z_{\alpha} \times
+SE\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<ol start="4" style="list-style-type: decimal">
+<li>switch to the truth
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(z^* = (\bar{x}^* - \mu_{true}) / SE\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(z^* = (\bar{x}^* - \mu_{true}) / SE\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<ol start="5" style="list-style-type: decimal">
+<li>the power
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(P(Z \geq z^*)\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(P(Z \leq z^*)\)</span>
+</td>
+</tr>
+</tbody>
+</table></li>
+</ol></li>
+</ol></li>
+</ol>
+<p><strong>Check it on the goggles.</strong> Lower-tailed, <span
+class="math inline">\(\mu_0 = 16.43\)</span>, <span
+class="math inline">\(\mu_{true} = 16.0\)</span>: <span
+class="math inline">\(SE = 0.2066\)</span>; <span
+class="math inline">\(\bar{x}^* = 16.43 + (-1.645)(0.2066) \approx
+16.09\)</span>; <span class="math inline">\(z^* = (16.09 - 16.0)/0.2066
+\approx 0.44\)</span>; power <span class="math inline">\(= P(Z \leq
+0.44) = 0.67\)</span>. The same answer as above.</p>
+</div>
+<div id="practice-harder-rebar" class="section level2">
+<h2>Practice: harder rebar?</h2>
+<p><em>Adapted from <a
+href="https://online.stat.psu.edu/stat415/Lesson10.html">Penn State STAT
+415, Lesson 10, Example 10.4</a>:</em></p>
+<blockquote>
+<p>Steel reinforcing bar, or <strong>rebar</strong>, is set inside
+concrete to hold bridges, buildings and walls together. Its quality is
+checked with the <strong>Brinell hardness</strong> test, which presses a
+hard ball into the steel and measures the dent: a harder bar is a
+stronger bar. A mill’s standard rebar has a mean Brinell hardness of
+<strong>170</strong> kilograms of force per square millimetre (kgf/mm²),
+and hardness is normally distributed with <span
+class="math inline">\(\sigma = 10\)</span>. The mill has a new heat
+treatment that it hopes makes the bar harder. An engineer will test a
+random sample of <strong>25</strong> treated bars and carry out <span
+class="math display">\[H_0: \mu = 170 \qquad \text{vs} \qquad H_A: \mu
+&gt; 170\]</span> at <span class="math inline">\(\alpha = 0.05\)</span>,
+where <span class="math inline">\(\mu\)</span> is the mean hardness of
+all treated bars.</p>
+</blockquote>
+<p><strong>Question:</strong> before testing a single bar, the engineer
+asks: <em>if the treatment really raises the mean hardness to 175
+kgf/mm², what is the chance the test detects it?</em> Then: how does the
+answer change with <strong>64</strong> bars?</p>
+<p>(The Penn State version fixes the rule “reject if <span
+class="math inline">\(\bar{x} \geq 172\)</span>” and asks for <span
+class="math inline">\(\alpha\)</span> and the power at <span
+class="math inline">\(\mu = 173\)</span>. We set <span
+class="math inline">\(\alpha = 0.05\)</span> and chose <span
+class="math inline">\(\mu_{true} = 175\)</span>, so every step uses the
+<span class="math inline">\(z\)</span>-table directly.)</p>
+<p><em>Answer.</em></p>
+<ol style="list-style-type: decimal">
+<li><strong>Set up.</strong> <span class="math inline">\(H_0: \mu =
+170\)</span>, <span class="math inline">\(H_A: \mu &gt; 170\)</span>
+(upper-tailed), <span class="math inline">\(\alpha = 0.05\)</span>,
+<span class="math inline">\(\sigma = 10\)</span>, <span
+class="math inline">\(n = 25\)</span>. One possible truth: <span
+class="math inline">\(\mu_{true} = 175\)</span>, an increase of 5
+kgf/mm².</li>
+<li><strong>The SE.</strong> <span class="math display">\[SE =
+\frac{\sigma}{\sqrt{n}} = \frac{10}{\sqrt{25}} = \frac{10}{5} =
+2\]</span></li>
+<li><strong>The cutoff, from <span
+class="math inline">\(H_0\)</span>.</strong> Upper-tailed at <span
+class="math inline">\(\alpha = 0.05\)</span>: reject when <span
+class="math inline">\(z_{obs} \geq Z_{0.95} = 1.645\)</span>. On the
+scale of the sample mean, <span class="math display">\[\bar{x}^* = \mu_0
++ Z_{0.95} \times SE = 170 + 1.645 \times 2 = 173.29\]</span> So the
+engineer rejects <span class="math inline">\(H_0\)</span> if the 25 bars
+average <strong>173.29 or more</strong>. If the treatment does nothing
+(<span class="math inline">\(\mu = 170\)</span>), that happens only 5%
+of the time: that is <span class="math inline">\(\alpha\)</span>.</li>
+<li><strong>Switch to the truth.</strong> If <span
+class="math inline">\(\mu = 175\)</span>, then <span
+class="math inline">\(\bar{x}\)</span> is normal with mean 175 and <span
+class="math inline">\(SE = 2\)</span>. The cutoff, measured from 175, is
+<span class="math display">\[z^* = \frac{\bar{x}^* - \mu_{true}}{SE} =
+\frac{173.29 - 175}{2} = \frac{-1.71}{2} = -0.855 \approx -0.86\]</span>
+(<span class="math inline">\(-0.855\)</span> is exactly halfway between
+two table rows; rounding it to <span
+class="math inline">\(-0.86\)</span> is the usual choice.)</li>
+<li><strong>The power, then <span
+class="math inline">\(\beta\)</span>.</strong> Upper-tailed, so the
+power is the area to the <strong>right</strong> of <span
+class="math inline">\(z^*\)</span>: <span
+class="math display">\[\text{Power} = P(\bar{x} \geq 173.29 \mid \mu =
+175) = P(Z \geq -0.86) = 1 - 0.1949 = 0.8051\]</span> <span
+class="math display">\[\beta = 1 - 0.8051 = 0.1949\]</span> (Software,
+which does not round <span class="math inline">\(z^*\)</span>, gives
+0.8038. The table answer differs slightly only because <span
+class="math inline">\(-0.855\)</span> had to be rounded.)</li>
+</ol>
+<p><strong>Interpret.</strong> If the heat treatment really raises the
+mean hardness to 175, a test of 25 bars rejects <span
+class="math inline">\(H_0\)</span> about 81% of the time. The other 19%
+of the time it misses a real improvement: a <strong>Type II
+error</strong>. That just clears the usual 80% target.</p>
+<p><img src="assets/l27_power_rebar.png" alt="Two bell curves for the mean hardness of 25 bars, each with standard error 2. The left curve, labelled H0 true, mu = 170, is centred at 170; the right curve, labelled one possible truth, mu = 175, is centred at 175. A vertical line at the cutoff, x-bar star = 173.29, splits them: the test rejects H0 for sample means to the right of it. Under the H0 curve, the small area right of the cutoff is red and labelled alpha = 0.05. Under the true curve, the area right of the cutoff is green and labelled power = 0.81, and the area left of the cutoff is grey and labelled beta = 0.19." width="100%" style="display: block; margin: auto;" /></p>
+<p><strong>With 64 bars.</strong> Only steps 2 to 5 change: <span
+class="math display">\[SE = \frac{10}{\sqrt{64}} = \frac{10}{8} = 1.25,
+\qquad \bar{x}^* = 170 + 1.645 \times 1.25 = 172.06\]</span> <span
+class="math display">\[z^* = \frac{172.06 - 175}{1.25} = -2.35, \qquad
+\text{Power} = P(Z \geq -2.35) = 1 - 0.0094 = 0.9906\]</span></p>
+<p>More bars shrink the SE from 2 to 1.25. The cutoff moves closer to
+170, and the two curves overlap less, so the power rises from 0.81 to
+0.99 while <span class="math inline">\(\alpha\)</span> stays at 0.05.
+That is the first of the “two ways to raise power”: a bigger sample. The
+other, a larger <span class="math inline">\(\alpha\)</span>, would also
+move the cutoff left, but only by allowing more false alarms.</p>
+</div>
+<div id="try-it-out-1" class="section level2">
+<h2>Try it out</h2>
+<ul>
+<li><em>(<a
+href="https://openstax.org/books/introductory-statistics-2e/pages/9-practice">OpenStax
+Chapter 9 Practice</a>, Section 9.2, Exercise 17.)</em> The power of a
+test is 0.981. What is the probability of a Type II error?
+<em>Answer:</em> <span class="math inline">\(\beta = 1 - 0.981 =
+0.019\)</span>.</li>
+<li><em>(<a
+href="https://openstax.org/books/introductory-statistics-2e/pages/9-practice">OpenStax
+Chapter 9 Practice</a>, Section 9.2, Exercise 19.)</em> A microbiologist
+is testing a water sample for E. coli. Suppose the null hypothesis,
+<span class="math inline">\(H_0\)</span>, is: the sample does not
+contain E. coli. The probability that the sample does not contain E.
+coli, but the microbiologist thinks it does, is 0.012. The probability
+that the sample does contain E. coli, but the microbiologist thinks it
+does not, is 0.002. What is the power of this test? <em>Answer:</em> the
+first probability is <span class="math inline">\(\alpha = 0.012\)</span>
+(a false alarm) and the second is <span class="math inline">\(\beta =
+0.002\)</span> (a miss). Power <span class="math inline">\(= 1 - \beta =
+0.998\)</span>.</li>
+<li><em>(<a
+href="https://openstax.org/books/introductory-statistics-2e/pages/9-2-outcomes-and-the-type-i-and-type-ii-errors">OpenStax
+Section 9.2, Try It 9.6</a>.)</em> Suppose the null hypothesis, <span
+class="math inline">\(H_0\)</span>, is: a patient is not sick. Which
+type of error has the greater consequence, Type I or Type II?
+<em>Answer:</em> a Type II error, deciding the patient is not sick when
+they are. A sick patient goes untreated.</li>
+</ul>
+</div>
+</div>
+<div id="parametric-and-non-parametric-tests" class="section level1">
+<h1>Parametric and non-parametric tests</h1>
+<p>Every test so far has been <strong>parametric</strong>: it assumes a
+model for the population, written in terms of its parameters, and takes
+its P-value from the distribution that model implies. Here are the
+assumptions of each one:</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+Test
+</th>
+<th style="text-align:left;">
+The population
+</th>
+<th style="text-align:left;">
+The sample
+</th>
+<th style="text-align:left;">
+Then, if H0 is true
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+every test so far
+</td>
+<td style="text-align:left;">
+(any)
+</td>
+<td style="text-align:left;">
+a random sample (or a randomized experiment) of independent observations
+</td>
+<td style="text-align:left;">
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(z\)</span>-test for <span
+class="math inline">\(p\)</span>
+</td>
+<td style="text-align:left;">
+each individual is a success or a failure: <span class="math inline">\(Y
+\sim \text{Bernoulli}(p)\)</span>, so the number of successes in the
+sample is <span class="math inline">\(\text{Binomial}(n, p)\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(np_0 \geq 15\)</span> and <span
+class="math inline">\(n(1-p_0) \geq 15\)</span>, so that <span
+class="math inline">\(\hat{p}\)</span> is approximately normal
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(z_{obs} \sim N(0, 1)\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(z\)</span>-test for <span
+class="math inline">\(\mu\)</span> (<span
+class="math inline">\(\sigma\)</span> known)
+</td>
+<td style="text-align:left;">
+approximately normal, <span class="math inline">\(X \sim N(\mu,
+\sigma)\)</span>, with <span class="math inline">\(\sigma\)</span> known
+</td>
+<td style="text-align:left;">
+any <span class="math inline">\(n\)</span> if the population is normal;
+otherwise <span class="math inline">\(n \geq 30\)</span>, so the Central
+Limit Theorem makes <span class="math inline">\(\bar{x}\)</span>
+approximately normal
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(z_{obs} \sim N(0, 1)\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(t\)</span>-test for <span
+class="math inline">\(\mu\)</span> (<span
+class="math inline">\(\sigma\)</span> unknown)
+</td>
+<td style="text-align:left;">
+approximately normal, <span class="math inline">\(X \sim N(\mu,
+\sigma)\)</span>
+</td>
+<td style="text-align:left;">
+any <span class="math inline">\(n\)</span> if the population is normal;
+otherwise <span class="math inline">\(n \geq 30\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(t_{obs} \sim t(n-1)\)</span>
+</td>
+</tr>
+</tbody>
+</table>
+<p>If an assumption fails, the curve we read the P-value from is the
+wrong curve, and the P-value can be wrong. With a large sample the
+Central Limit Theorem usually rescues the tests for a mean; with a small
+sample from a population we cannot check, nothing does.</p>
+<p>When those assumptions are doubtful, and especially when the sample
+is too small to check them, we need another option. A
+<strong>non-parametric</strong> test makes few or no assumptions about
+the shape of the population’s distribution. It still assumes the data
+come from a random sample (or a randomized experiment) and that the
+observations are independent.</p>
+<ul>
+<li><strong>Advantages of non-parametric tests</strong>
+<ol style="list-style-type: decimal">
+<li>They may be the only option when the sample is very small and the
+population’s distribution is unknown, which is almost always.</li>
+<li>They make few assumptions about the population.</li>
+<li>They suit crude measurements, such as subjective ratings or rankings
+(for example, Likert responses).</li>
+<li>Their computations and interpretations are often simpler.</li>
+</ol></li>
+<li><strong>Disadvantage:</strong> they are generally <strong>less
+powerful</strong> than the parametric test when that test’s assumptions
+hold. They throw away some of the information in the data, so they need
+more evidence to reject <span class="math inline">\(H_0\)</span>.</li>
+</ul>
+<div id="the-sign-test" class="section level2">
+<h2>The sign test</h2>
+<p>The <strong>sign test</strong> is a non-parametric test for a
+population <strong>median</strong>. The <span
+class="math inline">\(t\)</span>-test asks about the mean, and needs a
+normal population (or a large sample) to do it; the sign test asks about
+the median and needs no assumption about the population’s shape.</p>
+<p>We use it here for <strong>matched pairs</strong>: two measurements
+on each subject (before and after a treatment) or on each matched pair
+(a husband and a wife). The parameter is the <strong>median
+difference</strong>, <span class="math inline">\(M_D\)</span>, the
+median of all the differences in the population of pairs. For each pair
+in the sample we find the difference and keep only its
+<strong>sign</strong>, <span class="math inline">\(+\)</span> or <span
+class="math inline">\(-\)</span>, ignoring its size. A difference of
+exactly zero has no sign, so we drop it; <span
+class="math inline">\(n\)</span> is the number of
+<strong>non-zero</strong> differences.</p>
+<div id="the-parameter-and-the-hypotheses" class="section level3">
+<h3>The parameter and the hypotheses</h3>
+<p>“No systematic difference between the two measurements” means the
+median difference is zero: <span class="math display">\[H_0: M_D =
+0\]</span> The sign test works because of what a median is: <strong>half
+of any population lies above its median and half below</strong>. So if
+<span class="math inline">\(M_D = 0\)</span>, a difference is just as
+likely to be positive as negative. Writing <span
+class="math display">\[p = P(\text{a difference is } +),\]</span> the
+null hypothesis about the median is the same as a null hypothesis about
+this proportion: <span class="math display">\[H_0: M_D = 0 \iff H_0: p =
+0.5\]</span> If the median difference is above 0, more than half of the
+differences are positive (<span class="math inline">\(p &gt;
+0.5\)</span>), and if it is below 0, fewer are. The alternative depends
+on the question:</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+Alternative
+</th>
+<th style="text-align:left;">
+Name
+</th>
+<th style="text-align:left;">
+Meaning
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(H_A: M_D &gt; 0\)</span>, so <span
+class="math inline">\(p &gt; 0.5\)</span>
+</td>
+<td style="text-align:left;">
+upper-tailed
+</td>
+<td style="text-align:left;">
+the first measurement tends to be larger: more <span
+class="math inline">\(+\)</span> signs than chance
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(H_A: M_D &lt; 0\)</span>, so <span
+class="math inline">\(p &lt; 0.5\)</span>
+</td>
+<td style="text-align:left;">
+lower-tailed
+</td>
+<td style="text-align:left;">
+the first measurement tends to be smaller: more <span
+class="math inline">\(-\)</span> signs than chance
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(H_A: M_D \neq 0\)</span>, so <span
+class="math inline">\(p \neq 0.5\)</span>
+</td>
+<td style="text-align:left;">
+two-sided
+</td>
+<td style="text-align:left;">
+a systematic difference in either direction
+</td>
+</tr>
+</tbody>
+</table>
+<p>The same idea tests the median of a <strong>single</strong>
+population: to test <span class="math inline">\(H_0: M = M_0\)</span>,
+give each observation the sign of <span class="math inline">\(X -
+M_0\)</span> and count the <span class="math inline">\(+\)</span> signs.
+Matched pairs are the special case <span class="math inline">\(M_0 =
+0\)</span> applied to the differences.</p>
+</div>
+<div id="the-test-statistic-and-its-distribution"
+class="section level3">
+<h3>The test statistic and its distribution</h3>
+<p>The test statistic is <span class="math display">\[S = \text{the
+number of } + \text{ signs among the } n \text{ non-zero
+differences}\]</span> Recall from Week 7 that the number of successes in
+<span class="math inline">\(n\)</span> independent trials, each with the
+same chance of success, has a binomial distribution. Here each non-zero
+difference is a trial and a <span class="math inline">\(+\)</span> is a
+success, so if <span class="math inline">\(H_0\)</span> is true <span
+class="math display">\[S \sim \text{Binomial}(n, 0.5), \qquad P(S = k) =
+\frac{n!}{k!\,(n-k)!}\,(0.5)^k (0.5)^{n-k} =
+\frac{n!}{k!\,(n-k)!}\,(0.5)^n\]</span> Like any binomial count, its
+mean and standard error are <span class="math inline">\(np\)</span> and
+<span class="math inline">\(\sqrt{np(1-p)}\)</span>, with <span
+class="math inline">\(p = 0.5\)</span>: <span
+class="math display">\[E(S) = \frac{n}{2}, \qquad SE(S) = \sqrt{n \times
+0.5 \times 0.5} = \frac{\sqrt{n}}{2}\]</span> So if <span
+class="math inline">\(H_0\)</span> is true we expect about half the
+signs to be <span class="math inline">\(+\)</span>, give or take <span
+class="math inline">\(\sqrt{n}/2\)</span>.</p>
+<p><strong>Large samples.</strong> When <span class="math inline">\(n/2
+\geq 15\)</span> (the same <span class="math inline">\(np_0 \geq
+15\)</span> check as the test for a proportion, with <span
+class="math inline">\(p_0 = 0.5\)</span>), <span
+class="math inline">\(S\)</span> is approximately normal and we can
+standardise it: <span class="math display">\[z_{obs} = \frac{S -
+n/2}{\sqrt{n}/2} \sim N(0, 1) \text{ if } H_0 \text{ is true}\]</span>
+This is exactly the <span class="math inline">\(z\)</span>-test for a
+proportion with <span class="math inline">\(p_0 = 0.5\)</span>: dividing
+the top and bottom by <span class="math inline">\(n\)</span> gives <span
+class="math inline">\(z_{obs} = (\hat{p} - 0.5)/\sqrt{0.5 \times
+0.5/n}\)</span>, with <span class="math inline">\(\hat{p} =
+S/n\)</span>.</p>
+<p><strong>Small samples.</strong> When <span class="math inline">\(n/2
+&lt; 15\)</span>, use the binomial probabilities exactly.</p>
+</div>
+<div id="the-p-value" class="section level3">
+<h3>The P-value</h3>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+Alternative
+</th>
+<th style="text-align:left;">
+Exact (small n)
+</th>
+<th style="text-align:left;">
+Large n (z-table)
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(H_A: p &gt; 0.5\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(P(S \geq s \mid H_0 \text{ true})\)</span>:
+add <span class="math inline">\(P(S = k)\)</span> for <span
+class="math inline">\(k = s, \ldots, n\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(P(Z \geq z_{obs})\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(H_A: p &lt; 0.5\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(P(S \leq s \mid H_0 \text{ true})\)</span>:
+add <span class="math inline">\(P(S = k)\)</span> for <span
+class="math inline">\(k = 0, \ldots, s\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(P(Z \leq z_{obs})\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+<span class="math inline">\(H_A: p \neq 0.5\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(2 \times\)</span> the smaller of the two
+tails
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(2 \times P(Z \geq |z_{obs}|)\)</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="the-five-steps" class="section level3">
+<h3>The five steps</h3>
+<ol style="list-style-type: decimal">
+<li><strong>Assumptions.</strong> Matched pairs; the pairs are
+independent of each other. Nothing is assumed about the shape of the
+population.</li>
+<li><strong>Hypotheses.</strong> <span class="math inline">\(H_0: M_D =
+0\)</span> against <span class="math inline">\(H_A: M_D &gt; 0\)</span>,
+<span class="math inline">\(M_D &lt; 0\)</span> or <span
+class="math inline">\(M_D \neq 0\)</span>; in terms of <span
+class="math inline">\(p = P(+)\)</span>, <span
+class="math inline">\(H_0: p = 0.5\)</span> against <span
+class="math inline">\(p &gt; 0.5\)</span>, <span class="math inline">\(p
+&lt; 0.5\)</span> or <span class="math inline">\(p \neq
+0.5\)</span>.</li>
+<li><strong>Test statistic.</strong> Find each difference and its sign,
+drop the zeros, and count <span class="math inline">\(S\)</span>, the
+number of <span class="math inline">\(+\)</span> signs among the <span
+class="math inline">\(n\)</span> that remain. Compare it with <span
+class="math inline">\(E(S) = n/2\)</span>; if <span
+class="math inline">\(n/2 \geq 15\)</span>, also find <span
+class="math inline">\(z_{obs}\)</span>.</li>
+<li><strong>P-value.</strong> From <span class="math inline">\(S \sim
+\text{Binomial}(n, 0.5)\)</span> (or the <span
+class="math inline">\(z\)</span>-table, for large <span
+class="math inline">\(n\)</span>), in the tail(s) <span
+class="math inline">\(H_A\)</span> points to.</li>
+<li><strong>Decision.</strong> Reject <span
+class="math inline">\(H_0\)</span> if the P-value is at most <span
+class="math inline">\(\alpha\)</span>.</li>
+</ol>
+<p><strong>Want to learn more?</strong> The sign test throws away the
+size of each difference. The <strong>Wilcoxon signed-rank test</strong>
+is another test for the median difference of matched pairs that keeps
+some of that information by ranking the absolute differences, and the
+<strong>Wilcoxon rank-sum test</strong> compares the medians of two
+independent samples. Both are worked through, with examples, in <a
+href="misc/Non-Parametric-Tests-For-Two-Samples.html">Non-parametric
+tests for two samples</a>, under <strong>Resources → Extras</strong>.
+This is optional reading.</p>
+</div>
+</div>
+<div id="example-who-made-the-decision" class="section level2">
+<h2>Example: who made the decision?</h2>
+<p>A study asked married couples who had more say in a recent major
+financial decision. Each husband and wife answered separately, on a
+scale from 1 (the wife had more say) to 7 (the husband had more say). Do
+husbands and wives see these decisions the same way, or is there a
+systematic difference? Here are 17 couples:</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:right;">
+Couple
+</th>
+<th style="text-align:right;">
+Husband
+</th>
+<th style="text-align:right;">
+Wife
+</th>
+<th style="text-align:right;">
+Difference
+</th>
+<th style="text-align:left;">
+Sign
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+6
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:right;">
+6
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:left;">
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+6
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+-1
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(-\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+8
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:left;">
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+9
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+-1
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(-\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+11
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+12
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+13
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+-1
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(-\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+14
+</td>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+15
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:left;">
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+16
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+17
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+</tbody>
+</table>
+<p>A <span class="math inline">\(t\)</span>-test on the differences
+would assume they come from a normal population, and that is hard to
+believe here: there are only 17 couples, and the ratings are crude,
+ordered scores from 1 to 7. The sign test asks only whether each
+difference is <span class="math inline">\(+\)</span> or <span
+class="math inline">\(-\)</span>.</p>
+<ol style="list-style-type: decimal">
+<li><strong>Assumptions.</strong> Matched pairs (a husband and wife from
+each couple), and the couples are independent.</li>
+<li><strong>Hypotheses.</strong> <span
+class="math inline">\(M_D\)</span> = the median of husband <span
+class="math inline">\(-\)</span> wife over all couples. <span
+class="math inline">\(H_0: M_D = 0\)</span>, no systematic difference;
+<span class="math inline">\(H_A: M_D \neq 0\)</span>,
+<strong>two-sided</strong>, since the question has no direction.
+Equivalently, with <span class="math inline">\(p\)</span> = the
+probability that the husband rates his say higher (a <span
+class="math inline">\(+\)</span> difference), <span
+class="math inline">\(H_0: p = 0.5\)</span> against <span
+class="math inline">\(H_A: p \neq 0.5\)</span>. Use <span
+class="math inline">\(\alpha = 0.05\)</span>.</li>
+<li><strong>Test statistic.</strong> 11 differences are <span
+class="math inline">\(+\)</span>, 3 are <span
+class="math inline">\(-\)</span>, and 3 are zero. Dropping the zeros,
+<span class="math inline">\(n = 14\)</span> and <span
+class="math inline">\(S = 11\)</span>. If <span
+class="math inline">\(H_0\)</span> is true, <span
+class="math display">\[E(S) = \frac{14}{2} = 7, \qquad SE(S) =
+\frac{\sqrt{14}}{2} \approx 1.87\]</span> so 11 is about 2.1 standard
+errors above what we would expect. But <span class="math inline">\(n/2 =
+7 &lt; 15\)</span>, so the normal approximation is not good enough here;
+we use the binomial probabilities exactly.</li>
+<li><strong>P-value.</strong> If <span
+class="math inline">\(H_0\)</span> is true, <span
+class="math inline">\(S \sim \text{Binomial}(14, 0.5)\)</span>. The
+upper tail is <span class="math display">\[P(S \geq 11) =
+\frac{\binom{14}{11} + \binom{14}{12} + \binom{14}{13} +
+\binom{14}{14}}{2^{14}} = \frac{364 + 91 + 14 + 1}{16{,}384} =
+\frac{470}{16{,}384} \approx 0.0287\]</span> The test is two-sided, so
+we double it: <span class="math display">\[\text{P-value} = 2 \times P(S
+\geq 11 \mid H_0 \text{ true}) = 2 \times 0.0287 = 0.0574\]</span></li>
+<li><strong>Decision.</strong> <span class="math inline">\(0.0574 &gt;
+0.05\)</span>: <strong>do not reject <span
+class="math inline">\(H_0\)</span></strong>. There is not enough
+evidence that the median difference is different from 0: husbands and
+wives do not differ significantly in how much say they think each had,
+at the 5% level. It is close, though: a one-sided test, or a larger
+sample, might have rejected.</li>
+</ol>
+<p><img src="assets/l26_sign.png" alt="Bar chart of the binomial distribution with n = 14 and p = 0.5: the probability of each number of plus signs, S, from 0 to 14. The bars are symmetric and peak at 7. The bars for 11 through 14 are red, labelled P of S at least 11 = 0.0287, and the bars for 0 through 3 are red, labelled P of S at most 3 = 0.0287. An arrow points to the bar at 11, the observed count." width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="practice-a-stretching-program" class="section level2">
+<h2>Practice: a stretching program</h2>
+<p><em>A hypothetical example.</em> A physical therapist thinks a
+six-week stretching program <strong>lowers</strong> knee pain. Ten
+patients with chronic knee pain rate their pain from 0 (none) to 10
+(worst) before and after the program. The difference is before <span
+class="math inline">\(-\)</span> after, so a <span
+class="math inline">\(+\)</span> means the patient’s pain went down:</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:right;">
+Patient
+</th>
+<th style="text-align:right;">
+Before - after
+</th>
+<th style="text-align:left;">
+Sign
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:left;">
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+6
+</td>
+<td style="text-align:right;">
+-1
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(-\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+8
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+9
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(+\)</span>
+</td>
+</tr>
+</tbody>
+</table>
+<p>Carry out a sign test at <span class="math inline">\(\alpha =
+0.05\)</span>.</p>
+<p><em>Answer.</em></p>
+<ol style="list-style-type: decimal">
+<li><strong>Assumptions.</strong> Matched pairs (each patient before and
+after); the patients are independent. Pain ratings are crude scores and
+<span class="math inline">\(n\)</span> is small, so the sign test suits
+them.</li>
+<li><strong>Hypotheses.</strong> <span
+class="math inline">\(M_D\)</span> = the median of before <span
+class="math inline">\(-\)</span> after over all such patients. <span
+class="math inline">\(H_0: M_D = 0\)</span> against <span
+class="math inline">\(H_A: M_D &gt; 0\)</span> (equivalently <span
+class="math inline">\(p &gt; 0.5\)</span>):
+<strong>upper-tailed</strong>, since the therapist expects pain to go
+down.</li>
+<li><strong>Test statistic.</strong> 8 <span
+class="math inline">\(+\)</span>, 1 <span
+class="math inline">\(-\)</span> and 1 zero, so <span
+class="math inline">\(n = 9\)</span> and <span class="math inline">\(S =
+8\)</span>. If <span class="math inline">\(H_0\)</span> is true, <span
+class="math inline">\(E(S) = 4.5\)</span> and <span
+class="math inline">\(SE(S) = \sqrt{9}/2 = 1.5\)</span>; <span
+class="math inline">\(n/2 = 4.5 &lt; 15\)</span>, so use the exact
+binomial.</li>
+<li><strong>P-value.</strong> With <span class="math inline">\(S \sim
+\text{Binomial}(9, 0.5)\)</span>, <span class="math display">\[P(S \geq
+8 \mid H_0 \text{ true}) = \frac{\binom{9}{8} + \binom{9}{9}}{2^9} =
+\frac{9 + 1}{512} \approx 0.0195\]</span></li>
+<li><strong>Decision.</strong> <span class="math inline">\(0.0195 &lt;
+0.05\)</span>: <strong>reject <span
+class="math inline">\(H_0\)</span></strong>. The data are evidence that
+the median change is positive: the program lowers knee pain.</li>
+</ol>
+</div>
+<div id="practice-a-new-coffee-blend" class="section level2">
+<h2>Practice: a new coffee blend</h2>
+<p><em>A hypothetical example.</em> A coffee shop thinks its regular
+customers prefer a new blend to the old one. It asks <strong>60</strong>
+regulars to taste both and rate each from 1 to 10. The difference is new
+<span class="math inline">\(-\)</span> old, so a <span
+class="math inline">\(+\)</span> means the customer rated the new blend
+higher. <strong>38</strong> differences are <span
+class="math inline">\(+\)</span>, <strong>16</strong> are <span
+class="math inline">\(-\)</span>, and <strong>6</strong> are ties. Carry
+out a sign test at <span class="math inline">\(\alpha =
+0.05\)</span>.</p>
+<p><em>Answer.</em></p>
+<ol style="list-style-type: decimal">
+<li><strong>Assumptions.</strong> Matched pairs (each customer rates
+both blends); the customers are independent. The ratings are crude
+scores, so the sign test suits them.</li>
+<li><strong>Hypotheses.</strong> <span
+class="math inline">\(M_D\)</span> = the median of new <span
+class="math inline">\(-\)</span> old over all regulars. <span
+class="math inline">\(H_0: M_D = 0\)</span> against <span
+class="math inline">\(H_A: M_D &gt; 0\)</span> (equivalently <span
+class="math inline">\(p &gt; 0.5\)</span>):
+<strong>upper-tailed</strong>, since the shop expects the new blend to
+rate higher.</li>
+<li><strong>Test statistic.</strong> Drop the 6 ties: <span
+class="math inline">\(n = 54\)</span> and <span class="math inline">\(S
+= 38\)</span>. If <span class="math inline">\(H_0\)</span> is true,
+<span class="math display">\[E(S) = \frac{54}{2} = 27, \qquad SE(S) =
+\frac{\sqrt{54}}{2} \approx 3.674\]</span> Now <span
+class="math inline">\(n/2 = 27 \geq 15\)</span>, so we can use the
+normal approximation: <span class="math display">\[z_{obs} = \frac{38 -
+27}{3.674} \approx 2.99\]</span></li>
+<li><strong>P-value.</strong> <span class="math inline">\(P(Z \geq 2.99
+\mid H_0 \text{ true}) = 1 - 0.9986 = 0.0014\)</span>. (The exact
+binomial tail, <span class="math inline">\(P(S \geq 38)\)</span>, is
+0.0019; the approximation is close.)</li>
+<li><strong>Decision.</strong> <span class="math inline">\(0.0014 &lt;
+0.05\)</span>: <strong>reject <span
+class="math inline">\(H_0\)</span></strong>. The data are evidence that
+the median difference is positive: regulars tend to rate the new blend
+higher.</li>
+</ol>
+</div>
+</div>
+<div id="two-sample-tests" class="section level1">
+<h1>Two-sample tests</h1>
+<p>Every test so far has been about <strong>one</strong> population: one
+mean <span class="math inline">\(\mu\)</span> or one proportion <span
+class="math inline">\(p\)</span>, compared with a claimed value.
+Analysing a single variable like this is called
+<strong>univariate</strong> analysis. But most studies <strong>compare
+two groups</strong>. The textbook’s examples (<em><a
+href="https://openstax.org/books/introductory-statistics-2e/pages/10-introduction">OpenStax
+Chapter 10 introduction</a></em>):</p>
+<ul>
+<li>researchers give one group aspirin and another a placebo, then
+compare their heart attack rates;</li>
+<li>studies compare diet and exercise programs;</li>
+<li>politicians compare the share of voters from different income
+brackets who might vote for them;</li>
+<li>students want to know whether SAT or GRE prep courses really raise
+scores.</li>
+</ul>
+<p>A comparison like this involves <strong>two variables</strong>:</p>
+<ul>
+<li>an <strong>explanatory variable</strong>, which defines the groups
+(aspirin or placebo; income bracket), and</li>
+<li>a <strong>response variable</strong>, the outcome we measure in each
+group (heart attack or not; votes for us or not).</li>
+</ul>
+<p>Analyses of two variables are <strong>bivariate</strong>. A
+<strong>two-sample test</strong> treats the observations in each group
+as a sample from its own population, <strong>population 1</strong> and
+<strong>population 2</strong>, and compares the same parameter in both.
+The parameter we test is the <strong>difference</strong>:</p>
+<table class=" lightable-classic table table-striped" style="font-family: Cambria; width: auto !important; margin-left: auto; margin-right: auto; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+</th>
+<th style="text-align:left;">
+One-sample test
+</th>
+<th style="text-align:left;">
+Two-sample test
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+the question
+</td>
+<td style="text-align:left;">
+is a parameter equal to a claimed value?
+</td>
+<td style="text-align:left;">
+are two populations the same?
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+the parameter
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(\mu\)</span> or <span
+class="math inline">\(p\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(\mu_1 - \mu_2\)</span> or <span
+class="math inline">\(p_1 - p_2\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+the usual null hypothesis
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(H_0: \mu = \mu_0\)</span> or <span
+class="math inline">\(H_0: p = p_0\)</span>
+</td>
+<td style="text-align:left;">
+<span class="math inline">\(H_0: \mu_1 - \mu_2 = 0\)</span> or <span
+class="math inline">\(H_0: p_1 - p_2 = 0\)</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+an example
+</td>
+<td style="text-align:left;">
+is the mean commute 20 minutes?
+</td>
+<p>&lt;td st</p>
+</div>
+
+<!--
+  Light/dark toggle. Included via `includes: after_body:`.
+
+  Two ordering constraints, both load-bearing - do not "modernise" this:
+
+  1. NOT wrapped in DOMContentLoaded / $(document).ready / defer.
+     An after_body <script> runs synchronously during parsing, so the button is
+     already in the DOM when rmarkdown's navbar script measures
+     `$(".navbar").first().height() + 15` at ready-time to set body padding-top.
+     Deferring would turn a guaranteed ordering into a race we'd lose - jQuery's
+     ready queue is FIFO and the template registered its handler first, in <head>.
+
+  2. A <button>, not an <a href="#">.
+     rmarkdown's active-link script queries `a[href="..."]`; an anchor would get
+     swept into that and would also jump the page to the top on click.
+
+  It injects into .navbar-header (NOT .navbar-right) so the control stays visible
+  at mobile widths - .navbar-right lives inside .navbar-collapse and is hidden
+  below 768px until the hamburger is opened. Pages with no navbar at all (the
+  homeworks/, misc/, study_guides/, Review_problems/ pages) get a floating button.
+-->
+<script>
+(function () {
+  var root = document.documentElement;
+  var KEY = 'stat251-theme';
+
+  var SUN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">' +
+    '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4' +
+    'M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7"/></svg>';
+
+  var MOON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" ' +
+    'aria-hidden="true" focusable="false">' +
+    '<path d="M20.7 14.6A8.6 8.6 0 0 1 9.4 3.3a8.6 8.6 0 1 0 11.3 11.3z"/></svg>';
+
+  function paint(theme) {
+    // Show the action, not the state: in dark mode the button offers "Light".
+    var goingTo = theme === 'dark' ? 'light' : 'dark';
+    btn.innerHTML = (theme === 'dark' ? SUN : MOON) +
+      '<span class="theme-toggle-label">' + (goingTo === 'dark' ? 'Dark' : 'Light') + '</span>';
+    btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+    btn.setAttribute('title', 'Switch to ' + goingTo + ' mode');
+  }
+
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'theme-toggle';
+  btn.setAttribute('aria-label', 'Toggle dark mode');
+  paint(root.getAttribute('data-theme') || 'light');
+
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    paint(next);
+    try { window.localStorage.setItem(KEY, next); } catch (e) { /* private mode; session-only */ }
+  });
+
+  var header = document.querySelector('.navbar .navbar-header');
+  if (header) {
+    btn.classList.add('theme-toggle-nav');
+    header.appendChild(btn);
+  } else {
+    btn.classList.add('theme-toggle-floating');
+    document.body.appendChild(btn);
+  }
+})();
+</script>
+<!--
+  Structural accessibility patches. Included via `includes: after_body:` AFTER
+  theme-toggle.html.
+
+  Why a script and not markup: everything below has to change elements that
+  pandoc's HTML template and rmarkdown's navbar generator emit. We do not own
+  either template, and the navbar is rebuilt from _site.yml on every render, so
+  a hand-edit would be overwritten. Patching the parsed DOM is the only place
+  these fixes survive a rebuild.
+
+  Why a SEPARATE file rather than appending to theme-toggle.html: that file's
+  header documents two load-bearing ordering constraints. Leave it alone.
+
+  Same synchronous-during-parsing guarantee that theme-toggle.html relies on -
+  no DOMContentLoaded, no defer. By the time an after_body script runs, the
+  navbar and .main-container are already in the DOM, and we are still ahead of
+  jQuery's ready queue.
+
+  EVERY lookup is null-guarded: 29 subdirectory pages (homeworks/, misc/,
+  study_guides/, Review_problems/) render without a navbar, and this file loads
+  on those too.
+-->
+<script>
+(function () {
+  /* 1. Main landmark + skip-link target (WCAG 1.3.1, 2.4.1).
+        pandoc emits no <main> at all; the content lives in a bare div.
+        tabindex="-1" is what makes the skip link MOVE FOCUS rather than merely
+        scroll - without it Chrome and Safari scroll and leave focus on <body>,
+        so the next Tab drops the user back at the top of the navbar. */
+  var main = document.querySelector('.main-container');
+  if (main) {
+    if (!main.id) main.id = 'main-content';
+    main.setAttribute('role', 'main');
+    main.setAttribute('tabindex', '-1');
+  }
+
+  var navbar = document.querySelector('.navbar');
+
+  /* 2. Name the hamburger (WCAG 4.1.2). rmarkdown emits the button with three
+        empty <span class="icon-bar"> and no text and no label, so screen
+        readers announce a bare "button". */
+  var toggle = document.querySelector('.navbar-toggle');
+  if (toggle) {
+    toggle.setAttribute('aria-label', 'Toggle navigation');
+    var target = (toggle.getAttribute('data-target') || '').replace(/^#/, '');
+    if (target) toggle.setAttribute('aria-controls', target);
+  }
+
+  /* 3. Dropdown triggers advertise that they open something.
+        Bootstrap 3.3.5's own JS already maintains aria-expanded, so we only
+        add what it does not: aria-haspopup. */
+  var togglers = document.querySelectorAll('.navbar .dropdown-toggle');
+  for (var i = 0; i < togglers.length; i++) {
+    togglers[i].setAttribute('aria-haspopup', 'true');
+  }
+
+  /* 4. Drop the broken ARIA menu pattern (WCAG 4.1.2).
+        rmarkdown puts role="menu" on the dropdown <ul> but never gives the
+        children role="menuitem". A menu with no menuitems is announced as an
+        empty menu - strictly worse than no role, because it suppresses the
+        list semantics the plain <ul>/<a> markup would otherwise expose.
+        Removing the role is correct and far cheaper than implementing the
+        full APG menubar pattern (roving tabindex, arrow keys, Escape). */
+  var menus = document.querySelectorAll('.navbar [role="menu"]');
+  for (var j = 0; j < menus.length; j++) {
+    menus[j].removeAttribute('role');
+  }
+
+  /* 5. Escape hatch for the navbar-less pages (WCAG 2.4.5, 3.2.3).
+        The subdirectory pages are rendered outside render_site() and never see
+        the _site.yml navbar, so a reader who followed a menu link into one has
+        no way back except the browser's Back button - and no way at all if
+        they arrived from a bookmark or a direct link.
+
+        How far up docs/index.html is depends on the directory. Most pages sit
+        one level below docs/, but homeworks/<year>/ and Examinations/<term>/
+        are two levels down, and '../index.html' 404s from those. The page
+        cannot measure this for itself - it is rendered self-contained, so every
+        asset is inlined and no relative URL survives in the markup - so the
+        deeper directories declare it by including assets/brand/site-depth-2.html
+        ahead of this file in their _output.yml. Default is 1.
+
+        This branch cannot run on a top-level page: those all have a navbar. */
+  if (!navbar && main) {
+    var depth = window.__siteDepth || 1;
+    var prefix = '';
+    for (var d = 0; d < depth; d++) { prefix += '../'; }
+    var bar = document.createElement('div');
+    bar.className = 'site-backlink-bar';
+    var link = document.createElement('a');
+    link.className = 'site-backlink';
+    link.href = prefix + 'index.html';
+    link.textContent = '\u2190 Back to course site';
+    bar.appendChild(link);
+    main.insertBefore(bar, main.firstChild);
+  }
+
+  /* 6. Author / date are not headings (WCAG 1.3.1, 2.4.6).
+        pandoc's template emits them as <h4 class="author"> and
+        <h4 class="date"> straight after the <h1> title. Screen-reader users
+        navigating by heading hear "heading level 4, STAT 251 Section 01" as if
+        it were a section, and it puts an h1 -> h4 skip at the top of every
+        page. Re-tag them as paragraphs; site.css styles them by class. */
+  var meta = document.querySelectorAll('#header h4.author, #header h4.date');
+  for (var k = 0; k < meta.length; k++) {
+    var h4 = meta[k];
+    var p = document.createElement('p');
+    p.className = h4.className;
+    while (h4.firstChild) p.appendChild(h4.firstChild);
+    h4.parentNode.replaceChild(p, h4);
+  }
+
+  /* 7. Solution answers carry more than colour (WCAG 1.4.1, 1.4.3).
+        Answers are marked three ways across the solution pages: an inline
+        style="color: red", the RA/RZ <div style="color: red;"> helper, and
+        class="soln". Colour was the only cue, so a screen reader, a
+        read-aloud tool, or a colour-blind reader could not tell the answer
+        from the question. Each one gets class .answer (site.css section 20b:
+        AA-contrast red, shaded box) and a screen-reader-only "Answer:" label.
+        The label goes on the outermost answer element only, so an answer
+        that contains another red span is announced once. Matching the inline
+        style here rather than editing the sources keeps the 2024 archive
+        untouched. */
+  /* el.style.color rather than a [style*=...] selector, which would also catch
+     background-color and border-color. Empty placeholder spans are skipped so
+     they do not render as an empty shaded box. */
+  var candidates = document.querySelectorAll('.main-container .soln, .main-container [style*="color"]');
+  var answers = [];
+  for (var a = 0; a < candidates.length; a++) {
+    var c = candidates[a];
+    var isRed = c.style.color === 'red' || c.style.color === 'rgb(255, 0, 0)';
+    if (!isRed && !c.classList.contains('soln')) continue;
+    if (!c.textContent.replace(/\s+/g, '') && !c.querySelector('img, svg')) continue;
+    c.classList.add('answer');
+    answers.push(c);
+  }
+  for (var b = 0; b < answers.length; b++) {
+    var el = answers[b];
+    if (el.parentNode.closest && el.parentNode.closest('.answer')) continue;
+    var label = document.createElement('span');
+    label.className = 'sr-only';
+    label.textContent = 'Answer: ';
+    el.insertBefore(label, el.firstChild);
+  }
+
+  /* 8. The decorative arrow in the back link (item 5) is read aloud as
+        "leftwards arrow". */
+  var back = document.querySelector('.site-backlink');
+  if (back) {
+    back.textContent = '';
+    var arrow = document.createElement('span');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '\u2190 ';
+    back.appendChild(arrow);
+    back.appendChild(document.createTextNode('Back to course site'));
+  }
+})();
+</script>
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = true;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-svg.js";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

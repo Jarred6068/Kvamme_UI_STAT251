@@ -129,7 +129,7 @@ gmod <- ggplot() +
   geom_point(data = mpts, aes(x, y), size = 3, shape = 21, colour = NAVY, fill = SHADE, stroke = 0.9) +
   lab(0.3, a0 + b0 * 0.3 + 1.5, 'mu[y]==alpha+beta*x', NAVY, 0, 18, parse = TRUE) +
   lab(x0[3] + 1.1, a0 + b0 * x0[3] - 2.3, 'same spread', RED, 0.5, 16) +
-  lab(x0[3] + 1.1, a0 + b0 * x0[3] - 3.1, 'sigma~at~every~x', RED, 0.5, 16, parse = TRUE) +
+  lab(x0[3] + 1.1, a0 + b0 * x0[3] - 3.1, 'sigma[epsilon]~at~every~x', RED, 0.5, 16, parse = TRUE) +
   scale_x_continuous(breaks = x0, labels = c(expression(x[1]), expression(x[2]), expression(x[3]))) +
   coord_cartesian(xlim = c(0, 10.2), ylim = c(-0.5, 10.5), expand = FALSE) +
   labs(x = 'x', y = 'y') + sc + theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(),
