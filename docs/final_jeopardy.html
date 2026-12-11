@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+
+<html lang="en" xml:lang="en">
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+
+
+<title>Final Exam Jeopardy</title>
+
+<script src="site_libs/header-attrs-2.28/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/bootstrap.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/textmate.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+<!--
+  Pre-paint theme resolution. Included via `includes: in_header:` so it lands in
+  <head> and runs synchronously before first paint - that is what prevents a
+  flash of the wrong theme on load.
+
+  We ALWAYS set data-theme (never leave it unset), which lets site.css express
+  dark mode as a plain `:root[data-theme="dark"]` block with no duplicated
+  @media (prefers-color-scheme) rules.
+-->
+<script>
+(function () {
+  var stored = null;
+  // localStorage THROWS (not returns null) in Safari private browsing and in
+  // some file:// contexts - which is exactly how these pages get previewed
+  // locally. An uncaught throw here would leave data-theme unset and kill
+  // every dark-mode rule on the page.
+  try { stored = window.localStorage.getItem('stat251-theme'); } catch (e) { stored = null; }
+
+  var theme = (stored === 'dark' || stored === 'light') ? stored :
+    (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+
+<!--
+  MathJax 4, SVG output, with speech.
+
+  WHY VERSION 4. The pages used to load MathJax 2.7 from mathjax.rstudio.com.
+  Its SVG output is aria-hidden and has no spoken text. The only thing assistive
+  technology got was a hidden MathML copy, which only a screen reader with a math
+  module (NVDA + MathCAT, JAWS, VoiceOver) can voice. Read-aloud tools (Edge and
+  Chrome Read Aloud, Read&Write, Speechify, phone Speak Screen) read nothing, or
+  stray letters, for all ~6,000 expressions on the site. MathJax 4 runs Speech
+  Rule Engine on every expression and attaches a natural-language label, e.g.
+  "P of open paren X is greater than or equal to 2 close paren equals ...",
+  that any text-to-speech tool or screen reader reads.
+
+  WHY SVG. CHTML output (v2 HTML-CSS, and v3 CHTML) prints square-root bars too
+  wide in headless Chrome: on the Exam 1 study guide the bar over
+  sqrt( (1/(n-1)) sum (x_i - xbar)^2 ) ran past the expression into the line
+  above. SVG draws it the right width; re-checked with v4 SVG before switching.
+
+  The script URL itself is set by `mathjax:` in _site.yml and in every
+  per-directory _output.yml (rmarkdown injects it at the end of <body>). This
+  block has to be in <head> so window.MathJax exists before that script runs.
+  Keep the version pinned and the same in all seven places.
+
+  inTabOrder: false. MathJax makes every expression a Tab stop by default (for
+  its keyboard explorer), which put ~300 Tab stops on a single lecture page in
+  front of the links a keyboard user is trying to reach. Screen-reader users
+  still reach every expression in browse mode, and the label is on the
+  expression either way. It is options.a11y, NOT menuOptions.settings - the
+  menu setting is accepted but ignored at startup.
+
+  SVG output inherits currentColor, so both themes are unaffected (see the
+  MathJax rule in assets/brand/site.css).
+-->
+<script>
+window.MathJax = {
+  options: { a11y: { inTabOrder: false } }
+};
+</script>
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+<link rel="stylesheet" href="assets/brand/uidaho-branding.css" type="text/css" />
+<link rel="stylesheet" href="assets/brand/site.css" type="text/css" />
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">STAT251-01</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li>
+  <a href="about.html">About</a>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Syllabus
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="syllabus.html">Course Syllabus</a>
+    </li>
+    <li>
+      <a href="Course_Schedule.html">Course Schedule</a>
+    </li>
+    <li>
+      <a href="sac_schedule.html">SAC Schedule</a>
+    </li>
+    <li>
+      <a href="university_resources.html">University Resources</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Lectures
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Lecture Notes</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="lecturemenu1.html">Week 1</a>
+        </li>
+        <li>
+          <a href="lecturemenu2.html">Week 2</a>
+        </li>
+        <li>
+          <a href="lecturemenu3.html">Week 3</a>
+        </li>
+        <li>
+          <a href="lecturemenu4.html">Weeks 4-5</a>
+        </li>
+        <li>
+          <a href="lecturemenu6.html">Week 6</a>
+        </li>
+        <li>
+          <a href="lecturemenu7.html">Week 7</a>
+        </li>
+        <li>
+          <a href="lecturemenu8.html">Week 8</a>
+        </li>
+        <li>
+          <a href="lecturemenu9.html">Week 9</a>
+        </li>
+        <li>
+          <a href="lecturemenu10.html">Week 10</a>
+        </li>
+        <li>
+          <a href="lecturemenu11.html">Week 11</a>
+        </li>
+        <li>
+          <a href="lecturemenu12.html">Week 12</a>
+        </li>
+        <li>
+          <a href="lecturemenu13.html">Week 13</a>
+        </li>
+        <li>
+          <a href="lecturemenu15.html">Week 15</a>
+        </li>
+        <li>
+          <a href="lecturemenu16.html">Week 16</a>
+        </li>
+        <li>
+          <a href="final_jeopardy.html">Final Exam Jeopardy</a>
+        </li>
+      </ul>
+    </li>
+    <li>
+      <a href="lecslidesindex.html">Lecture Slides</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Homeworks
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Assignments</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="homeworks/2026/homework_1_2026.html">Homework 1</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_2_2026.html">Homework 2</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_3_2026.html">Homework 3</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_4_2026.html">Homework 4</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_5_2026.html">Homework 5</a>
+        </li>
+      </ul>
+    </li>
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Solutions</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="homeworks/2026/homework_1_2026_solns.html">Hmwk 1 Solutions</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_2_2026_solns.html">Hmwk 2 Solutions</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_3_2026_solns.html">Hmwk 3 Solutions</a>
+        </li>
+        <li>
+          <a href="homeworks/2026/homework_4_2026_solns.html">Hmwk 4 Solutions</a>
+        </li>
+      </ul>
+    </li>
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Data &amp; PDF Downloads</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="homeworks/homework_downloads.html#hw1">Homework 1</a>
+        </li>
+        <li>
+          <a href="homeworks/homework_downloads.html#hw2">Homework 2</a>
+        </li>
+        <li>
+          <a href="homeworks/homework_downloads.html#hw3">Homework 3</a>
+        </li>
+        <li>
+          <a href="homeworks/homework_downloads.html#hw4">Homework 4</a>
+        </li>
+        <li>
+          <a href="homeworks/homework_downloads.html#hw5">Homework 5</a>
+        </li>
+        <li>
+          <a href="homeworks/homework_downloads.html">All downloads</a>
+        </li>
+      </ul>
+    </li>
+    <li>
+      <a href="homeworks/reading_and_book_problems.html">Reading &amp; Extra Problems</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Exam Study Guides
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="study_guides/exam1_study_guide.html">Exam 1 Study Guide</a>
+    </li>
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Exam 1 Review</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="Review_problems/exam1_review_problems.html">Problems</a>
+        </li>
+        <li>
+          <a href="Review_problems/exam1_review_problems_solns.html">Solutions</a>
+        </li>
+      </ul>
+    </li>
+    <li>
+      <a href="study_guides/exam2_study_guide.html">Exam 2 Study Guide</a>
+    </li>
+    <li>
+      <a href="study_guides/exam3_study_guide.html">Exam 3 Study Guide</a>
+    </li>
+    <li>
+      <a href="study_guides/final_exam_study_guide.html">Final Exam Study Guide</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Course Project
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="project.html">Project Description</a>
+    </li>
+    <li>
+      <a href="project_check.html">Project Check</a>
+    </li>
+    <li>
+      <a href="data.html">Data</a>
+    </li>
+    <li>
+      <a href="example_project_categorical.html">Example Project 1: Categorical</a>
+    </li>
+    <li>
+      <a href="example_project_continuous.html">Example Project 2: Quantitative</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Resources
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="https://stat-tools.jmks-homelab.dev/">Tools/Calculators</a>
+    </li>
+    <li>
+      <a href="sampling_tools.html">Online Sampling Tools</a>
+    </li>
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Tables</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="misc/Z_table.html">Z-table</a>
+        </li>
+        <li>
+          <a href="misc/t_table.html">t-table</a>
+        </li>
+        <li>
+          <a href="misc/chisq_table.html">Chi-square table</a>
+        </li>
+      </ul>
+    </li>
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">R code</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="misc/rcode_examples.html">plotting in R</a>
+        </li>
+        <li>
+          <a href="misc/hp_r_code.html">Functions</a>
+        </li>
+      </ul>
+    </li>
+    <li class="dropdown-submenu">
+      <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Extras</a>
+      <ul class="dropdown-menu" role="menu">
+        <li>
+          <a href="./misc/Non-Parametric-Tests-For-Two-Samples.html">Non-parametric Tests</a>
+        </li>
+        <li>
+          <a href="./misc/Fisher-Exact-Test.html">Fisher's Exact Test</a>
+        </li>
+        <li>
+          <a href="./misc/Pearson-Correlation-Test.html">The Pearson Correlation Test</a>
+        </li>
+      </ul>
+    </li>
+    <li>
+      <a href="misc/R_download_instructions.html">Downloading R/Rstudio</a>
+    </li>
+  </ul>
+</li>
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+<!--
+  Bypass block (WCAG 2.4.1). Included via `includes: before_body:` so it is the
+  very first thing inside <body> - ahead of the navbar, which is what it skips.
+
+  Every top-level page puts a ~25-link fixed navbar in front of the content, so
+  without this a keyboard or switch user tabs the entire menu on every single
+  page before reaching anything they came for.
+
+  .sr-only / .sr-only-focusable are Bootstrap 3's own classes (already in
+  site_libs/bootstrap-3.3.5) - visually hidden until focused, then revealed.
+  site.css only adds the on-brand painted state and the z-index needed to sit
+  above .navbar-fixed-top.
+
+  The #main-content target does not exist in pandoc's template; a11y.html
+  stamps it onto .main-container at parse time. Both files must ship together.
+-->
+<a href="#main-content" class="sr-only sr-only-focusable skip-link">Skip to main content</a>
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">Final Exam Jeopardy</h1>
+
+</div>
+
+
+<!--
+  Live, playable version of the final-exam Jeopardy review (Dec 11 2026).
+  The slide deck Review_problems/Final_Exam_Review.pptx is the in-class fallback and the Canvas copy;
+  its clues are copied into CLUES below, so if you edit a clue, change it in both places.
+
+  Everything is self-contained in the raw HTML block: styles, the board, and the game script.
+  The background is the deck's slide master, exported to assets/jeopardy/background.png.
+  Game state (teams, awards) is saved in the browser's localStorage, so a refresh mid-game keeps scores;
+  the Reset button clears the board and all scores (teams are kept).
+  Formulas use MathJax 4 \( ... \) delimiters, typeset when a clue opens.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+
+<style>
+  body div.main-container:has(#jeopardy) { max-width: 1500px; }
+  #jeopardy {
+    --jp-gold: #FFC319; --jp-navy: #0A0074; --jp-card-top: #2A1FC4; --jp-card-bot: #12099A;
+    --jp-frame: #000016;
+    position: relative;
+    background: #1a0f8f url("assets/jeopardy/background.png") center / cover no-repeat;
+    border-radius: 12px;
+    padding: 16px clamp(8px, 2vw, 28px) 20px;
+    color: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 18px;
+  }
+  #jeopardy .jp-bebas { font-family: "Bebas Neue", Impact, "Arial Narrow", sans-serif; letter-spacing: 0.02em; }
+  #jeopardy button { font-family: inherit; cursor: pointer; }
+  #jeopardy button:focus-visible, .jp-dialog button:focus-visible, .jp-dialog input:focus-visible,
+  #jeopardy input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  /* top bar */
+  .jp-topbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .jp-topbar .jp-spacer { flex: 1; }
+  .jp-btn {
+    font-size: 18px; font-weight: bold; padding: 8px 16px; border-radius: 8px;
+    border: 2px solid var(--jp-gold); background: var(--jp-navy); color: var(--jp-gold);
+    box-shadow: 0 3px 0 #000;
+  }
+  .jp-btn:hover:not(:disabled) { background: var(--jp-gold); color: var(--jp-navy); }
+  .jp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .jp-btn.jp-primary { background: var(--jp-gold); color: var(--jp-navy); }
+  .jp-btn.jp-primary:hover:not(:disabled) { background: #ffd65c; }
+
+  /* scoreboard */
+  .jp-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .jp-scores:empty { display: none; }
+  .jp-team {
+    position: relative; background: var(--jp-navy); border: 3px solid var(--jp-gold); border-radius: 10px;
+    padding: 6px 36px 6px 12px; box-shadow: 0 4px 0 #000;
+  }
+  .jp-team input {
+    width: 100%; background: transparent; border: 0; border-bottom: 1px dashed rgba(255,255,255,0.4);
+    color: #fff; font-size: 24px; padding: 0;
+  }
+  .jp-team .jp-total { font-size: 44px; color: var(--jp-gold); line-height: 1.05; text-shadow: 2px 2px 0 #000; }
+  .jp-team .jp-total.jp-neg { color: #ff9aa8; }
+  .jp-team .jp-remove {
+    position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%;
+    border: 0; background: rgba(255,255,255,0.15); color: #fff; font-size: 18px; line-height: 28px; padding: 0;
+  }
+  .jp-team .jp-remove:hover { background: rgba(255,255,255,0.35); }
+  .jp-team .jp-lives { font-size: 16px; color: #fff; margin-top: 2px; }
+  .jp-team .jp-lives .jp-life { display: inline-block; margin-right: 4px; font-size: 20px; }
+  .jp-team .jp-lives .jp-life.jp-used { opacity: 0.25; filter: grayscale(1); }
+
+  /* countdown bar */
+  .jp-timer { margin: 0 auto 14px; max-width: 860px; }
+  .jp-timer[hidden] { display: none; }
+  .jp-timer-track { height: 16px; border-radius: 8px; background: rgba(0,0,0,0.45); overflow: hidden; border: 1px solid rgba(255,255,255,0.3); }
+  .jp-timer-fill { height: 100%; width: 100%; background: var(--jp-gold); transform-origin: left center; }
+  .jp-timer.jp-low .jp-timer-fill { background: #ff3b5c; }
+  .jp-timer-text { text-align: center; font-family: "Bebas Neue", Impact, sans-serif; font-size: 28px; color: var(--jp-gold); text-shadow: 2px 2px 0 #000; margin-top: 2px; }
+  .jp-timer.jp-low .jp-timer-text { color: #ff8da1; }
+  .jp-timer.jp-done .jp-timer-text { color: #fff; }
+
+  /* lifeline toggles in the clue dialog */
+  .jp-dialog .jp-btn.jp-life-on { background: #ff3b5c; color: #fff; border-color: #fff; }
+  .jp-dialog .jp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .jp-dialog .jp-btn:disabled:hover { background: var(--jp-navy); color: var(--jp-gold); }
+  .jp-hint { text-align: center; font-size: 18px; margin: 0 0 12px; text-shadow: 1px 1px 2px #000; }
+
+  /* board */
+  .jp-board-wrap { overflow-x: auto; }
+  .jp-board {
+    display: grid; grid-template-columns: repeat(6, minmax(96px, 1fr)); gap: clamp(4px, 0.8vw, 10px);
+    background: var(--jp-frame); padding: clamp(6px, 1vw, 12px); border-radius: 6px; min-width: 620px;
+  }
+  .jp-head, .jp-card {
+    background: linear-gradient(180deg, var(--jp-card-top), var(--jp-card-bot));
+    display: flex; align-items: center; justify-content: center; text-align: center;
+  }
+  .jp-head {
+    height: clamp(44px, 7vh, 80px); padding: 2px 6px; font-size: clamp(16px, min(1.8vw, 3.2vh), 28px); line-height: 1.05;
+    text-shadow: 2px 2px 0 #000; margin-bottom: clamp(2px, 0.6vw, 8px);
+  }
+  .jp-card {
+    /* sized by screen HEIGHT so the headers and all six rows fit on one projector screen */
+    border: 0; color: var(--jp-gold); height: clamp(44px, 8.5vh, 96px); line-height: 1;
+    font-size: clamp(22px, min(3.4vw, 5.6vh), 56px); text-shadow: 3px 3px 0 #000; padding: 0; flex-direction: column;
+    transition: transform 0.08s;
+  }
+  .jp-card:hover { transform: scale(1.03); filter: brightness(1.15); }
+  .jp-card.jp-played { background: #0d0a3a; color: rgba(255,255,255,0.6); text-shadow: none; }
+  .jp-card .jp-who {
+    font-family: Arial, Helvetica, sans-serif; font-size: 16px; color: #fff; letter-spacing: 0; line-height: 1.1;
+    padding: 0 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .jp-card.jp-played .jp-val { font-size: max(16px, 0.55em); }
+  .jp-card.jp-hard:not(.jp-played) { background: linear-gradient(180deg, #7a1fc4, #3a0a9a); box-shadow: inset 0 0 0 2px var(--jp-gold); }
+
+  .jp-footer { margin-top: 16px; text-align: center; font-size: 18px; text-shadow: 1px 1px 2px #000; }
+  .jp-footer a { color: var(--jp-gold); font-weight: bold; }
+
+  /* dialogs (outside #jeopardy so they can cover the whole viewport) */
+  .jp-overlay {
+    position: fixed; inset: 0; background: rgba(4, 0, 40, 0.78); z-index: 2000;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .jp-overlay[hidden] { display: none; }
+  .jp-dialog {
+    width: min(1000px, 100%); max-height: calc(100vh - 32px); overflow-y: auto;
+    background: linear-gradient(180deg, var(--jp-card-top, #2A1FC4), var(--jp-card-bot, #12099A));
+    border: 1px solid #3fb6e6; border-radius: 6px; box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+    color: #fff; font-family: Arial, Helvetica, sans-serif; padding: 18px clamp(16px, 4vw, 48px) 20px;
+    --jp-gold: #FFC319; --jp-navy: #0A0074;
+  }
+  .jp-dialog .jp-label { text-align: center; font-family: "Bebas Neue", Impact, sans-serif; font-size: 30px; text-shadow: 2px 2px 0 #000; margin: 0 0 8px; font-weight: normal; }
+  .jp-dialog .jp-label span { color: var(--jp-gold); }
+  .jp-dialog .jp-clue {
+    text-align: center; font-weight: bold; font-size: clamp(24px, 3.3vw, 44px); line-height: 1.3;
+    text-shadow: 3px 3px 2px #000; margin: 14px 0 22px;
+  }
+  .jp-dialog .jp-answer {
+    background: var(--jp-gold); color: var(--jp-navy); border-radius: 10px; text-align: center;
+    font-weight: bold; font-size: clamp(22px, 2.6vw, 34px); padding: 12px 16px; margin: 0 auto 18px; max-width: 860px;
+  }
+  .jp-dialog .jp-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
+  .jp-dialog .jp-sub { text-align: center; font-size: 18px; margin: 12px 0 4px; }
+  .jp-dialog .jp-btn { font-size: 18px; font-weight: bold; padding: 8px 16px; border-radius: 8px;
+    border: 2px solid var(--jp-gold); background: var(--jp-navy); color: var(--jp-gold); box-shadow: 0 3px 0 #000; cursor: pointer; }
+  .jp-dialog .jp-btn:hover { background: var(--jp-gold); color: var(--jp-navy); }
+  .jp-dialog .jp-btn.jp-primary { background: var(--jp-gold); color: var(--jp-navy); }
+  .jp-dialog .jp-btn.jp-current { background: #fff; color: var(--jp-navy); border-color: #fff; }
+  .jp-dialog .jp-close {
+    float: right; margin: -6px -10px 0 0; width: 40px; height: 40px; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,0.15); color: #fff; font-size: 24px; line-height: 40px; padding: 0; cursor: pointer;
+  }
+  .jp-dialog .jp-close:hover { background: rgba(255,255,255,0.35); }
+  .jp-dialog h2 { font-family: "Bebas Neue", Impact, sans-serif; font-weight: normal; font-size: 40px; margin: 6px 0 10px; color: #fff; text-shadow: 2px 2px 0 #000; }
+  .jp-dialog h2::after { display: none; }
+  .jp-dialog ul { font-size: 22px; font-weight: bold; line-height: 1.4; text-shadow: 2px 2px 2px #000; padding-left: 1.4em; }
+  .jp-dialog ul li { margin-bottom: 12px; }
+  .jp-dialog ul li::marker { content: "\27A2  "; }
+  .jp-dialog .jp-slide { border-bottom: 2px solid rgba(255,255,255,0.2); padding-bottom: 10px; margin-bottom: 12px; }
+  .jp-dialog .jp-slide:last-of-type { border-bottom: 0; }
+  .jp-dialog .jp-example p { font-size: 22px; font-weight: bold; text-shadow: 2px 2px 2px #000; margin: 0 0 10px; }
+  .jp-dialog label { display: block; font-size: 18px; margin-bottom: 6px; }
+  .jp-dialog input[type="text"] {
+    width: 100%; font-size: 22px; padding: 8px 10px; border-radius: 6px; border: 2px solid var(--jp-gold);
+    background: #fff; color: #000;
+  }
+  .jp-dialog .jp-err { color: #ffd0d6; font-size: 18px; min-height: 1.4em; margin: 6px 0 0; }
+  .jp-dialog.jp-small { width: min(520px, 100%); }
+</style>
+
+<div id="jeopardy">
+  <div class="jp-topbar">
+    <button type="button" class="jp-btn" id="jp-reset" title="Reset the game: clear the board and set every score to 0">&#x27F2; Reset</button>
+    <span class="jp-spacer"></span>
+    <button type="button" class="jp-btn" id="jp-sound" aria-pressed="true">&#x1F50A; Sound on</button>    <button type="button" class="jp-btn" id="jp-instr-btn">Instructions</button>
+    <button type="button" class="jp-btn jp-primary" id="jp-add-btn">+ Add team</button>
+  </div>
+
+  <div class="jp-scores" id="jp-scores" aria-live="polite" aria-label="Team scores"></div>
+  <p class="jp-hint" id="jp-hint">Add up to 4 teams with <strong>+ Add team</strong>, then pick a category and a value.</p>
+
+  <h2 class="visually-hidden sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Game board</h2>
+  <div class="jp-board-wrap">
+    <div class="jp-board" id="jp-board" role="group" aria-label="Jeopardy board: 6 categories, 6 values each"></div>
+  </div>
+
+  <p class="jp-footer">
+    Prefer slides? <a href="Review_problems/Final_Exam_Review.pptx" download>Download the Jeopardy slide deck (PowerPoint)</a>
+    &nbsp;·&nbsp; <a href="Review_problems/Final_Exam_Review.pdf">PDF version (answers shown)</a>
+  </p>
+</div>
+
+<!-- clue dialog -->
+<div class="jp-overlay" id="jp-clue-ov" hidden>
+  <div class="jp-dialog" role="dialog" aria-modal="true" aria-labelledby="jp-clue-label">
+    <button type="button" class="jp-close" data-close aria-label="Close clue">&times;</button>
+    <h2 class="jp-label" id="jp-clue-label"></h2>
+    <div class="jp-timer" id="jp-timer" hidden>
+      <div class="jp-timer-track"><div class="jp-timer-fill" id="jp-timer-fill"></div></div>
+      <div class="jp-timer-text" id="jp-timer-text" aria-hidden="true">0:30</div>
+    </div>
+    <div class="jp-clue" id="jp-clue-text"></div>
+    <div class="jp-row"><button type="button" class="jp-btn jp-primary" id="jp-reveal">Reveal answer</button></div>
+    <div class="jp-answer" id="jp-answer" hidden></div>
+    <p class="jp-sub" id="jp-life-label">Lifeline (ask a teammate; worth half the points):</p>
+    <div class="jp-row" id="jp-life-row"></div>
+    <p class="jp-sub" id="jp-award-label">Who gets the points?</p>
+    <div class="jp-row" id="jp-award-row"></div>
+  </div>
+</div>
+
+<!-- instructions dialog: the deck's Instructions and Example slides -->
+<div class="jp-overlay" id="jp-instr-ov" hidden>
+  <div class="jp-dialog" role="dialog" aria-modal="true" aria-labelledby="jp-instr-title">
+    <button type="button" class="jp-close" data-close aria-label="Close instructions">&times;</button>
+    <div class="jp-slide">
+      <h2 id="jp-instr-title">Instructions</h2>
+      <ul>
+        <li>Class divided into 3 teams – teams will compete to win 5 bonus points on the final exam.</li>
+        <li>If you answer a question correctly you earn a piece of candy</li>
+      </ul>
+    </div>
+    <div class="jp-slide">
+      <h2>Lifelines and the $2000 row</h2>
+      <ul>
+        <li>Each team has 2 lifelines. The student answering can use one to ask a teammate for help, and a correct answer then earns half the points.</li>
+        <li>The $2000 row holds the hardest clue in each category.</li>
+        <li>Each clue has a 30-second clock.</li>
+      </ul>
+    </div>
+    <div class="jp-slide jp-example">
+      <h2>Example:</h2>
+      <p>Clue: The ______ is the middle value of an ordered data set.</p>
+      <p>Response: “What is the median?”</p>
+    </div>
+    <div class="jp-row"><button type="button" class="jp-btn jp-primary" data-close>Let's play!</button></div>
+  </div>
+</div>
+
+<!-- add-team dialog -->
+<div class="jp-overlay" id="jp-add-ov" hidden>
+  <div class="jp-dialog jp-small" role="dialog" aria-modal="true" aria-labelledby="jp-add-title">
+    <button type="button" class="jp-close" data-close aria-label="Cancel adding a team">&times;</button>
+    <h2 id="jp-add-title">Add a team</h2>
+    <form id="jp-add-form">
+      <label for="jp-add-name">Team name</label>
+      <input type="text" id="jp-add-name" maxlength="24" autocomplete="off">
+      <p class="jp-err" id="jp-add-err" aria-live="assertive"></p>
+      <div class="jp-row">
+        <button type="submit" class="jp-btn jp-primary">Add team</button>
+        <button type="button" class="jp-btn" data-close>Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- reset confirm dialog -->
+<div class="jp-overlay" id="jp-reset-ov" hidden>
+  <div class="jp-dialog jp-small" role="dialog" aria-modal="true" aria-labelledby="jp-reset-title">
+    <h2 id="jp-reset-title">Reset the game?</h2>
+    <p style="font-size:20px;">Every card goes back on the board, every team's score returns to 0 and every team gets its 2 lifelines back. Team names are kept.</p>
+    <div class="jp-row">
+      <button type="button" class="jp-btn jp-primary" id="jp-reset-yes">Reset</button>
+      <button type="button" class="jp-btn" data-close>Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CATEGORIES = [
+    'Describing Data', 'Sampling & Study Design', 'Probability & Sampling',
+    'Confidence Intervals', 'Hypothesis Tests', 'Association & Regression'
+  ];
+  var VALUES = [200, 400, 600, 800, 1000, 2000];
+  // CLUES[c][r]: category c, value VALUES[r]. Rows $200-$1000 are the same text as
+  // Review_problems/Final_Exam_Review.pptx; the $2000 row (the hardest clue per category) is web-only.
+  var CLUES = [
+    [
+      ['A ______ variable places observations into categories, while a ______ variable is a numerical measurement.',
+       'What are categorical and quantitative?'],
+      ['A ______ is a number that describes a population, while a ______ is a number that describes a sample.',
+       'What are a parameter and a statistic?'],
+      ['In a right-skewed distribution, the ______ is pulled toward the long tail and is larger than the ______.',
+       'What are the mean and the median?'],
+      ['The ______ is the spread of the middle half of the data, \\(Q_3 - Q_1\\).',
+       'What is the interquartile range (IQR)?'],
+      ['The ______ measures the typical distance of the observations from their mean; it is the square root of the variance.',
+       'What is the standard deviation?'],
+      ['An observation is flagged as an outlier when it falls more than ______ × IQR below \\(Q_1\\) or above \\(Q_3\\).',
+       'What is 1.5?']
+    ],
+    [
+      ['In a ______ sample, every possible group of \\(n\\) subjects has the same chance of being chosen.',
+       'What is a simple random sample?'],
+      ['A ______ sample splits the population into groups of similar subjects and takes a simple random sample from every group.',
+       'What is a stratified sample?'],
+      ['In an ______ the researcher assigns the treatments; in an ______ the researcher only observes.',
+       'What are an experiment and an observational study?'],
+      ['______ is how far estimates fall from the truth on average (accuracy), while ______ is how much they vary from sample to sample.',
+       'What are bias and precision (variability)?'],
+      ['A ______ variable is associated with both the explanatory and the response variable, so it can make an association look like causation.',
+       'What is a lurking (confounding) variable?'],
+      ['In a ______ design, subjects are first grouped by a variable that affects the response, and the treatments are then randomly assigned within each group.',
+       'What is a randomized block design?']
+    ],
+    [
+      ['A ______ tells how many standard deviations a value lies above or below the mean.',
+       'What is a z-score?'],
+      ['By the empirical rule, about ______% of a normal distribution lies within 2 standard deviations of its mean.',
+       'What is 95%?'],
+      ['A ______ random variable counts the successes in \\(n\\) independent trials that each have the same success probability \\(p\\).',
+       'What is a binomial random variable?'],
+      ['The ______ of a statistic is the distribution of its values over all possible samples of the same size.',
+       'What is the sampling distribution?'],
+      ['The ______ says that for large \\(n\\), the sampling distribution of \\(\\bar{x}\\) is approximately normal, whatever the population’s shape.',
+       'What is the central limit theorem?'],
+      ['For a binomial random variable with \\(n\\) trials and success probability \\(p\\), the mean is ______ and the standard deviation is ______.',
+       'What are \\(np\\) and \\(\\sqrt{np(1-p)}\\)?']
+    ],
+    [
+      ['Every confidence interval has the form estimate ± ______.',
+       'What is the margin of error?'],
+      ['The standard deviation of the sampling distribution of \\(\\bar{x}\\), \\(\\sigma/\\sqrt{n}\\), is called the ______.',
+       'What is the standard error?'],
+      ['Raising the ______ makes a confidence interval wider, while raising the ______ makes it narrower.',
+       'What are confidence level and sample size?'],
+      ['When \\(\\sigma\\) is unknown, we use \\(s\\) in its place and the ______ distribution with \\(n - 1\\) degrees of freedom.',
+       'What is the t distribution?'],
+      ['If we took many samples and built a 95% interval from each, about 95% of those intervals would contain the ______.',
+       'What is the true population parameter?'],
+      ['To cut the margin of error of a confidence interval in half, the sample size must be multiplied by ______.',
+       'What is 4?']
+    ],
+    [
+      ['The ______ hypothesis is the “no effect / no difference” claim that a test assumes is true.',
+       'What is the null hypothesis?'],
+      ['The ______ is the probability, computed assuming \\(H_0\\) is true, of a test statistic as extreme as or more extreme than the one observed.',
+       'What is the P-value?'],
+      ['Rejecting \\(H_0\\) when \\(H_0\\) is actually true is a ______ error.',
+       'What is a Type I error?'],
+      ['The ______ of a test is the probability that it rejects \\(H_0\\) when \\(H_0\\) is false.',
+       'What is power?'],
+      ['A chi-square test of ______ asks whether two categorical variables are associated, while a ______ test asks whether one categorical variable follows a claimed distribution.',
+       'What are independence and goodness-of-fit?'],
+      ['In a matched-pairs t-test on \\(n\\) pairs, the two measurements in each pair are reduced to their ______, and the test is run as a one-sample t-test with ______ degrees of freedom.',
+       'What are the differences and \\(n - 1\\)?']
+    ],
+    [
+      ['______ measures the strength of the association between two categorical variables on a 0-to-1 scale.',
+       'What is Cramér’s V?'],
+      ['The ______ \\(r\\) measures the strength and direction of a linear relationship and is always between −1 and 1.',
+       'What is the correlation coefficient?'],
+      ['The ______ of a regression line is the predicted change in \\(y\\) for a one-unit increase in \\(x\\).',
+       'What is the slope?'],
+      ['A ______ is an observed value minus its predicted value, \\(y - \\hat{y}\\).',
+       'What is a residual?'],
+      ['The ______, \\(r^2\\), is the proportion of the variation in \\(y\\) explained by the regression line.',
+       'What is the coefficient of determination?'],
+      ['Every least-squares regression line passes through the point ______.',
+       'What is \\((\\bar{x}, \\bar{y})\\)?']
+    ]
+  ];
+
+  var MAX_TEAMS = 4;
+  var LIFELINES = 2;        // per team per game
+  var CLOCK = 30;           // seconds per clue
+  var KEY = 'stat251-final-jeopardy-2026';
+  // state.teams:  [{id, name}]
+  // state.played: {cardKey: teamId, or 0 for "no one"}
+  // state.life:   {cardKey: teamId} - that team used a lifeline on this card (counts even if they miss)
+  // state.sound:  music on/off
+  var state = load();
+
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.teams) && s.played && typeof s.played === 'object') {
+        if (!s.life || typeof s.life !== 'object') s.life = {};
+        if (typeof s.sound !== 'boolean') s.sound = true;
+        return s;
+      }
+    } catch (e) { /* storage blocked or corrupt: start fresh */ }
+    return { teams: [], played: {}, life: {}, nextId: 1, sound: true };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } }
+
+  var $ = function (id) { return document.getElementById(id); };
+  function cardKey(c, r) { return c + '-' + r; }
+  function cardValue(k) { return VALUES[+k.split('-')[1]]; }
+  function teamById(id) { for (var i = 0; i < state.teams.length; i++) if (state.teams[i].id === id) return state.teams[i]; return null; }
+  // a correct answer after a lifeline is worth half the card
+  function points(k, id) { return state.life[k] === id ? cardValue(k) / 2 : cardValue(k); }
+  function total(id) {
+    var t = 0;
+    Object.keys(state.played).forEach(function (k) { if (state.played[k] === id) t += points(k, id); });
+    return t;
+  }
+  function livesUsed(id) {
+    return Object.keys(state.life).filter(function (k) { return state.life[k] === id; }).length;
+  }
+  function money(v) { return '$' + v; }
+
+  // ---------- rendering ----------
+  function renderScores() {
+    var box = $('jp-scores'); box.innerHTML = '';
+    state.teams.forEach(function (t, i) {
+      var tile = document.createElement('div'); tile.className = 'jp-team';
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.value = t.name; inp.maxLength = 24;
+      inp.setAttribute('aria-label', 'Team ' + (i + 1) + ' name');
+      inp.addEventListener('change', function () {
+        var v = inp.value.trim(); if (!v) { inp.value = t.name; return; }
+        t.name = v; save(); renderBoard();
+      });
+      var tot = document.createElement('div');
+      tot.className = 'jp-total jp-bebas'; tot.textContent = money(total(t.id));
+      tot.setAttribute('aria-label', t.name + ' score ' + total(t.id));
+      var rm = document.createElement('button');
+      rm.type = 'button'; rm.className = 'jp-remove'; rm.innerHTML = '&times;';
+      rm.setAttribute('aria-label', 'Remove team ' + t.name);
+      rm.addEventListener('click', function () { removeTeam(t.id); });
+      var left = LIFELINES - livesUsed(t.id);
+      var lives = document.createElement('div'); lives.className = 'jp-lives';
+      lives.setAttribute('aria-label', t.name + ': ' + left + ' of ' + LIFELINES + ' lifelines left');
+      for (var j = 0; j < LIFELINES; j++) {
+        var ic = document.createElement('span');
+        ic.className = 'jp-life' + (j < left ? '' : ' jp-used'); ic.textContent = '📞';
+        ic.setAttribute('aria-hidden', 'true');
+        lives.appendChild(ic);
+      }
+      lives.appendChild(document.createTextNode(' lifelines: ' + left + ' left'));
+      tile.appendChild(inp); tile.appendChild(tot); tile.appendChild(lives); tile.appendChild(rm);
+      box.appendChild(tile);
+    });
+    $('jp-add-btn').disabled = state.teams.length >= MAX_TEAMS;
+    $('jp-add-btn').title = state.teams.length >= MAX_TEAMS ? 'The game allows at most 4 teams' : '';
+    $('jp-hint').hidden = state.teams.length > 0;
+  }
+
+  function renderBoard() {
+    var b = $('jp-board'); b.innerHTML = '';
+    CATEGORIES.forEach(function (name) {
+      var h = document.createElement('div');
+      h.className = 'jp-head jp-bebas'; h.textContent = name;
+      b.appendChild(h);
+    });
+    VALUES.forEach(function (v, r) {
+      CATEGORIES.forEach(function (name, c) {
+        var k = cardKey(c, r);
+        var btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'jp-card jp-bebas' + (v === 2000 ? ' jp-hard' : '');
+        var val = document.createElement('span'); val.className = 'jp-val'; val.textContent = money(v);
+        btn.appendChild(val);
+        var label = name + ' ' + money(v);
+        if (k in state.played) {
+          btn.classList.add('jp-played');
+          var t = teamById(state.played[k]);
+          var half = t && state.life[k] === t.id;
+          var who = document.createElement('span'); who.className = 'jp-who';
+          who.textContent = t ? t.name + (half ? ' (½)' : '') : 'No one';
+          btn.appendChild(who);
+          label += ', played, ' + (t ? 'awarded to ' + t.name + ' for ' + money(points(k, t.id)) : 'no points awarded') +
+            '. Open to change.';
+        }
+        btn.setAttribute('aria-label', label);
+        btn.addEventListener('click', function () { openClue(c, r, btn); });
+        b.appendChild(btn);
+      });
+    });
+  }
+
+  function renderAll() { renderScores(); renderBoard(); }
+
+  // ---------- dialogs ----------
+  var openOv = null, returnFocus = null;
+  function focusables(el) {
+    return Array.prototype.filter.call(
+      el.querySelectorAll('button, input, a[href], [tabindex]:not([tabindex="-1"])'),
+      function (x) { return !x.disabled && x.offsetParent !== null; });
+  }
+  function showDialog(id, focusEl, opener) {
+    var ov = $(id); returnFocus = opener || document.activeElement;
+    ov.hidden = false; openOv = ov;
+    document.body.style.overflow = 'hidden';
+    (focusEl || focusables(ov)[0]).focus();
+  }
+  function closeDialog() {
+    if (!openOv) return;
+    stopClock();
+    openOv.hidden = true; openOv = null;
+    document.body.style.overflow = '';
+    if (returnFocus && document.body.contains(returnFocus)) returnFocus.focus();
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!openOv) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeDialog(); return; }
+    if (e.key === 'Tab') {
+      var f = focusables(openOv); if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.jp-overlay'), function (ov) {
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov || e.target.hasAttribute('data-close')) closeDialog();
+    });
+  });
+
+  function typeset(el) {
+    if (window.MathJax && MathJax.typesetPromise) {
+      if (MathJax.typesetClear) MathJax.typesetClear([el]);
+      MathJax.typesetPromise([el]).catch(function () {});
+    }
+  }
+
+  // clue
+  function openClue(c, r, opener) {
+    var k = cardKey(c, r), clue = CLUES[c][r];
+    $('jp-clue-label').innerHTML = '';
+    $('jp-clue-label').appendChild(document.createTextNode(CATEGORIES[c] + ' · '));
+    var vs = document.createElement('span'); vs.textContent = money(VALUES[r]);
+    $('jp-clue-label').appendChild(vs);
+    $('jp-clue-text').textContent = clue[0];
+    $('jp-answer').textContent = clue[1];
+    var played = k in state.played;
+    $('jp-answer').hidden = !played;
+    $('jp-reveal').parentNode.hidden = played;
+    typeset($('jp-clue-text')); typeset($('jp-answer'));
+
+    renderClueRows(k);
+    showDialog('jp-clue-ov', played ? null : $('jp-reveal'), opener);
+    if (!played) startClock(); else $('jp-timer').hidden = true;
+  }
+
+  // lifeline toggles + award buttons; re-drawn in place when a lifeline is toggled
+  function renderClueRows(k) {
+    var played = k in state.played, v = cardValue(k);
+    var lrow = $('jp-life-row'); lrow.innerHTML = '';
+    $('jp-life-label').hidden = lrow.hidden = state.teams.length === 0;
+    state.teams.forEach(function (t) {
+      var on = state.life[k] === t.id;
+      var left = LIFELINES - livesUsed(t.id);
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'jp-btn' + (on ? ' jp-life-on' : '');
+      b.textContent = '📞 ' + t.name + (on ? ' – lifeline used' : ' (' + left + ' left)');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.disabled = !on && left <= 0;
+      b.addEventListener('click', function () {
+        if (state.life[k] === t.id) delete state.life[k];
+        else { state.life[k] = t.id; if (state.sound) siren(); }
+        save(); renderAll(); renderClueRows(k); b = null;
+        var again = Array.prototype.filter.call(lrow.children, function (x) { return x.textContent.indexOf(t.name) === 3; })[0];
+        if (again) again.focus();
+      });
+      lrow.appendChild(b);
+    });
+
+    var row = $('jp-award-row'); row.innerHTML = '';
+    $('jp-award-label').textContent = state.teams.length
+      ? (played ? 'Change who gets the points:' : 'Who answered correctly?')
+      : 'Add a team (+ Add team) to award points.';
+    state.teams.forEach(function (t) {
+      row.appendChild(awardBtn(t.name + ' +' + money(points(k, t.id)), t.id, k, played && state.played[k] === t.id));
+    });
+    row.appendChild(awardBtn('No one', 0, k, played && state.played[k] === 0));
+    if (played) {
+      var back = document.createElement('button');
+      back.type = 'button'; back.className = 'jp-btn'; back.textContent = 'Put card back on board';
+      back.addEventListener('click', function () {
+        delete state.played[k]; delete state.life[k]; save(); renderAll(); closeDialog();
+      });
+      row.appendChild(back);
+    }
+  }
+  function awardBtn(text, id, k, current) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'jp-btn' + (current ? ' jp-current' : '');
+    b.textContent = text + (current ? ' ✓' : '');
+    if (current) b.setAttribute('aria-pressed', 'true');
+    b.addEventListener('click', function () { state.played[k] = id; save(); renderAll(); closeDialog(); });
+    return b;
+  }
+  $('jp-reveal').addEventListener('click', function () {
+    stopClock();
+    $('jp-answer').hidden = false; $('jp-reveal').parentNode.hidden = true;
+    var f = focusables($('jp-award-row')); if (f.length) f[0].focus();
+  });
+
+  // ---------- countdown clock ----------
+  var clock = null;   // {t0, raf, done}
+  function fmt(s) { return '0:' + (s < 10 ? '0' : '') + s; }
+  function startClock() {
+    stopClock();
+    var tm = $('jp-timer'); tm.hidden = false; tm.classList.remove('jp-low', 'jp-done');
+    $('jp-timer-fill').style.transform = 'scaleX(1)'; $('jp-timer-text').textContent = fmt(CLOCK);
+    clock = { t0: performance.now(), raf: 0, done: false };
+    if (state.sound) startMusic(CLOCK);
+    var tick = function (now) {
+      if (!clock) return;
+      var rem = Math.max(0, CLOCK - (now - clock.t0) / 1000);
+      $('jp-timer-fill').style.transform = 'scaleX(' + (rem / CLOCK) + ')';
+      tm.classList.toggle('jp-low', rem <= 5);
+      if (rem <= 0) {
+        clock.done = true; tm.classList.add('jp-done'); $('jp-timer-text').textContent = "Time's up!";
+        stopMusic(); if (state.sound) timesUp();
+        clock = null; return;
+      }
+      $('jp-timer-text').textContent = fmt(Math.ceil(rem));
+      clock.raf = requestAnimationFrame(tick);
+    };
+    clock.raf = requestAnimationFrame(tick);
+  }
+  function clockRemaining() { return clock ? Math.max(0, CLOCK - (performance.now() - clock.t0) / 1000) : 0; }
+  function stopClock() {
+    if (clock) { cancelAnimationFrame(clock.raf); clock = null; }
+    stopMusic();
+  }
+
+  // ---------- music: an original 30-second game-show "thinking" tune, synthesized (no audio file) ----------
+  // Composed for this page (F major, 16 bars, oom-pah accompaniment). It is deliberately NOT the Jeopardy!
+  // "Think!" melody, which is copyrighted.
+  var actx = null, musicBus = null;
+  function audio() {
+    if (!actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { actx = new AC(); } catch (e) { return null; }
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function tone(a, bus, f, t, len, type, vol) {
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(bus); o.start(t); o.stop(t + len + 0.02);
+  }
+  function startMusic(dur) {
+    var a = audio(); if (!a) return;
+    stopMusic();
+    var bus = a.createGain(); bus.gain.value = 0.2; bus.connect(a.destination); musicBus = bus;
+    // 16 bars of 4/4 at 128 bpm = exactly 30 s, so the tune resolves as the clock hits 0:00.
+    // If the clock is already running (sound switched on mid-clue), skip ahead to the same spot.
+    var beat = CLOCK / 64, off = CLOCK - dur, t0 = a.currentTime + 0.05;
+    function at(b) { return t0 + b * beat - off; }
+    function play(b, f, len, type, vol) { if (b * beat >= off - 0.001) tone(a, bus, f, at(b), len, type, vol); }
+    // bar chords: [bass note, chord tones]
+    var F = [41, [53, 57, 60]], Dm = [38, [50, 53, 57]], Bb = [46, [50, 53, 58]], C = [36, [48, 52, 55]],
+        Gm = [43, [50, 55, 58]], G = [43, [50, 55, 59]];
+    var bars = [F, Dm, Bb, C, F, Dm, Gm, C, Bb, F, G, C, F, Dm, C, F];
+    // tune: [midi, beats] per bar (each bar sums to 4)
+    var A1 = [[69, 1], [72, 1], [69, .5], [67, .5], [65, 1]];
+    var A2 = [[74, 1], [76, 1], [77, 2]];
+    var tune = [
+      A1, [[74, 1], [72, 1], [69, 2]], [[70, 1], [74, 1], [72, .5], [70, .5], [69, 1]], [[67, 1], [69, .5], [70, .5], [72, 2]],
+      A1, A2, [[76, 1], [74, 1], [72, 1], [70, 1]], [[69, 1], [67, 1], [65, 2]],
+      [[74, .5], [74, .5], [74, 1], [70, 1], [74, 1]], [[72, .5], [72, .5], [72, 1], [69, 2]],
+      [[71, 1], [72, 1], [74, 1], [71, 1]], [[72, 1], [74, .5], [76, .5], [79, 2]],
+      A1, A2, [[70, 1], [69, 1], [67, 1], [72, 1]], [[65, 4]]
+    ];
+    for (var m = 0; m < 16; m++) {
+      var b0 = m * 4, ch = bars[m];
+      // oom-pah: bass on beats 1 and 3, a short chord on 2 and 4 (the last bar is one held chord)
+      if (m < 15) {
+        play(b0, hz(ch[0]), beat * 0.9, 'triangle', 0.55);
+        play(b0 + 2, hz(ch[0] + 7), beat * 0.9, 'triangle', 0.45);
+        [1, 3].forEach(function (k) { ch[1].forEach(function (n) { play(b0 + k, hz(n), beat * 0.45, 'sine', 0.12); }); });
+      } else {
+        play(b0, hz(ch[0]), beat * 3.6, 'triangle', 0.55);
+        ch[1].forEach(function (n) { play(b0, hz(n), beat * 3.6, 'sine', 0.14); });
+      }
+      // melody: a bright, bell-like voice (triangle plus a soft octave sine)
+      var pos = b0;
+      tune[m].forEach(function (nt) {
+        var len = Math.max(0.12, nt[1] * beat * 0.92);
+        play(pos, hz(nt[0]), len, 'triangle', 0.32);
+        play(pos, hz(nt[0] + 12), len * 0.6, 'sine', 0.07);
+        pos += nt[1];
+      });
+    }
+  }
+  function stopMusic() {
+    if (!musicBus || !actx) return;
+    var bus = musicBus; musicBus = null;
+    bus.gain.setTargetAtTime(0.0001, actx.currentTime, 0.03);
+    setTimeout(function () { try { bus.disconnect(); } catch (e) {} }, 300);
+  }
+  function timesUp() {
+    var a = audio(); if (!a) return;
+    var bus = a.createGain(); bus.gain.value = 0.25; bus.connect(a.destination);
+    var t = a.currentTime + 0.02;
+    [[392, 0], [330, 0.22], [262, 0.44]].forEach(function (n) { tone(a, bus, n[0], t + n[1], 0.3, 'square', 0.3); });
+    setTimeout(function () { try { bus.disconnect(); } catch (e) {} }, 1500);
+  }
+  // lifeline: a synthesized emergency-vehicle "wail" siren (two up-and-down sweeps, about 2.4 s)
+  function siren() {
+    var a = audio(); if (!a) return;
+    var bus = a.createGain(), t = a.currentTime + 0.02, dur = 2.4, lo = 650, hi = 1350;
+    bus.gain.setValueAtTime(0.0001, t);
+    bus.gain.exponentialRampToValueAtTime(0.16, t + 0.08);
+    bus.gain.setValueAtTime(0.16, t + dur - 0.25);
+    bus.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    bus.connect(a.destination);
+    [['sawtooth', 0], ['square', 6]].forEach(function (v) {
+      var o = a.createOscillator(); o.type = v[0];
+      o.frequency.setValueAtTime(lo + v[1], t);
+      for (var i = 0; i < 2; i++) {
+        o.frequency.linearRampToValueAtTime(hi + v[1], t + (i + 0.5) * dur / 2);
+        o.frequency.linearRampToValueAtTime(lo + v[1], t + (i + 1) * dur / 2);
+      }
+      o.connect(bus); o.start(t); o.stop(t + dur + 0.05);
+    });
+    setTimeout(function () { try { bus.disconnect(); } catch (e) {} }, (dur + 0.5) * 1000);
+  }
+
+  function renderSound() {
+    var b = $('jp-sound');
+    b.innerHTML = state.sound ? '&#x1F50A; Sound on' : '&#x1F507; Sound off';
+    b.setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+  }
+  $('jp-sound').addEventListener('click', function () {
+    state.sound = !state.sound; save(); renderSound();
+    if (!state.sound) stopMusic();
+    else if (clock) startMusic(clockRemaining());
+  });
+
+  // instructions
+  $('jp-instr-btn').addEventListener('click', function () { showDialog('jp-instr-ov', null, this); });
+
+  // add team
+  $('jp-add-btn').addEventListener('click', function () {
+    if (state.teams.length >= MAX_TEAMS) return;
+    $('jp-add-name').value = 'Team ' + (state.teams.length + 1);
+    $('jp-add-err').textContent = '';
+    showDialog('jp-add-ov', $('jp-add-name'), this);
+    $('jp-add-name').select();
+  });
+  $('jp-add-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('jp-add-name').value.trim();
+    if (!name) { $('jp-add-err').textContent = 'Enter a team name.'; return; }
+    if (state.teams.some(function (t) { return t.name.toLowerCase() === name.toLowerCase(); })) {
+      $('jp-add-err').textContent = 'That name is already taken.'; return;
+    }
+    if (state.teams.length >= MAX_TEAMS) { closeDialog(); return; }
+    state.nextId = (state.nextId || 1);
+    state.teams.push({ id: state.nextId++, name: name });
+    save(); renderAll();
+    returnFocus = state.teams.length >= MAX_TEAMS ? $('jp-instr-btn') : $('jp-add-btn');
+    closeDialog();
+  });
+
+  function removeTeam(id) {
+    state.teams = state.teams.filter(function (t) { return t.id !== id; });
+    Object.keys(state.played).forEach(function (k) { if (state.played[k] === id) state.played[k] = 0; });
+    Object.keys(state.life).forEach(function (k) { if (state.life[k] === id) delete state.life[k]; });
+    save(); renderAll();
+    $('jp-add-btn').focus();
+  }
+
+  // reset
+  $('jp-reset').addEventListener('click', function () { showDialog('jp-reset-ov', $('jp-reset-yes'), this); });
+  $('jp-reset-yes').addEventListener('click', function () {
+    state.played = {}; state.life = {}; save(); renderAll(); closeDialog();
+  });
+
+  renderSound();
+  renderAll();
+})();
+</script>
+
+<!--
+  Light/dark toggle. Included via `includes: after_body:`.
+
+  Two ordering constraints, both load-bearing - do not "modernise" this:
+
+  1. NOT wrapped in DOMContentLoaded / $(document).ready / defer.
+     An after_body <script> runs synchronously during parsing, so the button is
+     already in the DOM when rmarkdown's navbar script measures
+     `$(".navbar").first().height() + 15` at ready-time to set body padding-top.
+     Deferring would turn a guaranteed ordering into a race we'd lose - jQuery's
+     ready queue is FIFO and the template registered its handler first, in <head>.
+
+  2. A <button>, not an <a href="#">.
+     rmarkdown's active-link script queries `a[href="..."]`; an anchor would get
+     swept into that and would also jump the page to the top on click.
+
+  It injects into .navbar-header (NOT .navbar-right) so the control stays visible
+  at mobile widths - .navbar-right lives inside .navbar-collapse and is hidden
+  below 768px until the hamburger is opened. Pages with no navbar at all (the
+  homeworks/, misc/, study_guides/, Review_problems/ pages) get a floating button.
+-->
+<script>
+(function () {
+  var root = document.documentElement;
+  var KEY = 'stat251-theme';
+
+  var SUN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">' +
+    '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4' +
+    'M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7"/></svg>';
+
+  var MOON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" ' +
+    'aria-hidden="true" focusable="false">' +
+    '<path d="M20.7 14.6A8.6 8.6 0 0 1 9.4 3.3a8.6 8.6 0 1 0 11.3 11.3z"/></svg>';
+
+  function paint(theme) {
+    // Show the action, not the state: in dark mode the button offers "Light".
+    var goingTo = theme === 'dark' ? 'light' : 'dark';
+    btn.innerHTML = (theme === 'dark' ? SUN : MOON) +
+      '<span class="theme-toggle-label">' + (goingTo === 'dark' ? 'Dark' : 'Light') + '</span>';
+    btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+    btn.setAttribute('title', 'Switch to ' + goingTo + ' mode');
+  }
+
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'theme-toggle';
+  btn.setAttribute('aria-label', 'Toggle dark mode');
+  paint(root.getAttribute('data-theme') || 'light');
+
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    paint(next);
+    try { window.localStorage.setItem(KEY, next); } catch (e) { /* private mode; session-only */ }
+  });
+
+  var header = document.querySelector('.navbar .navbar-header');
+  if (header) {
+    btn.classList.add('theme-toggle-nav');
+    header.appendChild(btn);
+  } else {
+    btn.classList.add('theme-toggle-floating');
+    document.body.appendChild(btn);
+  }
+})();
+</script>
+<!--
+  Structural accessibility patches. Included via `includes: after_body:` AFTER
+  theme-toggle.html.
+
+  Why a script and not markup: everything below has to change elements that
+  pandoc's HTML template and rmarkdown's navbar generator emit. We do not own
+  either template, and the navbar is rebuilt from _site.yml on every render, so
+  a hand-edit would be overwritten. Patching the parsed DOM is the only place
+  these fixes survive a rebuild.
+
+  Why a SEPARATE file rather than appending to theme-toggle.html: that file's
+  header documents two load-bearing ordering constraints. Leave it alone.
+
+  Same synchronous-during-parsing guarantee that theme-toggle.html relies on -
+  no DOMContentLoaded, no defer. By the time an after_body script runs, the
+  navbar and .main-container are already in the DOM, and we are still ahead of
+  jQuery's ready queue.
+
+  EVERY lookup is null-guarded: 29 subdirectory pages (homeworks/, misc/,
+  study_guides/, Review_problems/) render without a navbar, and this file loads
+  on those too.
+-->
+<script>
+(function () {
+  /* 1. Main landmark + skip-link target (WCAG 1.3.1, 2.4.1).
+        pandoc emits no <main> at all; the content lives in a bare div.
+        tabindex="-1" is what makes the skip link MOVE FOCUS rather than merely
+        scroll - without it Chrome and Safari scroll and leave focus on <body>,
+        so the next Tab drops the user back at the top of the navbar. */
+  var main = document.querySelector('.main-container');
+  if (main) {
+    if (!main.id) main.id = 'main-content';
+    main.setAttribute('role', 'main');
+    main.setAttribute('tabindex', '-1');
+  }
+
+  var navbar = document.querySelector('.navbar');
+
+  /* 2. Name the hamburger (WCAG 4.1.2). rmarkdown emits the button with three
+        empty <span class="icon-bar"> and no text and no label, so screen
+        readers announce a bare "button". */
+  var toggle = document.querySelector('.navbar-toggle');
+  if (toggle) {
+    toggle.setAttribute('aria-label', 'Toggle navigation');
+    var target = (toggle.getAttribute('data-target') || '').replace(/^#/, '');
+    if (target) toggle.setAttribute('aria-controls', target);
+  }
+
+  /* 3. Dropdown triggers advertise that they open something.
+        Bootstrap 3.3.5's own JS already maintains aria-expanded, so we only
+        add what it does not: aria-haspopup. */
+  var togglers = document.querySelectorAll('.navbar .dropdown-toggle');
+  for (var i = 0; i < togglers.length; i++) {
+    togglers[i].setAttribute('aria-haspopup', 'true');
+  }
+
+  /* 4. Drop the broken ARIA menu pattern (WCAG 4.1.2).
+        rmarkdown puts role="menu" on the dropdown <ul> but never gives the
+        children role="menuitem". A menu with no menuitems is announced as an
+        empty menu - strictly worse than no role, because it suppresses the
+        list semantics the plain <ul>/<a> markup would otherwise expose.
+        Removing the role is correct and far cheaper than implementing the
+        full APG menubar pattern (roving tabindex, arrow keys, Escape). */
+  var menus = document.querySelectorAll('.navbar [role="menu"]');
+  for (var j = 0; j < menus.length; j++) {
+    menus[j].removeAttribute('role');
+  }
+
+  /* 5. Escape hatch for the navbar-less pages (WCAG 2.4.5, 3.2.3).
+        The subdirectory pages are rendered outside render_site() and never see
+        the _site.yml navbar, so a reader who followed a menu link into one has
+        no way back except the browser's Back button - and no way at all if
+        they arrived from a bookmark or a direct link.
+
+        How far up docs/index.html is depends on the directory. Most pages sit
+        one level below docs/, but homeworks/<year>/ and Examinations/<term>/
+        are two levels down, and '../index.html' 404s from those. The page
+        cannot measure this for itself - it is rendered self-contained, so every
+        asset is inlined and no relative URL survives in the markup - so the
+        deeper directories declare it by including assets/brand/site-depth-2.html
+        ahead of this file in their _output.yml. Default is 1.
+
+        This branch cannot run on a top-level page: those all have a navbar. */
+  if (!navbar && main) {
+    var depth = window.__siteDepth || 1;
+    var prefix = '';
+    for (var d = 0; d < depth; d++) { prefix += '../'; }
+    var bar = document.createElement('div');
+    bar.className = 'site-backlink-bar';
+    var link = document.createElement('a');
+    link.className = 'site-backlink';
+    link.href = prefix + 'index.html';
+    link.textContent = '\u2190 Back to course site';
+    bar.appendChild(link);
+    main.insertBefore(bar, main.firstChild);
+  }
+
+  /* 6. Author / date are not headings (WCAG 1.3.1, 2.4.6).
+        pandoc's template emits them as <h4 class="author"> and
+        <h4 class="date"> straight after the <h1> title. Screen-reader users
+        navigating by heading hear "heading level 4, STAT 251 Section 01" as if
+        it were a section, and it puts an h1 -> h4 skip at the top of every
+        page. Re-tag them as paragraphs; site.css styles them by class. */
+  var meta = document.querySelectorAll('#header h4.author, #header h4.date');
+  for (var k = 0; k < meta.length; k++) {
+    var h4 = meta[k];
+    var p = document.createElement('p');
+    p.className = h4.className;
+    while (h4.firstChild) p.appendChild(h4.firstChild);
+    h4.parentNode.replaceChild(p, h4);
+  }
+
+  /* 7. Solution answers carry more than colour (WCAG 1.4.1, 1.4.3).
+        Answers are marked three ways across the solution pages: an inline
+        style="color: red", the RA/RZ <div style="color: red;"> helper, and
+        class="soln". Colour was the only cue, so a screen reader, a
+        read-aloud tool, or a colour-blind reader could not tell the answer
+        from the question. Each one gets class .answer (site.css section 20b:
+        AA-contrast red, shaded box) and a screen-reader-only "Answer:" label.
+        The label goes on the outermost answer element only, so an answer
+        that contains another red span is announced once. Matching the inline
+        style here rather than editing the sources keeps the 2024 archive
+        untouched. */
+  /* el.style.color rather than a [style*=...] selector, which would also catch
+     background-color and border-color. Empty placeholder spans are skipped so
+     they do not render as an empty shaded box. */
+  var candidates = document.querySelectorAll('.main-container .soln, .main-container [style*="color"]');
+  var answers = [];
+  for (var a = 0; a < candidates.length; a++) {
+    var c = candidates[a];
+    var isRed = c.style.color === 'red' || c.style.color === 'rgb(255, 0, 0)';
+    if (!isRed && !c.classList.contains('soln')) continue;
+    if (!c.textContent.replace(/\s+/g, '') && !c.querySelector('img, svg')) continue;
+    c.classList.add('answer');
+    answers.push(c);
+  }
+  for (var b = 0; b < answers.length; b++) {
+    var el = answers[b];
+    if (el.parentNode.closest && el.parentNode.closest('.answer')) continue;
+    var label = document.createElement('span');
+    label.className = 'sr-only';
+    label.textContent = 'Answer: ';
+    el.insertBefore(label, el.firstChild);
+  }
+
+  /* 8. The decorative arrow in the back link (item 5) is read aloud as
+        "leftwards arrow". */
+  var back = document.querySelector('.site-backlink');
+  if (back) {
+    back.textContent = '';
+    var arrow = document.createElement('span');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '\u2190 ';
+    back.appendChild(arrow);
+    back.appendChild(document.createTextNode('Back to course site'));
+  }
+})();
+</script>
+
+
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-svg.js";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
