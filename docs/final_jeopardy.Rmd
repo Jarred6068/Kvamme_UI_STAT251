@@ -144,6 +144,11 @@ output: html_document
     background: var(--jp-gold); color: var(--jp-navy); border-radius: 10px; text-align: center;
     font-weight: bold; font-size: clamp(22px, 2.6vw, 34px); padding: 12px 16px; margin: 0 auto 18px; max-width: 860px;
   }
+  /* site.css pins MathJax to the page text colour (near-black in light mode); on the game's dark cards
+     the math must follow the surrounding text instead: white clue text, navy answer text. SVG ignores
+     text-shadow, so the clue's math gets the same drop shadow as a filter. */
+  .jp-dialog mjx-container { color: inherit !important; }
+  .jp-dialog .jp-clue mjx-container { filter: drop-shadow(3px 3px 1px #000); }
   .jp-dialog .jp-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
   .jp-dialog .jp-sub { text-align: center; font-size: 18px; margin: 12px 0 4px; }
   .jp-dialog .jp-btn { font-size: 18px; font-weight: bold; padding: 8px 16px; border-radius: 8px;
@@ -280,8 +285,8 @@ output: html_document
     'Confidence Intervals', 'Hypothesis Tests', 'Association & Regression'
   ];
   var VALUES = [200, 400, 600, 800, 1000, 2000];
-  // CLUES[c][r]: category c, value VALUES[r]. Rows $200-$1000 are the same text as
-  // Review_problems/Final_Exam_Review.pptx; the $2000 row (the hardest clue per category) is web-only.
+  // CLUES[c][r]: category c, value VALUES[r]. Every row, including $2000, is the same text as
+  // Review_problems/Final_Exam_Review.pptx (slides 5-40) - edit a clue in both places.
   var CLUES = [
     [
       ['A ______ variable places observations into categories, while a ______ variable is a numerical measurement.',
