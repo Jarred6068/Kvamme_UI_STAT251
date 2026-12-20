@@ -197,7 +197,7 @@ output:
     // Uncited AI use costs 15% of the total points possible.
     var deduction = aiCited.checked ? 0 : AI_PENALTY * totalPossible;
     var finalScore = Math.max(0, totalEarned - deduction);
-    document.getElementById("ai-deduction").textContent = deduction ? "\u2212" + fmt(deduction) : "";
+    document.getElementById("ai-deduction").textContent = deduction ? "\u2212" + fmt(deduction) + " (" + fmt(100 * AI_PENALTY) + "%)" : "";
     document.getElementById("ai-note").textContent = deduction ? "15% deduction for uncited AI use" : "";
 
     document.getElementById("total-possible").textContent = fmt(totalPossible);
@@ -232,7 +232,7 @@ output:
     if (deduction || aiText) {
       if (deduction) {
         // The three disclosure items from the AI Use policy in project.Rmd.
-        lines.push("Failed to meet AI citation requirements: -" + fmt(deduction) + " points",
+        lines.push("Failed to meet AI citation requirements: -" + fmt(deduction) + " (" + fmt(100 * AI_PENALTY) + "%)",
           "    Any AI use must be disclosed with: (1) the prompts you gave the AI,",
           "    (2) a citation (MLA, APA, etc.) for any AI-generated material included,",
           "    and (3) a brief description of how you used AI and which provider.");
