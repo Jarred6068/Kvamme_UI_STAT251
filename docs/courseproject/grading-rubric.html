@@ -467,6 +467,11 @@ border: 1px solid var(--site-border); border-radius: 0;
 #rubric-tool textarea { min-height: 2.6rem; resize: vertical; }
 #rubric-tool input[aria-invalid="true"] { border: 2px solid var(--site-answer); }
 #rubric-tool tfoot th, #rubric-tool tfoot td { font-weight: 700; font-size: 1.1em; border-bottom: 0; }
+#rubric-tool tfoot .ai-row th, #rubric-tool tfoot .ai-row td {
+font-weight: 400; font-size: 1em; border-bottom: 1px solid var(--site-border);
+}
+#rubric-tool input[type="checkbox"] { width: auto; margin: 0 0.5rem 0 0; vertical-align: middle; }
+#rubric-tool #ai-deduction { color: var(--site-answer); font-weight: 600; }
 #rubric-tool .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 1rem 0; }
 #rubric-tool .btn-plain {
 background: transparent; border: 2px solid var(--site-text); color: var(--site-text);
@@ -477,17 +482,6 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
 #rubric-tool #rubric-preview { min-height: 14rem; font-family: var(--site-font-mono); font-size: 0.9em; }
 @media print { #rubric-tool .actions, #rubric-tool .preview-block { display: none; } }
 </style>
-<p>Instructor tool for grading the course project against the <a href="../project.html">assessment criteria in the project
-description</a>. Enter the points earned and an optional comment for
-each criterion; the total updates as you type. <strong>Copy for
-Canvas</strong> puts a plain-text summary on the clipboard, ready to
-paste into the Canvas comment box.</p>
-<p><strong>Nothing on this page is saved.</strong> Entries live only in
-this tab’s memory: nothing is written to browser storage or cookies,
-nothing is sent over the network, and the browser is told not to
-remember the fields. Reloading or closing the tab, or pressing
-<strong>Clear</strong>, erases everything, so copy the summary into
-Canvas before moving on to the next student.</p>
 <form id="rubric-tool" autocomplete="off" onsubmit="return false;">
   <table>
     <caption class="sr-only">Course project rubric: points possible, points earned and comment for each criterion</caption>
@@ -501,6 +495,14 @@ Canvas before moving on to the next student.</p>
     </thead>
     <tbody id="rubric-rows"></tbody>
     <tfoot>
+      <tr class="ai-row">
+        <th scope="row">
+          <label for="ai-cited"><input type="checkbox" id="ai-cited" checked autocomplete="off"> Correctly cited AI use</label>
+        </th>
+        <td></td>
+        <td id="ai-deduction"></td>
+        <td id="ai-note"></td>
+      </tr>
       <tr>
         <th scope="row">Total</th>
         <td id="total-possible"></td>
@@ -527,14 +529,15 @@ Canvas before moving on to the next student.</p>
 <script>
 (function () {
   "use strict";
-  // Criteria and weights from the Assessment Criteria table in project.Rmd.
+  // Criteria and % weights from the Assessment Criteria table in project.Rmd
+  // (10/15/20/20/25/10%), scaled to the assignment's 25 points in Canvas.
   var CRITERIA = [
-    ["Dataset selection and citation", 10],
-    ["Clarity and relevance of the statistical question / hypothesis", 15],
-    ["Sampling method and justification", 20],
-    ["Accuracy and completeness of the exploratory description and plots", 20],
-    ["Appropriateness of the chosen test, and accuracy of the hypotheses, computations, and shown work", 25],
-    ["Conclusion and interpretation of the results", 10]
+    ["Dataset selection and citation", 2.5],
+    ["Clarity and relevance of the statistical question / hypothesis", 3.75],
+    ["Sampling method and justification", 5],
+    ["Accuracy and completeness of the exploratory description and plots", 5],
+    ["Appropriateness of the chosen test, and accuracy of the hypotheses, computations, and shown work", 6.25],
+    ["Conclusion and interpretation of the results", 2.5]
   ];
 
   var form = document.getElementById("rubric-tool");
@@ -542,6 +545,8 @@ Canvas before moving on to the next student.</p>
   var preview = document.getElementById("rubric-preview");
   var status = document.getElementById("rubric-status");
   var warning = document.getElementById("rubric-warning");
+  var aiCited = document.getElementById("ai-cited");
+  var AI_PENALTY = 0.10;
 
   function el(tag, attrs) {
     var e = document.createElement(tag);
@@ -605,18 +610,24 @@ Canvas before moving on to the next student.</p>
       r.earnedInput.setAttribute("aria-invalid", bad ? "true" : "false");
     });
 
+    // Uncited AI use costs 10% of the total points possible.
+    var deduction = aiCited.checked ? 0 : AI_PENALTY * totalPossible;
+    var finalScore = Math.max(0, totalEarned - deduction);
+    document.getElementById("ai-deduction").textContent = deduction ? "\u2212" + fmt(deduction) : "";
+    document.getElementById("ai-note").textContent = deduction ? "10% deduction for uncited AI use" : "";
+
     document.getElementById("total-possible").textContent = fmt(totalPossible);
-    document.getElementById("total-earned").textContent = fmt(totalEarned);
+    document.getElementById("total-earned").textContent = fmt(finalScore);
     document.getElementById("total-percent").textContent =
-      totalPossible > 0 ? fmt(100 * totalEarned / totalPossible) + "%" +
+      totalPossible > 0 ? fmt(100 * finalScore / totalPossible) + "%" +
         (graded < CRITERIA.length ? "  (" + graded + " of " + CRITERIA.length + " criteria scored)" : "")
       : "";
     warning.textContent = problems.length ? "Check: " + problems.join("; ") + "." : "";
-    preview.value = canvasText(totalEarned, totalPossible);
+    preview.value = canvasText(finalScore, totalPossible, deduction);
   }
 
-  function canvasText(totalEarned, totalPossible) {
-    var lines = ["Course Project Score: " + fmt(totalEarned) + " / " + fmt(totalPossible), ""];
+  function canvasText(finalScore, totalPossible, deduction) {
+    var lines = ["Course Project Score: " + fmt(finalScore) + " / " + fmt(totalPossible), ""];
     rows().forEach(function (r) {
       var p = num(r.possibleInput), e = num(r.earnedInput);
       lines.push(r.n + ". " + r.name + ": " +
@@ -628,7 +639,10 @@ Canvas before moving on to the next student.</p>
       }
       lines.push("");
     });
-    lines.push("Total: " + fmt(totalEarned) + " / " + fmt(totalPossible));
+    if (deduction) {
+      lines.push("Failed to meet AI citation requirements: -" + fmt(deduction) + " points", "");
+    }
+    lines.push("Total: " + fmt(finalScore) + " / " + fmt(totalPossible));
     return lines.join("\n");
   }
 
@@ -648,9 +662,11 @@ Canvas before moving on to the next student.</p>
 
   function clearAll() {
     rows().forEach(function (r) {
+      // Every criterion starts at full points; the grader marks down from there.
       r.possibleInput.value = r.possibleInput.getAttribute("data-default");
-      r.earnedInput.value = "";
+      r.earnedInput.value = r.possibleInput.value;
     });
+    aiCited.checked = true;
     Array.prototype.forEach.call(body.querySelectorAll(".comment"), function (t) { t.value = ""; });
     status.textContent = "";
     update();
@@ -670,6 +686,7 @@ Canvas before moving on to the next student.</p>
   });
   document.getElementById("rubric-clear").addEventListener("click", clearAll);
   form.addEventListener("input", update);
+  aiCited.addEventListener("change", update);
 
   // Auto-grow the comment boxes.
   form.addEventListener("input", function (ev) {
