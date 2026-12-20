@@ -47,7 +47,8 @@ tryCatch({
   #homeworks/homework_downloads.Rmd stats those files to print their size. Build
   #homeworks/ first and a newly added table shows up as MISSING for one build.
   subdirs <- c("homeworks/2026", "homeworks/2024", "homeworks",
-               "misc", "Review_problems", "study_guides")
+               "misc", "Review_problems", "study_guides",
+               "courseproject")
 
   failures <- list()
   rendered <- 0L

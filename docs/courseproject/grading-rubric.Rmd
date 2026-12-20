@@ -1,0 +1,268 @@
+---
+title: "Course Project Grading Rubric"
+## Unlisted page: not in the navbar, and the extra header include below adds a
+## robots noindex tag. in_header is REPLACED (not merged) by this list, so it
+## must keep theme-init.html too; the rest of _output.yml still merges in.
+output:
+  html_document:
+    includes:
+      in_header:
+        - ../assets/brand/theme-init.html
+        - noindex.html
+---
+
+<!--
+  Instructor grading calculator for the course project.
+
+  PRIVACY: everything typed here lives only in the page's memory. The script
+  below never touches localStorage, sessionStorage, IndexedDB, cookies or the
+  network, the form has autocomplete="off" so the browser does not save or
+  refill entries, and the inputs are wiped whenever the page is left or
+  restored from the back/forward cache. Closing or reloading the tab discards
+  everything. Each tab is its own independent copy.
+
+  Do NOT add any storage or fetch() call to this page. The criteria and their
+  points come from the "Assessment Criteria" table in ../project.Rmd; keep the
+  two in step.
+-->
+
+<style>
+#rubric-tool table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+#rubric-tool th, #rubric-tool td {
+  border-bottom: 1px solid var(--site-border); padding: 0.5rem; vertical-align: top; text-align: left;
+}
+#rubric-tool thead th { border-bottom: 2px solid var(--uidaho-pride-gold); }
+#rubric-tool tbody th { font-weight: 400; }
+#rubric-tool table { table-layout: fixed; }
+#rubric-tool thead th:first-child { width: 34%; }
+#rubric-tool .num { width: 6.5rem; }
+#rubric-tool input, #rubric-tool textarea {
+  width: 100%; box-sizing: border-box; padding: 0.35rem 0.5rem; font: inherit;
+  color: var(--site-text); background: var(--site-surface);
+  border: 1px solid var(--site-border); border-radius: 0;
+}
+#rubric-tool textarea { min-height: 2.6rem; resize: vertical; }
+#rubric-tool input[aria-invalid="true"] { border: 2px solid var(--site-answer); }
+#rubric-tool tfoot th, #rubric-tool tfoot td { font-weight: 700; font-size: 1.1em; border-bottom: 0; }
+#rubric-tool .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 1rem 0; }
+#rubric-tool .btn-plain {
+  background: transparent; border: 2px solid var(--site-text); color: var(--site-text);
+  font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
+}
+#rubric-tool #rubric-status { color: var(--site-text-muted); }
+#rubric-tool #rubric-warning { color: var(--site-answer); font-weight: 600; }
+#rubric-tool #rubric-preview { min-height: 14rem; font-family: var(--site-font-mono); font-size: 0.9em; }
+@media print { #rubric-tool .actions, #rubric-tool .preview-block { display: none; } }
+</style>
+
+Instructor tool for grading the course project against the
+[assessment criteria in the project description](../project.html). Enter the points earned and
+an optional comment for each criterion; the total updates as you type. **Copy for Canvas**
+puts a plain-text summary on the clipboard, ready to paste into the Canvas comment box.
+
+**Nothing on this page is saved.** Entries live only in this tab's memory: nothing is written
+to browser storage or cookies, nothing is sent over the network, and the browser is told not
+to remember the fields. Reloading or closing the tab, or pressing **Clear**, erases everything,
+so copy the summary into Canvas before moving on to the next student.
+
+```{=html}
+<form id="rubric-tool" autocomplete="off" onsubmit="return false;">
+  <table>
+    <caption class="sr-only">Course project rubric: points possible, points earned and comment for each criterion</caption>
+    <thead>
+      <tr>
+        <th scope="col">Criteria</th>
+        <th scope="col" class="num">Pts possible</th>
+        <th scope="col" class="num">Pts earned</th>
+        <th scope="col">Comment</th>
+      </tr>
+    </thead>
+    <tbody id="rubric-rows"></tbody>
+    <tfoot>
+      <tr>
+        <th scope="row">Total</th>
+        <td id="total-possible"></td>
+        <td id="total-earned" aria-live="polite"></td>
+        <td id="total-percent"></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <p id="rubric-warning" role="alert"></p>
+
+  <div class="actions">
+    <button type="button" class="btn-gold" id="rubric-copy">Copy for Canvas</button>
+    <button type="button" class="btn-plain" id="rubric-clear">Clear</button>
+    <span id="rubric-status" role="status"></span>
+  </div>
+
+  <div class="preview-block">
+    <label for="rubric-preview"><strong>Text that will be copied</strong></label>
+    <textarea id="rubric-preview" readonly autocomplete="off"></textarea>
+  </div>
+</form>
+
+<script>
+(function () {
+  "use strict";
+  // Criteria and weights from the Assessment Criteria table in project.Rmd.
+  var CRITERIA = [
+    ["Dataset selection and citation", 10],
+    ["Clarity and relevance of the statistical question / hypothesis", 15],
+    ["Sampling method and justification", 20],
+    ["Accuracy and completeness of the exploratory description and plots", 20],
+    ["Appropriateness of the chosen test, and accuracy of the hypotheses, computations, and shown work", 25],
+    ["Conclusion and interpretation of the results", 10]
+  ];
+
+  var form = document.getElementById("rubric-tool");
+  var body = document.getElementById("rubric-rows");
+  var preview = document.getElementById("rubric-preview");
+  var status = document.getElementById("rubric-status");
+  var warning = document.getElementById("rubric-warning");
+
+  function el(tag, attrs) {
+    var e = document.createElement(tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  CRITERIA.forEach(function (c, i) {
+    var n = i + 1, tr = document.createElement("tr");
+    var th = el("th", { scope: "row", id: "crit-" + n });
+    th.textContent = n + ". " + c[0];
+    tr.appendChild(th);
+
+    var possible = el("input", { type: "number", min: "0", step: "any", inputmode: "decimal",
+      autocomplete: "off", "class": "possible", "data-default": c[1],
+      "aria-label": "Points possible, criterion " + n });
+    possible.value = c[1];
+    var earned = el("input", { type: "number", min: "0", step: "any", inputmode: "decimal",
+      autocomplete: "off", "class": "earned", "aria-label": "Points earned, criterion " + n });
+    var comment = el("textarea", { rows: "1", autocomplete: "off", "class": "comment",
+      "aria-label": "Comment, criterion " + n });
+
+    [possible, earned, comment].forEach(function (input) {
+      var td = document.createElement("td");
+      td.appendChild(input);
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+
+  function num(input) {
+    var v = input.value.trim();
+    return v === "" ? null : Number(v);
+  }
+  function fmt(x) { return String(Math.round(x * 100) / 100); }
+
+  function rows() {
+    return Array.prototype.map.call(body.rows, function (tr, i) {
+      return {
+        n: i + 1,
+        name: CRITERIA[i][0],
+        possibleInput: tr.querySelector(".possible"),
+        earnedInput: tr.querySelector(".earned"),
+        comment: tr.querySelector(".comment").value.trim()
+      };
+    });
+  }
+
+  function update() {
+    var totalPossible = 0, totalEarned = 0, graded = 0, problems = [];
+    rows().forEach(function (r) {
+      var p = num(r.possibleInput), e = num(r.earnedInput), bad = false;
+      if (p !== null && isFinite(p)) totalPossible += p;
+      if (e !== null) {
+        if (!isFinite(e) || e < 0) { bad = true; problems.push("criterion " + r.n + " is not a valid score"); }
+        else {
+          totalEarned += e; graded++;
+          if (p !== null && e > p) { bad = true; problems.push("criterion " + r.n + " is above its points possible"); }
+        }
+      }
+      r.earnedInput.setAttribute("aria-invalid", bad ? "true" : "false");
+    });
+
+    document.getElementById("total-possible").textContent = fmt(totalPossible);
+    document.getElementById("total-earned").textContent = fmt(totalEarned);
+    document.getElementById("total-percent").textContent =
+      totalPossible > 0 ? fmt(100 * totalEarned / totalPossible) + "%" +
+        (graded < CRITERIA.length ? "  (" + graded + " of " + CRITERIA.length + " criteria scored)" : "")
+      : "";
+    warning.textContent = problems.length ? "Check: " + problems.join("; ") + "." : "";
+    preview.value = canvasText(totalEarned, totalPossible);
+  }
+
+  function canvasText(totalEarned, totalPossible) {
+    var lines = ["Course Project Score: " + fmt(totalEarned) + " / " + fmt(totalPossible), ""];
+    rows().forEach(function (r) {
+      var p = num(r.possibleInput), e = num(r.earnedInput);
+      lines.push(r.n + ". " + r.name + ": " +
+        (e === null ? "-" : fmt(e)) + " / " + (p === null ? "-" : fmt(p)));
+      if (r.comment) {
+        r.comment.split(/\r?\n/).forEach(function (line) {
+          if (line.trim()) lines.push("    " + line.trim());
+        });
+      }
+      lines.push("");
+    });
+    lines.push("Total: " + fmt(totalEarned) + " / " + fmt(totalPossible));
+    return lines.join("\n");
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    // Fallback (e.g. the page opened from disk): copy from the preview box.
+    return new Promise(function (resolve, reject) {
+      preview.focus();
+      preview.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      ok ? resolve() : reject();
+    });
+  }
+
+  function clearAll() {
+    rows().forEach(function (r) {
+      r.possibleInput.value = r.possibleInput.getAttribute("data-default");
+      r.earnedInput.value = "";
+    });
+    Array.prototype.forEach.call(body.querySelectorAll(".comment"), function (t) { t.value = ""; });
+    status.textContent = "";
+    update();
+  }
+
+  var statusTimer;
+  document.getElementById("rubric-copy").addEventListener("click", function () {
+    update();
+    copyText(preview.value).then(function () {
+      status.textContent = "Copied. Paste it into the Canvas comment box.";
+    }, function () {
+      preview.focus(); preview.select();
+      status.textContent = "Could not copy automatically; the text below is selected, press Ctrl+C.";
+    });
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(function () { status.textContent = ""; }, 6000);
+  });
+  document.getElementById("rubric-clear").addEventListener("click", clearAll);
+  form.addEventListener("input", update);
+
+  // Auto-grow the comment boxes.
+  form.addEventListener("input", function (ev) {
+    if (ev.target.classList.contains("comment")) {
+      ev.target.style.height = "auto";
+      ev.target.style.height = ev.target.scrollHeight + "px";
+    }
+  });
+
+  // Never let the browser restore entries: wipe on leaving the page and again
+  // if it comes back from the back/forward cache.
+  window.addEventListener("pagehide", clearAll);
+  window.addEventListener("pageshow", function (ev) { if (ev.persisted) clearAll(); });
+
+  clearAll();
+})();
+</script>
+```
