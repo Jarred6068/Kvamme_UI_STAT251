@@ -49,6 +49,7 @@ output:
 }
 #rubric-tool input[type="checkbox"] { width: auto; margin: 0 0.5rem 0 0; vertical-align: middle; }
 #rubric-tool #ai-deduction { color: var(--site-answer); font-weight: 600; }
+#rubric-tool #ai-note { margin-top: 0.25rem; font-size: 0.9em; color: var(--site-text-muted); }
 #rubric-tool .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 1rem 0; }
 #rubric-tool .btn-plain {
   background: transparent; border: 2px solid var(--site-text); color: var(--site-text);
@@ -80,7 +81,10 @@ output:
         </th>
         <td></td>
         <td id="ai-deduction"></td>
-        <td id="ai-note"></td>
+        <td>
+          <textarea id="ai-comment" class="comment" rows="1" autocomplete="off" aria-label="Comment, AI use citation"></textarea>
+          <div id="ai-note"></div>
+        </td>
       </tr>
       <tr>
         <th scope="row">Total</th>
@@ -125,7 +129,8 @@ output:
   var status = document.getElementById("rubric-status");
   var warning = document.getElementById("rubric-warning");
   var aiCited = document.getElementById("ai-cited");
-  var AI_PENALTY = 0.10;
+  var aiComment = document.getElementById("ai-comment");
+  var AI_PENALTY = 0.15;
 
   function el(tag, attrs) {
     var e = document.createElement(tag);
@@ -189,11 +194,11 @@ output:
       r.earnedInput.setAttribute("aria-invalid", bad ? "true" : "false");
     });
 
-    // Uncited AI use costs 10% of the total points possible.
+    // Uncited AI use costs 15% of the total points possible.
     var deduction = aiCited.checked ? 0 : AI_PENALTY * totalPossible;
     var finalScore = Math.max(0, totalEarned - deduction);
     document.getElementById("ai-deduction").textContent = deduction ? "\u2212" + fmt(deduction) : "";
-    document.getElementById("ai-note").textContent = deduction ? "10% deduction for uncited AI use" : "";
+    document.getElementById("ai-note").textContent = deduction ? "15% deduction for uncited AI use" : "";
 
     document.getElementById("total-possible").textContent = fmt(totalPossible);
     document.getElementById("total-earned").textContent = fmt(finalScore);
@@ -205,21 +210,37 @@ output:
     preview.value = canvasText(finalScore, totalPossible, deduction);
   }
 
+  function pushComment(lines, text) {
+    if (!text) return;
+    text.split(/\r?\n/).forEach(function (line) {
+      if (line.trim()) lines.push("    " + line.trim());
+    });
+  }
+
   function canvasText(finalScore, totalPossible, deduction) {
     var lines = ["Course Project Score: " + fmt(finalScore) + " / " + fmt(totalPossible), ""];
     rows().forEach(function (r) {
       var p = num(r.possibleInput), e = num(r.earnedInput);
       lines.push(r.n + ". " + r.name + ": " +
         (e === null ? "-" : fmt(e)) + " / " + (p === null ? "-" : fmt(p)));
-      if (r.comment) {
-        r.comment.split(/\r?\n/).forEach(function (line) {
-          if (line.trim()) lines.push("    " + line.trim());
-        });
-      }
+      pushComment(lines, r.comment);
       lines.push("");
     });
-    if (deduction) {
-      lines.push("Failed to meet AI citation requirements: -" + fmt(deduction) + " points", "");
+    // AI-use line: the deduction when the box is unchecked; otherwise shown
+    // only if there is a comment to carry.
+    var aiText = aiComment.value.trim();
+    if (deduction || aiText) {
+      if (deduction) {
+        // The three disclosure items from the AI Use policy in project.Rmd.
+        lines.push("Failed to meet AI citation requirements: -" + fmt(deduction) + " points",
+          "    Any AI use must be disclosed with: (1) the prompts you gave the AI,",
+          "    (2) a citation (MLA, APA, etc.) for any AI-generated material included,",
+          "    and (3) a brief description of how you used AI and which provider.");
+      } else {
+        lines.push("AI use citation: requirements met");
+      }
+      pushComment(lines, aiText);
+      lines.push("");
     }
     lines.push("Total: " + fmt(finalScore) + " / " + fmt(totalPossible));
     return lines.join("\n");
@@ -246,6 +267,8 @@ output:
       r.earnedInput.value = r.possibleInput.value;
     });
     aiCited.checked = true;
+    aiComment.value = "";
+    Array.prototype.forEach.call(form.querySelectorAll(".comment"), function (t) { t.style.height = ""; });
     Array.prototype.forEach.call(body.querySelectorAll(".comment"), function (t) { t.value = ""; });
     status.textContent = "";
     update();
