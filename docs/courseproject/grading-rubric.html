@@ -472,6 +472,8 @@ font-weight: 400; font-size: 1em; border-bottom: 1px solid var(--site-border);
 }
 #rubric-tool input[type="checkbox"] { width: auto; margin: 0 0.5rem 0 0; vertical-align: middle; }
 #rubric-tool #ai-deduction { color: var(--site-answer); font-weight: 600; }
+#rubric-tool .ai-partial { display: block; margin: 0.5rem 0 0 1.5rem; font-weight: 400; font-size: 0.9em; }
+#rubric-tool .ai-partial:has(input:disabled) { opacity: 0.55; }
 #rubric-tool #ai-note { margin-top: 0.25rem; font-size: 0.9em; color: var(--site-text-muted); }
 #rubric-tool .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 1rem 0; }
 #rubric-tool .btn-plain {
@@ -499,6 +501,7 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
       <tr class="ai-row">
         <th scope="row">
           <label for="ai-cited"><input type="checkbox" id="ai-cited" checked autocomplete="off"> Correctly cited AI use</label>
+          <label for="ai-partial" class="ai-partial"><input type="checkbox" id="ai-partial" disabled autocomplete="off"> Partially cited (prompts missing): −2 pts instead of 15%</label>
         </th>
         <td></td>
         <td id="ai-deduction"></td>
@@ -551,7 +554,22 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
   var warning = document.getElementById("rubric-warning");
   var aiCited = document.getElementById("ai-cited");
   var aiComment = document.getElementById("ai-comment");
-  var AI_PENALTY = 0.15;
+  var aiPartial = document.getElementById("ai-partial");
+  var AI_PENALTY = 0.15;        // not cited: 15% of the points possible
+  var AI_PARTIAL_POINTS = 2;    // partially cited (prompts missing): flat 2 points
+
+  // Which AI-citation outcome applies, and what it costs.
+  function aiStatus(totalPossible) {
+    if (aiCited.checked) return { mode: "met", deduction: 0 };
+    if (aiPartial.checked) {
+      return { mode: "partial", deduction: AI_PARTIAL_POINTS,
+               amount: "-" + fmt(AI_PARTIAL_POINTS) + " pts",
+               note: "Partial citation: prompts missing" };
+    }
+    return { mode: "none", deduction: AI_PENALTY * totalPossible,
+             amount: "-" + fmt(AI_PENALTY * totalPossible) + " (" + fmt(100 * AI_PENALTY) + "%)",
+             note: fmt(100 * AI_PENALTY) + "% deduction for uncited AI use" };
+  }
 
   function el(tag, attrs) {
     var e = document.createElement(tag);
@@ -616,10 +634,12 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
     });
 
     // Uncited AI use costs 15% of the total points possible.
-    var deduction = aiCited.checked ? 0 : AI_PENALTY * totalPossible;
-    var finalScore = Math.max(0, totalEarned - deduction);
-    document.getElementById("ai-deduction").textContent = deduction ? "\u2212" + fmt(deduction) + " (" + fmt(100 * AI_PENALTY) + "%)" : "";
-    document.getElementById("ai-note").textContent = deduction ? "15% deduction for uncited AI use" : "";
+    aiPartial.disabled = aiCited.checked;
+    if (aiCited.checked) aiPartial.checked = false;
+    var ai = aiStatus(totalPossible);
+    var finalScore = Math.max(0, totalEarned - ai.deduction);
+    document.getElementById("ai-deduction").textContent = ai.deduction ? ai.amount.replace("-", "\u2212") : "";
+    document.getElementById("ai-note").textContent = ai.deduction ? ai.note : "";
 
     document.getElementById("total-possible").textContent = fmt(totalPossible);
     document.getElementById("total-earned").textContent = fmt(finalScore);
@@ -628,7 +648,7 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
         (graded < CRITERIA.length ? "  (" + graded + " of " + CRITERIA.length + " criteria scored)" : "")
       : "";
     warning.textContent = problems.length ? "Check: " + problems.join("; ") + "." : "";
-    preview.value = canvasText(finalScore, totalPossible, deduction);
+    preview.value = canvasText(finalScore, totalPossible, ai);
   }
 
   function pushComment(lines, text) {
@@ -638,7 +658,7 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
     });
   }
 
-  function canvasText(finalScore, totalPossible, deduction) {
+  function canvasText(finalScore, totalPossible, ai) {
     var lines = ["Course Project Score: " + fmt(finalScore) + " / " + fmt(totalPossible), ""];
     rows().forEach(function (r) {
       var p = num(r.possibleInput), e = num(r.earnedInput);
@@ -650,10 +670,13 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
     // AI-use line: the deduction when the box is unchecked; otherwise shown
     // only if there is a comment to carry.
     var aiText = aiComment.value.trim();
-    if (deduction || aiText) {
-      if (deduction) {
+    if (ai.deduction || aiText) {
+      if (ai.deduction) {
+        lines.push(ai.mode === "partial"
+          ? "Partially met AI citation requirements (prompts missing): " + ai.amount
+          : "Failed to meet AI citation requirements: " + ai.amount);
         // The three disclosure items from the AI Use policy in project.Rmd.
-        lines.push("Failed to meet AI citation requirements: -" + fmt(deduction) + " (" + fmt(100 * AI_PENALTY) + "%)",
+        lines.push(
           "    Any AI use must be disclosed with: (1) the prompts you gave the AI,",
           "    (2) a citation (MLA, APA, etc.) for any AI-generated material included,",
           "    and (3) a brief description of how you used AI and which provider.");
@@ -688,6 +711,7 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
       r.earnedInput.value = r.possibleInput.value;
     });
     aiCited.checked = true;
+    aiPartial.checked = false;
     aiComment.value = "";
     Array.prototype.forEach.call(form.querySelectorAll(".comment"), function (t) { t.style.height = ""; });
     Array.prototype.forEach.call(body.querySelectorAll(".comment"), function (t) { t.value = ""; });
@@ -710,6 +734,7 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
   document.getElementById("rubric-clear").addEventListener("click", clearAll);
   form.addEventListener("input", update);
   aiCited.addEventListener("change", update);
+  aiPartial.addEventListener("change", update);
 
   // Auto-grow the comment boxes.
   form.addEventListener("input", function (ev) {
