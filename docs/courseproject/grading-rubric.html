@@ -472,6 +472,8 @@ font-weight: 400; font-size: 1em; border-bottom: 1px solid var(--site-border);
 }
 #rubric-tool input[type="checkbox"] { width: auto; margin: 0 0.5rem 0 0; vertical-align: middle; }
 #rubric-tool #ai-deduction { color: var(--site-answer); font-weight: 600; }
+#rubric-tool .late-toggle { margin: 1rem 0 0; }
+#rubric-tool .late-toggle label { font-weight: 600; }
 #rubric-tool .ai-partial { display: block; margin: 0.5rem 0 0 1.5rem; font-weight: 400; font-size: 0.9em; }
 #rubric-tool .ai-partial:has(input:disabled) { opacity: 0.55; }
 #rubric-tool #ai-note { margin-top: 0.25rem; font-size: 0.9em; color: var(--site-text-muted); }
@@ -486,6 +488,9 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
 @media print { #rubric-tool .actions, #rubric-tool .preview-block { display: none; } }
 </style>
 <form id="rubric-tool" autocomplete="off" onsubmit="return false;">
+  <p class="late-toggle">
+    <label for="late-half"><input type="checkbox" id="late-half" autocomplete="off"> Late submission: half credit</label>
+  </p>
   <table>
     <caption class="sr-only">Course project rubric: points possible, points earned and comment for each criterion</caption>
     <thead>
@@ -555,6 +560,7 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
   var aiCited = document.getElementById("ai-cited");
   var aiComment = document.getElementById("ai-comment");
   var aiPartial = document.getElementById("ai-partial");
+  var lateHalf = document.getElementById("late-half");
   var AI_PENALTY = 0.15;        // not cited: 15% of the points possible
   var AI_PARTIAL_POINTS = 2;    // partially cited (prompts missing): flat 2 points
 
@@ -659,7 +665,9 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
   }
 
   function canvasText(finalScore, totalPossible, ai) {
-    var lines = ["Course Project Score: " + fmt(finalScore) + " / " + fmt(totalPossible), ""];
+    var lines = ["Course Project Score: " + fmt(finalScore) + " / " + fmt(totalPossible)];
+    if (lateHalf.checked) lines.push("Late submission: half credit");
+    lines.push("");
     rows().forEach(function (r) {
       var p = num(r.possibleInput), e = num(r.earnedInput);
       lines.push(r.n + ". " + r.name + ": " +
@@ -704,7 +712,35 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
     });
   }
 
+  // Late submission: every criterion drops to half its points possible and
+  // every criterion comment reads LATE_COMMENT. Unticking restores what was
+  // there before (held in this variable only, never stored).
+  var LATE_COMMENT = "Late submission half credit";
+  var lateBefore = null;
+  function setLate(on) {
+    var trs = Array.prototype.slice.call(body.rows);
+    if (on) {
+      lateBefore = trs.map(function (tr) {
+        return { earned: tr.querySelector(".earned").value, comment: tr.querySelector(".comment").value };
+      });
+      trs.forEach(function (tr) {
+        var p = num(tr.querySelector(".possible"));
+        tr.querySelector(".earned").value = p === null ? "" : String(p / 2);  // exact: 3.75 -> 1.875, no rounding
+        tr.querySelector(".comment").value = LATE_COMMENT;
+      });
+    } else if (lateBefore) {
+      trs.forEach(function (tr, i) {
+        tr.querySelector(".earned").value = lateBefore[i].earned;
+        tr.querySelector(".comment").value = lateBefore[i].comment;
+      });
+      lateBefore = null;
+    }
+    update();
+  }
+
   function clearAll() {
+    lateHalf.checked = false;
+    lateBefore = null;
     rows().forEach(function (r) {
       // Every criterion starts at full points; the grader marks down from there.
       r.possibleInput.value = r.possibleInput.getAttribute("data-default");
@@ -735,6 +771,7 @@ font-weight: 600; padding: 0.55rem 1.2rem; cursor: pointer;
   form.addEventListener("input", update);
   aiCited.addEventListener("change", update);
   aiPartial.addEventListener("change", update);
+  lateHalf.addEventListener("change", function () { setLate(lateHalf.checked); });
 
   // Auto-grow the comment boxes.
   form.addEventListener("input", function (ev) {
